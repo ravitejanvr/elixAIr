@@ -37,6 +37,156 @@ Research (the governance/verification paper, the terminology-platform paper, PhD
 runs in parallel throughout — it isn't a phase, it's a lane that draws evidence from every phase
 as it happens.
 
+**Current top priority, 2026-09-24: publish on arXiv.** The immediate goal is a decent, honest,
+defensible paper — weight for a PhD application in AI health, not a comprehensive research program.
+Engineering work (items 25–26) is paused, not abandoned — see "Publication priority" below for the
+topic decision and outline.
+
+---
+
+## Publication priority (active, 2026-09-25)
+
+**Why this jumps the queue.** A PhD application needs evidence of real research capability now, not
+after the product is pilot-ready — that timeline doesn't fit an application cycle.
+
+**Revised 2026-09-24→25** after weighing options against a live Supabase backup (accessed by a
+separate session/agent this one can't reach) and validating every material claim through Lovable
+before committing to a plan — see the decision record below. The original three engineering-session
+candidates (terminology pipeline, verification-masking taxonomy, decoupled safety evaluation) are
+superseded by two better-evidenced candidates found in the backup's actual usage/benchmark history.
+
+### LEAD PAPER — Unrecorded metric provenance during active engine tuning
+
+**Revised 2026-09-25 after a deliberate adversarial/blind re-check** — the 2026-09-25 "confirmed
+mechanism" write-up below this line (in prior revisions) overstated the finding. Two AI-generated
+accounts (mine and Lovable's) had converged on a dramatic, tidy explanation — weak evidence on its
+own, since both are more likely to agree on an interesting story than a boring one, and the prompts
+that produced it were leading. Re-checked via a blind prompt that withheld the prior conclusion and
+asked Lovable to reconstruct events independently, actively look for a benign explanation, and
+attack the claim rather than confirm it. Recorded here in full because the correction *is* the
+finding — this is exactly the discipline gap the paper itself is about, caught in the act of writing
+the paper about it.
+
+**What's actually confirmed, narrower than before:**
+
+On 2026-09-08, the benchmark dashboard's fast path (`runBenchmarkPipeline`, "O2") scored a candidate
+list produced directly by the diagnosis-scoring engine — the exact component that day's tuning was
+changing (five same-day notes: missing candidates, unused priors, prior compression, specificity
+weighting; most measurements that day ran the engine directly, ~0.6s/case, and said so). That is a
+defensible choice *for engine-tuning work* — the fast path measured the thing being changed. It
+stops being defensible only once those numbers get reported as end-to-end product accuracy, because
+the fast path's list is not the same as the final, post-processed list a doctor actually sees.
+Nothing in `benchmark_suite_runs`/`benchmark_suite_results` recorded which list, or which underlying
+engine (V1/V3), any given stored row actually scored — only a cosmetic `pipeline_mode` phase label,
+identical across Sep 8/18/20 regardless of what ran underneath. Real per-case engine tracking only
+started 2026-09-19.
+
+**What's ruled out, checked rather than assumed:**
+- **Speed as a motive or as forensic evidence** — tested twice, failed both times. The fast path
+  wasn't measurably faster in practice (5.1–6.5s/case on Sep 8 vs. 5.3s on a warm confirmed-production
+  run on Sep 18), so "hard-coded for speed" isn't even the right motive to attribute; and a
+  latency-based attempt to tell O1/O2 apart post hoc failed (confirmed-O1 runs ranged 5.2s–32.6s,
+  fully overlapping the Sep 8 range).
+- **Code drift between Sep 8 and the Sep 18 remeasurement** — essentially none; the only changes to
+  shared/engine code between the last Sep 8 run (09:29) and the first Sep 18 remeasurement (09:11)
+  were to the benchmark runner itself.
+- **Case-set instability or non-determinism** — zero; repeat runs on the same pipeline match
+  case-for-case.
+- **Deliberate concealment** — no evidence found. The relevant default (`executionMode: "benchmark"`)
+  was set with no comment in the commit that introduced it (`5f1e00fc`, 2026-03-25); nothing suggests
+  anyone knowingly chose it for this specific day's work.
+
+**What does NOT hold up, corrected 2026-09-25:** the original "56% (benchmark) vs. 28% (production)"
+headline comparison is not a clean before/after on the same instrument, and should not be presented
+as one. Nobody ran real production on Sep 8, before or after tuning — there is no valid pre-tuning
+production baseline at all. The Sep 18 "28%" remeasurement itself is contaminated: `engine_force.ts`
+(deterministic engine pinning) wasn't added until 2026-09-19, so those runs went through the
+probabilistic rollout, not a forced engine, and worked out (from routing each case's `visit_id`
+under the then-live 10% rollout) to ~84% V1 / 16% V3 — V1 being the weaker engine later replaced by
+V3 as production default. Pinned-engine runs confirm the effect directly: V1 alone scored 26%
+(31/120), V3 alone 37.5% (45/120) — so the defensible comparator is 56% vs. 37.5%, not 56% vs. 28%,
+and even that comparator conflates three effects that can't be cleanly separated with only 120 cases
+and no held-out set: (1) which list got scored (the largest factor), (2) engine-mix contamination in
+the comparator (~10 points), (3) tuning directly on the only cases available. A true isolating
+experiment (re-running a pre-Sep-8 snapshot of the engine and data through production) isn't
+cleanly reconstructable now.
+
+**Corrected thesis:** *"The reported metric was read from a tuned internal candidate list, not the
+list shown to the doctor, and nothing recorded which."* This is an unrecorded-metric-provenance /
+eval-artifact-identity finding during active engine tuning — narrower than the original
+"benchmark-to-production divergence" framing, but more defensible, and arguably a cleaner
+contribution: it's closer to the industry-recognized *eval/serving mismatch* failure mode than to
+classical dev-set overfitting, and it still ties to this project's other documented masking
+incidents through the same root cause (no recorded provenance of what was actually measured), not
+through the abandoned "hidden pipeline swap" framing.
+
+**Related work to read and position against before writing** (literature check, 2026-09-24 — none
+appear to cover this exact case, but all close enough to require explicit differentiation): Dwork et
+al., *reusable holdout / adaptive data analysis*; *training-serving skew* / eval-serving mismatch
+(the right applied term for the corrected thesis); *The Benchmark Lottery*; *The widening evaluation
+gap in medical LLM research, 2023–2026* (arXiv 2609.11770); *GAPS* (clinically-grounded AI-clinician
+benchmark).
+
+**Scope discipline:** development-practice / evaluation-methodology paper. No claim about this
+system's actual diagnostic accuracy or clinical safety — state that explicitly. The 120 cases are
+internally-authored synthetic cases — irrelevant to this paper's claim but state it plainly anyway.
+Do not resurrect the 56-vs-28 framing in the writing; use 56-vs-37.5 with the three-factor breakdown
+if a "vs. production" number is needed at all, and lead with the provenance claim instead of a
+before/after number wherever possible.
+
+**Methodology note worth keeping in the paper itself:** the correction process above — two AI
+systems converging on a dramatic explanation under leading prompts, then a deliberate blind
+re-check narrowing it to something more defensible — is itself relevant supporting material for a
+paper about unverified metrics, not just process trivia to omit.
+
+**Not yet decided:** whether to release the run logs / flip-analysis / analysis script as an
+artifact. Given the paper's subject is evaluation discipline, doing so is on-theme, not just
+good practice — leaning yes.
+
+### SECOND PAPER (shorter, scoped) — Multilingual symptom normalization for Indian primary care
+
+**What it is.** Compares a lexicon, SNOMED trigram search, and an LLM on mapping Hindi/Telugu/
+Urdu/code-mixed symptom phrases to SNOMED concepts. Live-validated seed data:
+`symptom_language_map` (114 phrases: 92 English, 22 Hindi), `regional_lexicon` (105 entries: 44
+Telugu, 38 English, 15 Hindi, 8 Urdu) — thin, a starting seed only. The real contribution is a new
+double-annotated evaluation set.
+
+**Scope, set deliberately small given a solo applicant and a PhD-application timeline:** ~500
+double-annotated phrases is the realistic ceiling (Lovable's independent estimate: 40–80+
+annotator-hours per language; my own estimate matched before asking), not 1,000. Start with Hindi +
+Telugu (better seed coverage); Urdu and code-mixed registers are future work in the paper, not a
+submission blocker.
+
+**Novelty caveat, unresolved:** literature check (2026-09-24) found no direct prior work on this
+exact question (SNOMED, not ICD-10; three-method comparison; Indian code-mixed languages
+specifically), but found close adjacent work that must be read and cited before claiming novelty:
+*IndiHealthBench*, *"Evaluating Ambient Clinical Scribes in India"* (arXiv, Sept 2026), *"Using LLMs
+for Multilingual Clinical Entity Linking to ICD-10"* (arXiv 2509.04868). Do this reading before
+committing further effort, not after a draft exists.
+
+### DROPPED — Indian brand-to-generic drug normalization resource
+
+Not a licensing problem (all three drug-ingestion functions pull from NLM's public RxNorm service,
+no evidence of scraping a commercial source) — a **premise** problem. RxNorm is US-focused; the
+actual India-specific brand table is only 305 rows. Live-validated: drug master 14,666 rows /
+`rxnorm_id` filled on all of them, brand map 1,822 rows / `rxnorm_cui` filled on 1,750 — the "codes
+mostly missing" concern that motivated dropping this a first time was itself wrong, but the resource
+still isn't what an "Indian brand normalization" paper needs it to be. Not revisited unless the
+India-specific brand coverage grows substantially.
+
+### Still open, unrelated to the paper decision but flagged repeatedly and not yet actioned
+
+Three RLS/access-control gaps from an automated security check, left open at an earlier explicit
+choice to defer. Reassessed 2026-09-25 under the same adversarial/blind check used above (asked to
+attack its own earlier "spoofable" framing, not just repeat it):
+- Shared report + patient visit-status links: token-gated, closer to a private link than "anyone can
+  fake it" — the original framing overstated it. Real residual risk depends on token entropy and
+  expiry, which hasn't been checked yet. Worth a short hardening pass, not an active-leak fix.
+- `physiological_states` readable by any signed-in user: 400 rows of reference definitions (state
+  name, description, body system), no patient data — looks like a false alarm.
+**Decision needed, not yet given:** confirm token entropy/expiry before treating the link issue as
+low-risk, then go/no-go on the short hardening pass; dismiss the third pending that confirmation.
+
 ---
 
 ## Product backlog, prioritized
@@ -58,8 +208,13 @@ as it happens.
 | 6 | Run the controlled V1-vs-V3 comparison on the real O1 path, same 120 cases, retrieval-vs-ranking split by organ system | Reasoning Engine | **Done 2026-09-20** — see decision record below. |
 | 7 | Decide: keep V3, revert to V1, or scope differential ranking down entirely — record the decision and why | Reasoning Engine | **Done 2026-09-20 — kept V3.** See decision record below. |
 | 8 | Kill the V2 shadow engine (pure waste regardless of the V1/V3 outcome) | Reasoning Engine | **Done 2026-09-20** — removed `engine_registry.ts`'s automatic fire-and-forget shadow run (`shadow_engine` config, the shadow branch in `runInference()`, `logShadowComparison()`) and the dead `SystemModeIndicator.tsx` display of it. Also removed genuinely-unused legacy V2-audit code found alongside it (`shouldUseV2`, `logV2Audit`, `getAuditBuffer` in `rollout_controller.ts` — defined, exported, never called anywhere). V2 itself (`ENGINE_REGISTRY.v2`, the "Latent-State" adapter and its edge function) is left in place and still explicitly selectable — only the automatic parallel invocation on every request is gone. |
-| 9 | Consolidate the three fragmented safety-detection mechanisms into one auditable path | Deterministic Safety | Next priority — the item 7 run is itself evidence for this (see below). |
-| 10 | Explicitly define and test must-not-miss escalation as its own deterministic surface, decoupled from full differential accuracy | Deterministic Safety | Next priority, alongside item 9. |
+| 9 | Consolidate the three fragmented safety-detection mechanisms into one auditable path | Deterministic Safety | Superseded by item 23 below — the ledger/override loop *is* the auditable path; build it once, wire consolidation into it rather than doing this separately. |
+| 10 | Explicitly define and test must-not-miss escalation as its own deterministic surface, decoupled from full differential accuracy | Deterministic Safety | Still open, still next after item 23 — the item 7 run is the evidence: overall ranking accuracy and must-not-miss detection moved independently, so this needs its own surface and its own tests. |
+| 23 | Make the conscience/override loop real: wire `ai-decision-ledger` (already built, zero callers) + `SafetyOverrideDialog` (already built, never rendered) into the live path, so every AI decision a doctor acts on is ledgered and every override requires acknowledgment + a logged reason, on top of the `safety_block`/`safety_override` gate `finalize-consultation` already enforces. Pull item 20 (Governance, P4) forward into this — it's the same work, don't build it twice. | Deterministic Safety / Governance | **First slice done 2026-09-20** — `Clinical.tsx`'s finalize flow now renders `SafetyOverrideDialog` (instead of relying on the generic review checkbox) whenever `safetyResults` contains a critical/blocking-severity alert, and records an `ai-decision-ledger` entry on every finalize via the new `buildFinalizeLedgerEntry()` (`src/services/oversight_engine/finalize_ledger.ts`) — `overridden`/`safety_override` with the logged reason when critical alerts exist, `accepted`/`safety_review` otherwise. `buildFinalizeLedgerEntry` throws (blocking finalize) if critical alerts exist with no ≥10-char reason — this is what makes the loop unbypassable from calling code, not just discouraged by the dialog; regression-tested in `finalize_ledger.test.ts` (9 cases). **Scope not yet covered, tracked as fast-follow:** this ledgers the finalize-time safety decision only, not every individual AI suggestion (e.g. per-diagnosis-candidate accept/reject) — "every AI decision" from the direction record is not fully met yet. Also not yet done: this only covers the O1/`Clinical.tsx` cockpit path — `ClinicalInteraction.tsx` (V4) has no equivalent gate yet. **Correction, 2026-10-02:** the sentence above originally called this "the item-24 pipeline-unification gap" — imprecise once item 24 landed. Item 24 fixed the diagnosis-*ranking* divergence only (V4 was reading raw DDX output instead of fusedBayesian); it explicitly deferred this safety-gate gap back here, and a separate audit this date found it's larger than a missing gate: `pipeline/index.ts` (V4) doesn't just lack the override dialog, it independently recomputes its own confidence/completeness/safety/authority (via `services/confidence`, `services/completeness`, `services/safety`, `services/authority` — not `layers/safety`) and freezes a **second, separate SSAL object**, rather than reading O1's own `engine_audit`-equivalent trusted output the way the fix for item 28 made the rest of the app do. Cross-checked with Lovable against stored data before treating this as urgent: confirmed display-only (no call from the page, `conversation_engine`, `pipeline/`, or `session_context` reaches prescriptions, lab orders, reports, or consultations), and confirmed **zero real-patient exposure** — all 19 stored consultations (11 patients) predate the V4 conversational module by over a month (consultations: 2026-02-22 to 2026-03-09; V4 conversational code: 2026-04-14), so no real divergence between the two SSALs has ever been recorded, for or against. This item's remaining scope is therefore two things, not one: (a) wire the override/ledger gate into `ClinicalInteraction.tsx`, and (b) make V4's pipeline stop recomputing safety/confidence/completeness/authority independently and instead consume O1's own values — both still open, not yet started. |
+| 24 | Unify the O1 (`Clinical.tsx` cockpit) and V4 (`ClinicalInteraction.tsx` conversational) paths into one canonical pipeline producing a single SSAL, closing the authority rank-divergence gap found in the layers/services inventory | Reasoning Engine | **Root cause found and fixed 2026-09-20** — see decision record below. Not a rebuild: one function's field selection was wrong. |
+| 25 | Real-world data: read-only FHIR ingestion (meds, labs, problem list, prior encounters) feeding `context_engine`/`kg`, so reasoning isn't limited to one visit's transcript | Pre-Visit Brief / Reasoning Engine | Not started — new item, see direction record below. |
+| 26 | Delete confirmed-dead code from the architecture inventory (5 zero-importer service dirs, 5 zero-importer `src/layers/*` modules + the dead `layers/index.ts` aggregator, `validate-clinical-system` — a second, fully dead 1578-line diagnostic pipeline, `save-prescription`, `order-lab-tests`, `patient-explanation`). Note: `generate-prescription` and `generate-lab-orders` were originally miscategorized as dead in the first census pass below and are **not** to be deleted — see the correction note in the decision record. | Hygiene | **Done 2026-10-02** — re-verified every named item fresh against current HEAD before deleting anything (not trusted from the 2026-09-20 census alone, since that census's own `clinical_reasoning` entry had already been proven wrong — see item 28's record). Confirmed `clinical_reasoning` is still live (`evidenceEngine.ts`'s `applyBayesianEvidence`, imported in `orchestrator.ts`) and excluded it; the actual deletion was 4 service dirs (`knowledge_extraction`, `knowledge_graph`, `learning_system`, `episodic_memory`), 5 `src/layers/*` modules + the aggregator, and all 4 named edge functions, confirmed zero-importer both before and after. Two stale doc-comment references to `patient-explanation` (in `layers/ai-agents/api.ts`, `layers/multilingual/api.ts`) updated to drop the mention. `tsc -b --noEmit` and `vitest run` both clean, identical results to before (19 files, 70 passed, 4 skipped). |
+| 28 | Execute the V3 promotion items 6–8 decided but never actually rolled out: `rollout_controller.ts`'s `rollout_percentage` was still 10 (stuck since V2's canary, untouched by every later "fix" in this area), so ~90% of real doctor accounts were still served V1 while `SystemModeIndicator` displayed "V3" regardless of which engine actually ran | Reasoning Engine | **Done 2026-10-02** — see decision record below. |
 
 ### Item 6/7 decision record — V1 vs V3, 2026-09-20
 
@@ -130,6 +285,208 @@ entrypoint, SSAL) already landed; only the scoring-engine slot is still open, an
 filling it, not V4. If V3 loses, the correct follow-on is scoping differential ranking down
 (item 7's third option) — not reviving the V4 rewrite.
 
+### Items 9/20/23-26 — architecture inventory and direction record, 2026-09-20
+
+**Why this exists.** After item 8 landed, the question turned from "fix the next bug" to "step back
+and reconsider the whole architecture" — prompted by how much had been built (layers, engines,
+agents, workflows, wrappers, guardrails) relative to how much of it is actually load-bearing. A full
+census was run across four trees: pages (57 routes), `src/services/*` (50 directories), Supabase
+edge functions (124), and `src/layers/*` (14 modules), using import-graph grep matching (path-segment
+patterns, not naive substring match — the first attempt undercounted and was discarded after it
+showed `pipeline` and `safety` with zero importers despite known real usage).
+
+**Findings.**
+- **Services:** the real O1/V4 pipeline core is well-connected (`bayesian_engine`, `ddx_engine`,
+  `hypothesis_engine`, `guideline_engine`, `context_engine`, `kg`, `evidence_planning`,
+  `meta_reasoning`, `uncertainty_engine`, `physiology_engine`, `oversight_engine`, `multi_agent`,
+  `pcie`, `reasoning_engine`, plus V4's `safety`/`confidence`/`completeness`/`cognitive`/`authority`/
+  `question_engine`/`session_context`/`scribe_adapter`/`conversation_engine`/`canonical`). Five
+  directories have zero importers anywhere: `clinical_reasoning`, `episodic_memory`,
+  `knowledge_extraction`, `knowledge_graph`, `learning_system`.
+- **Edge functions:** first-pass census found 45 of 124 never referenced from `src/` or other
+  functions — but that pass only matched quoted-string invocations
+  (`supabase.functions.invoke("name")`) and **missed every function called via a raw
+  `fetch(`${supabaseUrl}/functions/v1/name`)` template literal**, which several edge-function-to-
+  edge-function calls use. Caught and corrected before anything got deleted: `generate-prescription`
+  and `generate-lab-orders` are **not** dead — `finalize-consultation` calls both as an AI-generation
+  fallback (lines 89, 159) when the doctor hasn't explicitly specified drugs/labs, and
+  `generate-prescription` in turn calls `normalize-drug-name` the same way. `clinical-knowledge`,
+  `elevenlabs-tts`, and `google-tts` are also live, called the same way (from
+  `compare-ai-pipelines` and `ClinicalInteraction.tsx` respectively). Re-running the census with a
+  pattern covering both invocation styles brings the real zero-caller count to **39**: 1 false
+  positive of the method (`_shared`, shared code not invoked by function name), 29 legitimate
+  one-off/scheduled scripts correctly never called from client code (`expand-kg-batch*`,
+  `expand-likelihoods-*`, `seed-knowledge-graph`, `seed-physiology-graph`, `rxnorm-ingest-*`,
+  `terminology-load-chunk` and siblings, `kg-bindings-backfill`, `weekly-research-ingestion`,
+  `batch-calibration` — confirmed via its own header as a scheduled function, `auth-email-hook` —
+  confirmed as a Lovable auth webhook invoked by Supabase Auth config, not client code), 5 with
+  unclear purpose and no scheduling markers (`air-quality`, `load-reasoning-context`,
+  `normalize-medication`, `normalize-transcript`, `index-article`), and 4 genuinely dead,
+  clinically-named functions: `save-prescription` and `order-lab-tests` (superseded by
+  `Prescriptions.tsx` writing directly to the `prescriptions` table and by `Clinical.tsx` embedding
+  `lab_orders` directly into the `finalize-consultation` payload — the *generate-* AI-fallback
+  versions are live, the *save/order* direct-entry versions are not), and `patient-explanation` (no
+  replacement found, but explicitly named as a planned integration point in
+  `src/layers/ai-agents/api.ts` and `multilingual/api.ts`'s doc comments — described, never built).
+  Largest single item, unaffected by the correction: **`validate-clinical-system`, 1578 lines,
+  completely uncalled under both census passes** — a second full diagnostic pipeline (its own
+  world-model construction, syndrome-cluster detection, SOAP generation, Bayesian/DDx scoring) built
+  and never wired to anything.
+- **`src/layers/`:** a documented "10-Layer Clinical AI Architecture" (`ARCHITECTURE.md`, 306 lines).
+  `src/layers/index.ts`, the aggregator that's supposed to be its front door, **has zero importers
+  anywhere** — every real caller imports individual submodules directly
+  (`@/layers/safety/api`, `@/layers/workflow/api`, etc.), never the aggregator. Of the 13 submodules,
+  5 are entirely dead, reachable only through that same dead aggregator: `communication/api.ts`
+  (238 lines), `ethics/api.ts` (268 lines), `infrastructure/api.ts` (228 lines),
+  `integration/api.ts` (336 lines), `intelligence/api.ts` (202 lines) — 1,272 lines implementing 5
+  of the architecture's 10 named layers, none of it running.
+- **The recurring pattern:** across this session and the V4/safety-consolidation work before it, the
+  same shape keeps appearing — code built to spec, sometimes at real length, that never gets called
+  from anything that runs (four dead safety modules found earlier: `guardrail_engine`,
+  `oversight_engine`/`ai-decision-ledger`, `SafetyOverrideDialog`, `global-safety-engine`'s
+  `runSafetyEngine` wrapper; now the layers aggregator, 5 layer submodules, and
+  `validate-clinical-system`). This is a different shape from the four masking incidents in
+  CLAUDE.md (which hide a *running* system's failure) — it's scope that was designed and written but
+  never connected, consistent with breadth-first scaffolding (sketching the next architectural layer
+  before the current one is load-bearing).
+
+**Direction decided.** The stated product goal is an AI doctor with genuine reasoning depth *and* a
+real conscience — auditable decisions, logged overrides, explainable recommendations — not just
+differential-diagnosis accuracy. Cross-checked against the current clinical-AI landscape (Glass
+Health's integrated encounter-workflow model, Microsoft Copilot Health/MAI-DxO's orchestrator
+approach, OpenEvidence's reactive Q&A model) and FDA's 2026 Clinical Decision Support guidance (the
+non-device exemption turns on whether a clinician can *independently evaluate the basis* for a
+recommendation — explainability is a design constraint, not a later add-on). Also found: zero FHIR/
+HL7 ingestion anywhere in the codebase — the only mention is an honestly-framed "FHIR-ready" line on
+the public `/vision` page, not a live capability — meaning every diagnosis today reasons over one
+visit's transcript with no access to the patient's actual longitudinal record, a real and growing
+gap against where the field is moving.
+
+Decided ordering (items 23–26 above): **conscience loop first** (item 23 — cheapest high-leverage
+piece, everything it needs already exists as dead code, and it plausibly supports the FDA
+explainability requirement) → **pipeline unification** (item 24 — so the conscience loop and every
+future improvement covers the whole product, not just the cockpit half) → **real-world data** (item
+25, parallelizable with 24) → **dead-code cleanup** (item 26, parallelizable with all of the above) →
+**learning loop** (item 27, P4 — deferred until item 23 is producing real decision/outcome data to
+learn from).
+
+### Item 24 decision record — pipeline unification root cause, 2026-09-20
+
+**Context for this record.** Coming into this, the working theory (from the layers/services
+inventory) was that the cockpit/conversational divergence was an architectural-fragmentation
+problem — two independently-evolved ranking systems (O1's `clinical_priority_resolution.ts` vs
+V4's `authority/resolveAuthority()`) that would need reconciling. Given this product has already
+been through multiple prior architecture-rebuild and pipeline-finalization iterations that didn't
+stick, that theory was investigated fully — read `authority/index.ts`, `pipeline/index.ts`,
+`orchestrator_bridge.ts`, `clinical_priority_resolution.ts`, and `ssal_name_resolution.ts` in full —
+before writing any code, specifically to avoid proposing another rebuild.
+
+**What was actually found: a one-function bridge bug, not an architecture problem.**
+`orchestrator_bridge.ts`'s `o1ResultToV4Reasoning()` — the mapping function that exists
+specifically so V4 (`ClinicalInteraction.tsx`) reasons through O1 (`runUnifiedClinicalPipeline`)
+instead of running a second pipeline ("No reasoning happens here — mapping only," per its own
+header) — built `v3Diagnoses` (which feeds `resolveAuthority()`'s final ranking) from
+`result.ddx.differential_diagnoses`: the raw, pre-fusion DDX candidate list. It should have used
+`result.bayesian.diagnoses` (fusedBayesian) — O1's own actual final ranking, which
+`orchestrator.ts` itself treats as canonical (its own SOAP generation comment: *"SSAL: Use
+fusedBayesian (post-override) for SOAP diagnosis ranking"*) and which `Clinical.tsx` (cockpit)
+already consumes correctly. fusedBayesian carries `clinical_priority_resolution.ts`'s must-not-miss
+rank promotion, evidence-updated posteriors, and resolved `diagnosis_name`/`rank`
+(`enrichBayesianWithNames`) — none of which the raw DDX list has. Reading the wrong field meant V4
+silently re-derived a different ranking from an earlier, unprocessed stage of O1's own pipeline,
+then ran its own separate (and simpler, text-match-based) safety promotion on top of that already-
+wrong base. That's the entire root cause — not two architectures needing reconciliation, one
+function reading the wrong property on a type it already had access to.
+
+**Fix.** Changed `o1ResultToV4Reasoning()` to source `v3Diagnoses` from `result.bayesian.diagnoses`
+(with a fallback to the DDX list only when `bayesian` is unavailable — mirroring O1's own
+fusedBayesian-unavailable fallback pattern, not a second independent path). `ddxCandidates` (which
+feeds V4's cognitive/completeness layers and genuinely needs the DDX shape —
+`supporting_features`/`contradicting_features`/`category`, absent from `BayesianDiagnosis`) is
+unchanged. Confirmed the fix actually reaches the UI: `ClinicalInteraction.tsx` renders
+`result.ssal.diagnoses` directly (line 469), which is now built from the corrected `v3Diagnoses`.
+Regression test (`orchestrator_bridge.test.ts`, 4 cases) constructs a case where DDX's raw order and
+fusedBayesian's priority-resolved order disagree (a must-not-miss diagnosis promoted to rank 1) and
+asserts the bridge reflects fusedBayesian's order, not DDX's — this is what would have caught the
+original bug. Full suite green (18 files, 69 passed, 2 skipped pending live auth), `tsc -b --noEmit`
+clean.
+
+**What this does and doesn't close.** This makes both UIs reason from the same final ranking data —
+the primary source of divergence. It does **not** touch `resolveAuthority()`'s own additional
+safety-promotion step (V4-only, driven by V4's separate `analyzeSafety()` layer) — that's a smaller,
+separate question of whether V4's safety layer is redundant with the `clinical-safety` edge function
+`Clinical.tsx` calls directly, which is item 9's fragmented-safety-detection territory (deferred into
+item 23, not reopened here). Not a rebuild, no new architecture, no files beyond the bridge and its
+test touched — consistent with the Architecture Freeze v1.0 still in effect.
+
+**Live verification, 2026-09-20.** Added `v4_bridge_live_parity.test.ts` (opt-in, same CI test user
+and live-edge-function requirement as `benchmark_parity.test.ts`) and wired it into
+`parity-check.yml` as a second step. Ran twice via `workflow_dispatch`: the first attempt was
+cancelled prematurely — misread normal per-case pacing (`hybrid_reasoning` retries once after an
+8s timeout, so each live case takes ~25-30s) as a hang after repeatedly checking the run-level
+`updated_at` timestamp, which doesn't update during job execution; the job-level step log showed it
+had actually been progressing correctly the whole time. Re-ran and let it finish: **both new
+assertions passed against real, live pipeline output** — `o1ResultToV4Reasoning(realO1Result)
+.v3Diagnoses matches realO1Result.bayesian.diagnoses order` (81.8s, 3 live cases) and
+`runClinicalPipelineV4 runs end-to-end on real cases and produces a non-empty SSAL` (88.4s, 3 live
+cases) — plus the pre-existing O1/O2 parity check, unaffected by this change, also passed. This is
+real evidence the fix holds in production conditions, not just against the synthetic fixture in
+`orchestrator_bridge.test.ts`.
+
+### Item 28 decision record — the V3 rollout was never actually executed, 2026-10-02
+
+**How this was found.** Not from the backlog — from an unrelated audit (a technical self-assessment
+exercise) that asked plainly "what actually happens for an ordinary user," rather than trusting the
+"V3" label `SystemModeIndicator` has always shown. Tracing `orchestrator.ts`'s rollout decision back
+to its source turned up `rollout_controller.ts`'s `rollout_percentage: 10` — a value with no commit
+in its history that ever changed it, including the two commits (`c60829dc` "Consolidated engine
+routing", `8f078d58` "Migrate to EngineRegistry") and item 8's own commit (`679cade4`, "Kill the V2
+shadow engine") that touched this exact file. Item 8's commit rewrote the file's header comment from
+"always V2" to "the promoted engine has been V3" and removed dead V2-audit code, three lines above a
+`rollout_percentage: 10` it never touched. Every prior pass fixed labels, comments, and dead code
+around this value — never the value itself.
+
+**Root cause: two independent config objects that sound like one.** `engine_registry.ts`'s
+`active_engine` (what `SystemModeIndicator` read, correctly "v3" since its introduction) and
+`rollout_controller.ts`'s `rollout_percentage` (what actually gates real traffic, a separate module
+no one checked while verifying "is the engine set to V3"). Checking the first gave a true, reassuring
+answer that had nothing to do with what most users actually received.
+
+**Cross-checked with Lovable before changing anything** (runtime/DB side, independent of the source
+read above): confirmed no database-backed config exists for either value — both are in-memory module
+defaults, reset on every page load, which is also why this looked "fixed" after every pass that
+touched the surrounding code without touching the number. Lovable's own read of project history
+confirmed item 13 (future SNOMED work) and the original rollout mechanism were never meant to be
+database-backed at this stage, so no settings-table migration was added — the fix aligns the
+hardcoded default with the decision items 6/7 already made, rather than introducing new
+infrastructure ahead of need.
+
+**Fix.** `rollout_percentage` 10 → 100. Two misleading `ENGINE_AUDIT` log lines in `orchestrator.ts`
+that reported the static `active_engine` label instead of the real per-request
+`rolloutDecision.engine_selected` corrected alongside. `SystemModeIndicator.tsx` now takes an
+optional `engineVersion` prop and only a per-consultation `PipelineResult.engine_audit.engine_version`
+may populate it — the static registry config is shown only pre-consultation, never as a stand-in for
+a result that already exists. Wired through every consumer found (`Clinical.tsx`, which previously
+dropped `engine_audit` entirely; `CockpitPlayground.tsx`, which captured it but never passed it to
+the badge it renders; `evaluation/runner.ts`'s eval-harness logging). `GPBenchmarkDashboard.tsx` left
+as an ambient suite-level indicator, consistent with `BenchmarkV10Panel.tsx`'s own
+`checkEngineIntegrity`, which was already correctly reading `engine_audit` and is the reference
+implementation this fix brings the rest of the app up to.
+
+**Verification.** `tsc -b --noEmit` clean. `vitest run`: 19 files, 70 passed, 4 skipped as expected
+without `RUN_PARITY_CHECK=1` — including `engine_force_divergence.test.ts`'s restore-to-baseline
+assertion, which now correctly restores to 100 rather than silently re-validating against the stale
+10 default. No `parity-check.yml` impact: this changes rollout selection and display only, not O1/O2
+reasoning output.
+
+**Relation to the silent-masking pattern this project has now documented five times** (March 2026
+O1/O2 benchmark split; the CI auth-fallback masking, 2026-09-18; the benchmark_v9/v10 dead `mode`
+parameter, 2026-09-19; the bare `tsc --noEmit` no-op, same day; this one) — see `CLAUDE.md`. The
+specific mechanism here (a label correctly describing configured intent, while a separate,
+unsynchronized value determines actual behavior) is new relative to the other four, which were all
+single values or parameters that stopped being forwarded. Worth keeping as a distinct sub-pattern if
+the research direction continues.
+
 **P2 — the actual product**
 
 | # | Item | Epic |
@@ -153,9 +510,10 @@ filling it, not V4. If V3 loses, the correct follow-on is scoping differential r
 |---|---|---|
 | 18 | Clinical safety case | Governance |
 | 19 | DPDP Act data-protection impact assessment | Governance |
-| 20 | Clinician override logging | Governance |
+| 20 | Clinician override logging | Governance — **pulled forward to P1 item 23, 2026-09-20.** Not duplicated; when 23 lands, this is done too. |
 | 21 | Incident process | Governance |
 | 22 | Identify and agree 2–3 pilot clinics | Governance |
+| 27 | Learning loop: wire `learning_system`/`episodic_memory` (both currently dead, zero importers) to learn from the AI-decision-ledger's accept/reject/override history once item 23 is producing real data | Learning | Deferred — sequenced last, needs item 23's data to exist before there's anything to learn from. |
 
 **Parallel lane — not sprint-blocking, ongoing**
 
@@ -181,6 +539,14 @@ deterministic safety layer trustworthy.
 - Items 6–10.
 - **Sprint review question:** is the decision on V1/V3 written down with evidence, and does the
   must-not-miss layer have its own test coverage independent of overall diagnostic accuracy?
+
+### Sprint 1.5 — Architecture Reconsideration
+**Goal:** stop scaffolding new layers and make the conscience loop the system actually already has
+on paper into something that actually runs, across the whole product, before building anything new.
+- Items 23–26 (conscience loop, pipeline unification, real-world data ingestion, dead-code cleanup).
+- **Sprint review question:** does every AI decision a doctor acts on in the live app get ledgered,
+  does every override require acknowledgment and a logged reason, and is there a regression test
+  that fails if a decision reaches the database without going through that gate?
 
 ### Sprint 2–3 — Pre-Visit Brief MVP
 **Goal:** the actual product exists, in the narrow form already spec'd, using the LLM+retrieval

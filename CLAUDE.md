@@ -59,6 +59,6 @@ interesting.
   exits 0 no matter what's broken. Found 2026-09-19 while it silently passed a real `src/` error
   (unrelated to that session's change) and an import of a just-deleted export — a fourth instance
   of the masking pattern below, this one baked into the project's own documented typecheck command.
-- `RUN_PARITY_CHECK=1 npx vitest run src/tests/contract/benchmark_parity.test.ts` for the live O1/O2
-  parity check — requires an authenticated Supabase session, not just the anon key; will fail
+- `RUN_PARITY_CHECK=1 npx vitest run src/tests/contract/benchmark_parity.test.ts` for the live check that
+  benchmark cases execute the production engine (O2/benchmark_mode was retired 2026-10-02) — requires an authenticated Supabase session, not just the anon key; will fail
   cleanly with 401s otherwise, which is not a code problem.

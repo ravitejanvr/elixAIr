@@ -68,6 +68,7 @@ import { runMultiAgentPipeline, type OrchestratorResponse } from "@/services/mul
 import { generatePhysiologicalContext, type PhysiologicalContextResult } from "@/services/physiology_engine";
 import { calculateDiagnosticProbabilities, type BayesianResult } from "@/services/bayesian_engine";
 import { enrichBayesianWithNames } from "@/services/clinical_pipeline/ssal_name_resolution";
+import { resolveSnomedIds } from "@/services/clinical_pipeline/terminology_enrichment";
 import { supabase } from "@/integrations/supabase/client";
 import { LineageTracker, type LineageReport } from "@/services/clinical_pipeline/lineage_tracker";
 import { PCIECore } from "@/services/pcie/core";
@@ -212,6 +213,7 @@ const TIMEOUT = {
   CAUSAL_REASONING: 3000,
   EPISODIC_MEMORY:  2000,
   PATIENT_HISTORY:  2000,
+  TERMINOLOGY_ENRICHMENT: 1200,
 } as const;
 
 // ── Organ-System Weighting ──
@@ -1542,8 +1544,18 @@ export async function runUnifiedClinicalPipeline(
   // so ALL downstream consumers get self-describing objects.
   // ═══════════════════════════════════════════════════════
   if (fusedBayesian && fusedBayesian.diagnoses.length > 0) {
-    fusedBayesian = enrichBayesianWithNames(fusedBayesian, { ddxResult, hypotheses, cprApplied });
+    fusedBayesian = enrichBayesianWithNames(fusedBayesian, { ddxResult, hypotheses, cprApplied, freeze: false });
     if (fusedBayesian) {
+      // ── A7.5 — additive live SNOMED resolution (flag-gated, timeout-bounded, off by default) ──
+      const snomedDiagnoses = await resolveSnomedIds(fusedBayesian.diagnoses as any, TIMEOUT.TERMINOLOGY_ENRICHMENT);
+      fusedBayesian = { ...fusedBayesian, diagnoses: snomedDiagnoses as any };
+      try {
+        Object.freeze(fusedBayesian);
+        Object.freeze(fusedBayesian.diagnoses);
+      } catch (e) {
+        console.warn("[SSAL] Object.freeze failed:", e);
+      }
+
       console.log("[SSAL_VALID]", fusedBayesian.diagnoses.map((d: any) => ({ id: d.diagnosis_id, name: d.diagnosis_name, rank: d.rank, prob: Math.round(d.posterior_probability * 100) + "%" })));
       if (cprApplied) {
         console.log("[SSAL] CPR ordering preserved — no re-sort applied");

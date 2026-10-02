@@ -214,6 +214,7 @@ low-risk, then go/no-go on the short hardening pass; dismiss the third pending t
 | 24 | Unify the O1 (`Clinical.tsx` cockpit) and V4 (`ClinicalInteraction.tsx` conversational) paths into one canonical pipeline producing a single SSAL, closing the authority rank-divergence gap found in the layers/services inventory | Reasoning Engine | **Root cause found and fixed 2026-09-20** — see decision record below. Not a rebuild: one function's field selection was wrong. |
 | 25 | Real-world data: read-only FHIR ingestion (meds, labs, problem list, prior encounters) feeding `context_engine`/`kg`, so reasoning isn't limited to one visit's transcript | Pre-Visit Brief / Reasoning Engine | Not started — new item, see direction record below. |
 | 26 | Delete confirmed-dead code from the architecture inventory (5 zero-importer service dirs, 5 zero-importer `src/layers/*` modules + the dead `layers/index.ts` aggregator, `validate-clinical-system` — a second, fully dead 1578-line diagnostic pipeline, `save-prescription`, `order-lab-tests`, `patient-explanation`). Note: `generate-prescription` and `generate-lab-orders` were originally miscategorized as dead in the first census pass below and are **not** to be deleted — see the correction note in the decision record. | Hygiene | Not started — low-risk cleanup, can run in parallel with 23–25. |
+| 28 | Execute the V3 promotion items 6–8 decided but never actually rolled out: `rollout_controller.ts`'s `rollout_percentage` was still 10 (stuck since V2's canary, untouched by every later "fix" in this area), so ~90% of real doctor accounts were still served V1 while `SystemModeIndicator` displayed "V3" regardless of which engine actually ran | Reasoning Engine | **Done 2026-10-02** — see decision record below. |
 
 ### Item 6/7 decision record — V1 vs V3, 2026-09-20
 
@@ -431,6 +432,60 @@ assertions passed against real, live pipeline output** — `o1ResultToV4Reasonin
 cases) — plus the pre-existing O1/O2 parity check, unaffected by this change, also passed. This is
 real evidence the fix holds in production conditions, not just against the synthetic fixture in
 `orchestrator_bridge.test.ts`.
+
+### Item 28 decision record — the V3 rollout was never actually executed, 2026-10-02
+
+**How this was found.** Not from the backlog — from an unrelated audit (a technical self-assessment
+exercise) that asked plainly "what actually happens for an ordinary user," rather than trusting the
+"V3" label `SystemModeIndicator` has always shown. Tracing `orchestrator.ts`'s rollout decision back
+to its source turned up `rollout_controller.ts`'s `rollout_percentage: 10` — a value with no commit
+in its history that ever changed it, including the two commits (`c60829dc` "Consolidated engine
+routing", `8f078d58` "Migrate to EngineRegistry") and item 8's own commit (`679cade4`, "Kill the V2
+shadow engine") that touched this exact file. Item 8's commit rewrote the file's header comment from
+"always V2" to "the promoted engine has been V3" and removed dead V2-audit code, three lines above a
+`rollout_percentage: 10` it never touched. Every prior pass fixed labels, comments, and dead code
+around this value — never the value itself.
+
+**Root cause: two independent config objects that sound like one.** `engine_registry.ts`'s
+`active_engine` (what `SystemModeIndicator` read, correctly "v3" since its introduction) and
+`rollout_controller.ts`'s `rollout_percentage` (what actually gates real traffic, a separate module
+no one checked while verifying "is the engine set to V3"). Checking the first gave a true, reassuring
+answer that had nothing to do with what most users actually received.
+
+**Cross-checked with Lovable before changing anything** (runtime/DB side, independent of the source
+read above): confirmed no database-backed config exists for either value — both are in-memory module
+defaults, reset on every page load, which is also why this looked "fixed" after every pass that
+touched the surrounding code without touching the number. Lovable's own read of project history
+confirmed item 13 (future SNOMED work) and the original rollout mechanism were never meant to be
+database-backed at this stage, so no settings-table migration was added — the fix aligns the
+hardcoded default with the decision items 6/7 already made, rather than introducing new
+infrastructure ahead of need.
+
+**Fix.** `rollout_percentage` 10 → 100. Two misleading `ENGINE_AUDIT` log lines in `orchestrator.ts`
+that reported the static `active_engine` label instead of the real per-request
+`rolloutDecision.engine_selected` corrected alongside. `SystemModeIndicator.tsx` now takes an
+optional `engineVersion` prop and only a per-consultation `PipelineResult.engine_audit.engine_version`
+may populate it — the static registry config is shown only pre-consultation, never as a stand-in for
+a result that already exists. Wired through every consumer found (`Clinical.tsx`, which previously
+dropped `engine_audit` entirely; `CockpitPlayground.tsx`, which captured it but never passed it to
+the badge it renders; `evaluation/runner.ts`'s eval-harness logging). `GPBenchmarkDashboard.tsx` left
+as an ambient suite-level indicator, consistent with `BenchmarkV10Panel.tsx`'s own
+`checkEngineIntegrity`, which was already correctly reading `engine_audit` and is the reference
+implementation this fix brings the rest of the app up to.
+
+**Verification.** `tsc -b --noEmit` clean. `vitest run`: 19 files, 70 passed, 4 skipped as expected
+without `RUN_PARITY_CHECK=1` — including `engine_force_divergence.test.ts`'s restore-to-baseline
+assertion, which now correctly restores to 100 rather than silently re-validating against the stale
+10 default. No `parity-check.yml` impact: this changes rollout selection and display only, not O1/O2
+reasoning output.
+
+**Relation to the silent-masking pattern this project has now documented five times** (March 2026
+O1/O2 benchmark split; the CI auth-fallback masking, 2026-09-18; the benchmark_v9/v10 dead `mode`
+parameter, 2026-09-19; the bare `tsc --noEmit` no-op, same day; this one) — see `CLAUDE.md`. The
+specific mechanism here (a label correctly describing configured intent, while a separate,
+unsynchronized value determines actual behavior) is new relative to the other four, which were all
+single values or parameters that stopped being forwarded. Worth keeping as a distinct sub-pattern if
+the research direction continues.
 
 **P2 — the actual product**
 

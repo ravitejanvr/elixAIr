@@ -200,6 +200,7 @@ low-risk, then go/no-go on the short hardening pass; dismiss the third pending t
 | 3 | Create dedicated CI test account, wire parity-check auth, get `parity-check.yml` green | Infra | **Done 2026-09-18** — closed #1. Took 3 real bug fixes along the way (`onboard-user`'s dead role-assignment guard, a hardcoded `gender: "Male"` constraint violation, a timer leak that made every completed engine call log a false timeout), plus two more found and fixed from the resulting clean signal (#15 UUID-constraint violation, #16 service-role credential detection) — both confirmed live post-deploy. `parity-check.yml` is now a required check on `main`. |
 | 4 | Reconnect Lovable's Supabase connector to the new project (prevent a second silent split-brain) | Infra | **On hold** — meaningless until item 1 happens. |
 | 5 | Fix guideline supersession bug (add precedence field, stop serving superseded guidance, stop fabricating `year` for null `publication_date`) | Deterministic Safety | **Mechanism done 2026-09-18** — #19, #21. Added `superseded_by` (`guideline_registry`, migration confirmed applied live) and a shared `keepCurrentGuidelinesOnly()` guard used by `guideline-compliance` and `retrieve-guidelines` across both `guideline_registry` and `clinical_guidelines`; removed the hardcoded `year: 2024` fallback. Checking live data surfaced something bigger than the original bug, tracked separately as **#22**: `clinical_guidelines` has 9 duplicate-content pairs, all artifacts of two bulk-ingestion passes 45 minutes apart on the same day (not real chronological editions) — recency is not a safe tiebreaker for these, confirmed actively wrong for at least one pair (the "newer"-labeled IDSA UTI row drops real FDA fluoroquinolone boxed-warning content the "older" one has). Deliberately NOT auto-resolved by this fix. #22 needs a person to review each pair's clinical content and decide/merge the canonical row — not further code. |
+| 29 | Git does not reflect what's live: recover 12 commits Lovable's editor made that branch protection silently blocked from reaching `main` (3 security migrations, 2 regression tests, a schema-drift table) | Infra / Governance | **In progress 2026-10-02** — see decision record below. |
 
 **P1 — do next, determines what everything after is built on**
 
@@ -486,6 +487,69 @@ specific mechanism here (a label correctly describing configured intent, while a
 unsynchronized value determines actual behavior) is new relative to the other four, which were all
 single values or parameters that stopped being forwarded. Worth keeping as a distinct sub-pattern if
 the research direction continues.
+
+### Item 29 decision record — git/Lovable sync gap, 2026-10-02
+
+**How this was found.** Not from code archaeology — from being asked directly, mid-session, whether
+git actually reflects what Lovable has built, after a string of findings (stale `types.ts`
+assumptions, a plan document referencing a different "O2" than this session's) raised the question
+of whether everything else this session had audited rested on a complete picture. Checked rather
+than asserted: `git fetch`, compared `origin/main` against every known commit author, confirmed
+Lovable's commit identity (`gpt-engineer-app[bot]`) last touched `main` on 2026-09-18, and nothing
+else had landed since except this session's own PR merges. That ruled out other actors touching
+`main` silently, but couldn't rule out Lovable's own *internal* state having diverged — git can only
+show what was pushed, never what wasn't. Asked Lovable directly rather than guessing further.
+
+**What was actually wrong.** Branch protection (enabled 2026-09-18 specifically to stop Lovable's
+no-PR direct-to-`main` pushes) started silently rejecting Lovable's sync attempts from that point
+on — no error surfaced in the Lovable UI, no PR auto-opened as a fallback. 12 commits accumulated in
+Lovable's internal git between 2026-09-20 and 2026-09-26 that never reached GitHub:
+- **3 security-hardening migrations**, already applied to the live database (confirmed in
+  `supabase_migrations.schema_migrations`), absent from `supabase/migrations/` in git: dropped two
+  anon-accessible token-validation policies (`report_tokens`, `patient_visits`); scoped
+  `has_role()`/`is_clinic_member()` to only answer for the calling user or service role, closing a
+  user-enumeration vector; revoked client (`anon`/`authenticated`) access to `reasoning_cache` and
+  `knowledge_cache`, making them service-role only.
+- **2 regression tests** for those migrations (`security_definer_caller_scope.test.ts`,
+  `cache_tables_server_only.test.ts`).
+- **1 undocumented live table**, `insights_articles` (343 rows, automated research-ingestion feed) —
+  zero migration history anywhere in git, the only trace in the repo being the auto-generated
+  `types.ts` (which reads the live schema directly, independent of migration files, so it had this
+  table correctly while git's own migration history did not).
+- Two platform-internal files (`previewAuthStorage.ts`, a `.lovable/memory/` audit note) — no
+  production behavior impact.
+
+**Verification, not trust — two independent angles.** Before merging anything: (1) checked whether
+any *current client code* depends on access the migrations revoke, rather than just reading the SQL
+in isolation — found `knowledge_cache.ts` does call these tables from the browser (via
+`orchestrator.ts`), but every call is wrapped in try/catch that degrades to a silent cache-miss, not
+a crash; flagged as a quiet-degradation risk worth a follow-up (move caching server-side) rather than
+a blocker. Initially flagged the two dropped token policies as blocking `VisitStatus.tsx`/
+`VisitJourney.tsx` (two public, unauthenticated patient pages that query `patient_visits` directly).
+(2) **Independently re-verified against a full `pg_dump` of the live database** (provided separately,
+cross-checked policy-by-policy against all 131 migrations' net creates/drops: 295 policies in git
+matched 292 `public`-schema policies in the dump plus 4 `realtime`/`storage` policies — agreement on
+everything except `insights_articles`, confirming no further undocumented drift). The dump also gave
+the *exact* condition on the two dropped policies — header-matched (`x-visit-token`,
+`x-report-token`), not blanket anon-read as assumed from the policy name alone. Checking the client
+code for those headers found zero occurrences anywhere in `src/` — **the policies were never
+successfully used by `VisitStatus.tsx`/`VisitJourney.tsx` in the first place**, so dropping them
+introduces no new regression. This itself surfaced a separate, real, currently-live bug: those two
+patient-facing pages cannot successfully read `patient_visits` anonymously today, migration or not —
+not yet actioned, worth its own item once this one closes.
+
+**Also found via the dump, not yet acted on:** 163 lines across the live schema reference a
+`sandbox_exec` role with no mention anywhere in git — appears to be Lovable-platform-internal
+(sandboxed code-execution grants), not application schema. Relevant only if/when item 1 (migrating
+off Lovable Cloud) happens; a plain schema restore from the dump would fail without creating that
+role first or filtering those lines.
+
+**Status as of this entry.** `supabase/migrations/<timestamp>_<uuid>.sql` added for `insights_articles`
+(cross-verified schema, documents existing live state, changes nothing live). The 3 security
+migrations and 2 tests are confirmed safe to merge as a set — not yet landed in a PR; next step is
+getting Lovable to push its internal `main` to a new branch (not `main` itself, branch protection
+stays respected) so the commits are reachable from GitHub and can go through a proper PR rather than
+being merged sight-unseen.
 
 **P2 — the actual product**
 

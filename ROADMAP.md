@@ -200,6 +200,7 @@ low-risk, then go/no-go on the short hardening pass; dismiss the third pending t
 | 3 | Create dedicated CI test account, wire parity-check auth, get `parity-check.yml` green | Infra | **Done 2026-09-18** — closed #1. Took 3 real bug fixes along the way (`onboard-user`'s dead role-assignment guard, a hardcoded `gender: "Male"` constraint violation, a timer leak that made every completed engine call log a false timeout), plus two more found and fixed from the resulting clean signal (#15 UUID-constraint violation, #16 service-role credential detection) — both confirmed live post-deploy. `parity-check.yml` is now a required check on `main`. |
 | 4 | Reconnect Lovable's Supabase connector to the new project (prevent a second silent split-brain) | Infra | **On hold** — meaningless until item 1 happens. |
 | 5 | Fix guideline supersession bug (add precedence field, stop serving superseded guidance, stop fabricating `year` for null `publication_date`) | Deterministic Safety | **Mechanism done 2026-09-18** — #19, #21. Added `superseded_by` (`guideline_registry`, migration confirmed applied live) and a shared `keepCurrentGuidelinesOnly()` guard used by `guideline-compliance` and `retrieve-guidelines` across both `guideline_registry` and `clinical_guidelines`; removed the hardcoded `year: 2024` fallback. Checking live data surfaced something bigger than the original bug, tracked separately as **#22**: `clinical_guidelines` has 9 duplicate-content pairs, all artifacts of two bulk-ingestion passes 45 minutes apart on the same day (not real chronological editions) — recency is not a safe tiebreaker for these, confirmed actively wrong for at least one pair (the "newer"-labeled IDSA UTI row drops real FDA fluoroquinolone boxed-warning content the "older" one has). Deliberately NOT auto-resolved by this fix. #22 needs a person to review each pair's clinical content and decide/merge the canonical row — not further code. |
+| 29 | Git does not reflect what's live: recover 12 commits Lovable's editor made that branch protection silently blocked from reaching `main` (3 security migrations, 2 regression tests, a schema-drift table) | Infra / Governance | **In progress 2026-10-02** — see decision record below. |
 
 **P1 — do next, determines what everything after is built on**
 
@@ -208,8 +209,8 @@ low-risk, then go/no-go on the short hardening pass; dismiss the third pending t
 | 6 | Run the controlled V1-vs-V3 comparison on the real O1 path, same 120 cases, retrieval-vs-ranking split by organ system | Reasoning Engine | **Done 2026-09-20** — see decision record below. |
 | 7 | Decide: keep V3, revert to V1, or scope differential ranking down entirely — record the decision and why | Reasoning Engine | **Done 2026-09-20 — kept V3.** See decision record below. |
 | 8 | Kill the V2 shadow engine (pure waste regardless of the V1/V3 outcome) | Reasoning Engine | **Done 2026-09-20** — removed `engine_registry.ts`'s automatic fire-and-forget shadow run (`shadow_engine` config, the shadow branch in `runInference()`, `logShadowComparison()`) and the dead `SystemModeIndicator.tsx` display of it. Also removed genuinely-unused legacy V2-audit code found alongside it (`shouldUseV2`, `logV2Audit`, `getAuditBuffer` in `rollout_controller.ts` — defined, exported, never called anywhere). V2 itself (`ENGINE_REGISTRY.v2`, the "Latent-State" adapter and its edge function) is left in place and still explicitly selectable — only the automatic parallel invocation on every request is gone. |
-| 9 | Consolidate the three fragmented safety-detection mechanisms into one auditable path | Deterministic Safety | Superseded by item 23 below — the ledger/override loop *is* the auditable path; build it once, wire consolidation into it rather than doing this separately. |
-| 10 | Explicitly define and test must-not-miss escalation as its own deterministic surface, decoupled from full differential accuracy | Deterministic Safety | Still open, still next after item 23 — the item 7 run is the evidence: overall ranking accuracy and must-not-miss detection moved independently, so this needs its own surface and its own tests. |
+| 9 | Consolidate the three fragmented safety-detection mechanisms into one auditable path | Deterministic Safety | **Done 2026-10-02 (draft PR, pending clinical sign-off on tiers/thresholds).** The three rule sets (`clinical-safety` emergency patterns + vitals bands; V4 `services/safety/analyzeSafety`; O1 `context_engine` `risk_flag_engine` + `context_aware_safety`) plus a fourth copy in `build-patient-context` are now adapters over one pure evaluator, `supabase/functions/_shared/must_not_miss.ts` (versioned rule set, evidence per trigger). Wired into item 23's loop: the finalize ledger entry records the rule-set version and which escalation rules fired. Fixed along the way: the cockpit finalize gate read pre-validation `safetyResults` (stale closure), the cockpit's safety check omitted `clinical_context` (so every validated finalize demanded an override for "missing" age/sex/chief complaint), and `clinical-safety`'s sepsis rule compared a °C value against °F thresholds (temperature criterion always met). Guarded by `must_not_miss_single_path.test.ts` (behavioral + structural). Not consolidated: DDX's DB-driven `dangerous_diagnoses` injection (diagnosis-level, and the channel the benchmark's "safety sensitivity" actually scores) and `global-safety-engine` (zero callers). |
+| 10 | Explicitly define and test must-not-miss escalation as its own deterministic surface, decoupled from full differential accuracy | Deterministic Safety | **Done 2026-10-02 (same PR as item 9).** `must_not_miss.test.ts` runs the evaluator alone (no DDX/network): must-escalate and must-not-escalate cases per rule, determinism/no-mutation, °F/°C, monotonicity (more evidence never removes an escalation), canonical-vocabulary sync, and ratchet floors on the 120 benchmark-v10 cases — 55/90 safety-expected escalated, 24/30 non-safety not escalated, 19/30 adversarial (previously: cockpit gate 44/90, 25/30, 13/30; all legacy paths combined 50/90, 24/30, 15/30). |
 | 23 | Make the conscience/override loop real: wire `ai-decision-ledger` (already built, zero callers) + `SafetyOverrideDialog` (already built, never rendered) into the live path, so every AI decision a doctor acts on is ledgered and every override requires acknowledgment + a logged reason, on top of the `safety_block`/`safety_override` gate `finalize-consultation` already enforces. Pull item 20 (Governance, P4) forward into this — it's the same work, don't build it twice. | Deterministic Safety / Governance | **First slice done 2026-09-20** — `Clinical.tsx`'s finalize flow now renders `SafetyOverrideDialog` (instead of relying on the generic review checkbox) whenever `safetyResults` contains a critical/blocking-severity alert, and records an `ai-decision-ledger` entry on every finalize via the new `buildFinalizeLedgerEntry()` (`src/services/oversight_engine/finalize_ledger.ts`) — `overridden`/`safety_override` with the logged reason when critical alerts exist, `accepted`/`safety_review` otherwise. `buildFinalizeLedgerEntry` throws (blocking finalize) if critical alerts exist with no ≥10-char reason — this is what makes the loop unbypassable from calling code, not just discouraged by the dialog; regression-tested in `finalize_ledger.test.ts` (9 cases). **Scope not yet covered, tracked as fast-follow:** this ledgers the finalize-time safety decision only, not every individual AI suggestion (e.g. per-diagnosis-candidate accept/reject) — "every AI decision" from the direction record is not fully met yet. Also not yet done: this only covers the O1/`Clinical.tsx` cockpit path — `ClinicalInteraction.tsx` (V4) has no equivalent gate yet. **Correction, 2026-10-02:** the sentence above originally called this "the item-24 pipeline-unification gap" — imprecise once item 24 landed. Item 24 fixed the diagnosis-*ranking* divergence only (V4 was reading raw DDX output instead of fusedBayesian); it explicitly deferred this safety-gate gap back here, and a separate audit this date found it's larger than a missing gate: `pipeline/index.ts` (V4) doesn't just lack the override dialog, it independently recomputes its own confidence/completeness/safety/authority (via `services/confidence`, `services/completeness`, `services/safety`, `services/authority` — not `layers/safety`) and freezes a **second, separate SSAL object**, rather than reading O1's own `engine_audit`-equivalent trusted output the way the fix for item 28 made the rest of the app do. Cross-checked with Lovable against stored data before treating this as urgent: confirmed display-only (no call from the page, `conversation_engine`, `pipeline/`, or `session_context` reaches prescriptions, lab orders, reports, or consultations), and confirmed **zero real-patient exposure** — all 19 stored consultations (11 patients) predate the V4 conversational module by over a month (consultations: 2026-02-22 to 2026-03-09; V4 conversational code: 2026-04-14), so no real divergence between the two SSALs has ever been recorded, for or against. This item's remaining scope is therefore two things, not one: (a) wire the override/ledger gate into `ClinicalInteraction.tsx`, and (b) make V4's pipeline stop recomputing safety/confidence/completeness/authority independently and instead consume O1's own values — both still open, not yet started. |
 | 24 | Unify the O1 (`Clinical.tsx` cockpit) and V4 (`ClinicalInteraction.tsx` conversational) paths into one canonical pipeline producing a single SSAL, closing the authority rank-divergence gap found in the layers/services inventory | Reasoning Engine | **Root cause found and fixed 2026-09-20** — see decision record below. Not a rebuild: one function's field selection was wrong. |
 | 25 | Real-world data: read-only FHIR ingestion (meds, labs, problem list, prior encounters) feeding `context_engine`/`kg`, so reasoning isn't limited to one visit's transcript | Pre-Visit Brief / Reasoning Engine | Not started — new item, see direction record below. |
@@ -486,6 +487,69 @@ specific mechanism here (a label correctly describing configured intent, while a
 unsynchronized value determines actual behavior) is new relative to the other four, which were all
 single values or parameters that stopped being forwarded. Worth keeping as a distinct sub-pattern if
 the research direction continues.
+
+### Item 29 decision record — git/Lovable sync gap, 2026-10-02
+
+**How this was found.** Not from code archaeology — from being asked directly, mid-session, whether
+git actually reflects what Lovable has built, after a string of findings (stale `types.ts`
+assumptions, a plan document referencing a different "O2" than this session's) raised the question
+of whether everything else this session had audited rested on a complete picture. Checked rather
+than asserted: `git fetch`, compared `origin/main` against every known commit author, confirmed
+Lovable's commit identity (`gpt-engineer-app[bot]`) last touched `main` on 2026-09-18, and nothing
+else had landed since except this session's own PR merges. That ruled out other actors touching
+`main` silently, but couldn't rule out Lovable's own *internal* state having diverged — git can only
+show what was pushed, never what wasn't. Asked Lovable directly rather than guessing further.
+
+**What was actually wrong.** Branch protection (enabled 2026-09-18 specifically to stop Lovable's
+no-PR direct-to-`main` pushes) started silently rejecting Lovable's sync attempts from that point
+on — no error surfaced in the Lovable UI, no PR auto-opened as a fallback. 12 commits accumulated in
+Lovable's internal git between 2026-09-20 and 2026-09-26 that never reached GitHub:
+- **3 security-hardening migrations**, already applied to the live database (confirmed in
+  `supabase_migrations.schema_migrations`), absent from `supabase/migrations/` in git: dropped two
+  anon-accessible token-validation policies (`report_tokens`, `patient_visits`); scoped
+  `has_role()`/`is_clinic_member()` to only answer for the calling user or service role, closing a
+  user-enumeration vector; revoked client (`anon`/`authenticated`) access to `reasoning_cache` and
+  `knowledge_cache`, making them service-role only.
+- **2 regression tests** for those migrations (`security_definer_caller_scope.test.ts`,
+  `cache_tables_server_only.test.ts`).
+- **1 undocumented live table**, `insights_articles` (343 rows, automated research-ingestion feed) —
+  zero migration history anywhere in git, the only trace in the repo being the auto-generated
+  `types.ts` (which reads the live schema directly, independent of migration files, so it had this
+  table correctly while git's own migration history did not).
+- Two platform-internal files (`previewAuthStorage.ts`, a `.lovable/memory/` audit note) — no
+  production behavior impact.
+
+**Verification, not trust — two independent angles.** Before merging anything: (1) checked whether
+any *current client code* depends on access the migrations revoke, rather than just reading the SQL
+in isolation — found `knowledge_cache.ts` does call these tables from the browser (via
+`orchestrator.ts`), but every call is wrapped in try/catch that degrades to a silent cache-miss, not
+a crash; flagged as a quiet-degradation risk worth a follow-up (move caching server-side) rather than
+a blocker. Initially flagged the two dropped token policies as blocking `VisitStatus.tsx`/
+`VisitJourney.tsx` (two public, unauthenticated patient pages that query `patient_visits` directly).
+(2) **Independently re-verified against a full `pg_dump` of the live database** (provided separately,
+cross-checked policy-by-policy against all 131 migrations' net creates/drops: 295 policies in git
+matched 292 `public`-schema policies in the dump plus 4 `realtime`/`storage` policies — agreement on
+everything except `insights_articles`, confirming no further undocumented drift). The dump also gave
+the *exact* condition on the two dropped policies — header-matched (`x-visit-token`,
+`x-report-token`), not blanket anon-read as assumed from the policy name alone. Checking the client
+code for those headers found zero occurrences anywhere in `src/` — **the policies were never
+successfully used by `VisitStatus.tsx`/`VisitJourney.tsx` in the first place**, so dropping them
+introduces no new regression. This itself surfaced a separate, real, currently-live bug: those two
+patient-facing pages cannot successfully read `patient_visits` anonymously today, migration or not —
+not yet actioned, worth its own item once this one closes.
+
+**Also found via the dump, not yet acted on:** 163 lines across the live schema reference a
+`sandbox_exec` role with no mention anywhere in git — appears to be Lovable-platform-internal
+(sandboxed code-execution grants), not application schema. Relevant only if/when item 1 (migrating
+off Lovable Cloud) happens; a plain schema restore from the dump would fail without creating that
+role first or filtering those lines.
+
+**Status as of this entry.** `supabase/migrations/<timestamp>_<uuid>.sql` added for `insights_articles`
+(cross-verified schema, documents existing live state, changes nothing live). The 3 security
+migrations and 2 tests are confirmed safe to merge as a set — not yet landed in a PR; next step is
+getting Lovable to push its internal `main` to a new branch (not `main` itself, branch protection
+stays respected) so the commits are reachable from GitHub and can go through a proper PR rather than
+being merged sight-unseen.
 
 **P2 — the actual product**
 

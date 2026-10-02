@@ -213,7 +213,7 @@ low-risk, then go/no-go on the short hardening pass; dismiss the third pending t
 | 10 | Explicitly define and test must-not-miss escalation as its own deterministic surface, decoupled from full differential accuracy | Deterministic Safety | **Done 2026-10-02 (same PR as item 9).** `must_not_miss.test.ts` runs the evaluator alone (no DDX/network): must-escalate and must-not-escalate cases per rule, determinism/no-mutation, °F/°C, monotonicity (more evidence never removes an escalation), canonical-vocabulary sync, and ratchet floors on the 120 benchmark-v10 cases — 55/90 safety-expected escalated, 24/30 non-safety not escalated, 19/30 adversarial (previously: cockpit gate 44/90, 25/30, 13/30; all legacy paths combined 50/90, 24/30, 15/30). |
 | 23 | Make the conscience/override loop real: wire `ai-decision-ledger` (already built, zero callers) + `SafetyOverrideDialog` (already built, never rendered) into the live path, so every AI decision a doctor acts on is ledgered and every override requires acknowledgment + a logged reason, on top of the `safety_block`/`safety_override` gate `finalize-consultation` already enforces. Pull item 20 (Governance, P4) forward into this — it's the same work, don't build it twice. | Deterministic Safety / Governance | **First slice done 2026-09-20** — `Clinical.tsx`'s finalize flow now renders `SafetyOverrideDialog` (instead of relying on the generic review checkbox) whenever `safetyResults` contains a critical/blocking-severity alert, and records an `ai-decision-ledger` entry on every finalize via the new `buildFinalizeLedgerEntry()` (`src/services/oversight_engine/finalize_ledger.ts`) — `overridden`/`safety_override` with the logged reason when critical alerts exist, `accepted`/`safety_review` otherwise. `buildFinalizeLedgerEntry` throws (blocking finalize) if critical alerts exist with no ≥10-char reason — this is what makes the loop unbypassable from calling code, not just discouraged by the dialog; regression-tested in `finalize_ledger.test.ts` (9 cases). **Scope not yet covered, tracked as fast-follow:** this ledgers the finalize-time safety decision only, not every individual AI suggestion (e.g. per-diagnosis-candidate accept/reject) — "every AI decision" from the direction record is not fully met yet. Also not yet done: this only covers the O1/`Clinical.tsx` cockpit path — `ClinicalInteraction.tsx` (V4) has no equivalent gate yet. **Correction, 2026-10-02:** the sentence above originally called this "the item-24 pipeline-unification gap" — imprecise once item 24 landed. Item 24 fixed the diagnosis-*ranking* divergence only (V4 was reading raw DDX output instead of fusedBayesian); it explicitly deferred this safety-gate gap back here, and a separate audit this date found it's larger than a missing gate: `pipeline/index.ts` (V4) doesn't just lack the override dialog, it independently recomputes its own confidence/completeness/safety/authority (via `services/confidence`, `services/completeness`, `services/safety`, `services/authority` — not `layers/safety`) and freezes a **second, separate SSAL object**, rather than reading O1's own `engine_audit`-equivalent trusted output the way the fix for item 28 made the rest of the app do. Cross-checked with Lovable against stored data before treating this as urgent: confirmed display-only (no call from the page, `conversation_engine`, `pipeline/`, or `session_context` reaches prescriptions, lab orders, reports, or consultations), and confirmed **zero real-patient exposure** — all 19 stored consultations (11 patients) predate the V4 conversational module by over a month (consultations: 2026-02-22 to 2026-03-09; V4 conversational code: 2026-04-14), so no real divergence between the two SSALs has ever been recorded, for or against. This item's remaining scope is therefore two things, not one: (a) wire the override/ledger gate into `ClinicalInteraction.tsx`, and (b) make V4's pipeline stop recomputing safety/confidence/completeness/authority independently and instead consume O1's own values — both still open, not yet started. |
 | 24 | Unify the O1 (`Clinical.tsx` cockpit) and V4 (`ClinicalInteraction.tsx` conversational) paths into one canonical pipeline producing a single SSAL, closing the authority rank-divergence gap found in the layers/services inventory | Reasoning Engine | **Root cause found and fixed 2026-09-20** — see decision record below. Not a rebuild: one function's field selection was wrong. |
-| 25 | Real-world data: read-only FHIR ingestion (meds, labs, problem list, prior encounters) feeding `context_engine`/`kg`, so reasoning isn't limited to one visit's transcript | Pre-Visit Brief / Reasoning Engine | Not started — new item, see direction record below. |
+| 25 | Real-world data: read-only FHIR ingestion (meds, labs, problem list, prior encounters) feeding `context_engine`/`kg`, so reasoning isn't limited to one visit's transcript | Pre-Visit Brief / Reasoning Engine | **v1 done 2026-10-02 (cockpit path only) — see decision record below.** Scope changed from the original framing after research: "prior encounters" data already existed in-house (`patients`/`consultations`) with a proven query pattern, so v1 wires that into reasoning instead of building external FHIR ingestion first. External FHIR ingestion is now v2, feeding the same hydration seam this built. |
 | 26 | Delete confirmed-dead code from the architecture inventory (5 zero-importer service dirs, 5 zero-importer `src/layers/*` modules + the dead `layers/index.ts` aggregator, `validate-clinical-system` — a second, fully dead 1578-line diagnostic pipeline, `save-prescription`, `order-lab-tests`, `patient-explanation`). Note: `generate-prescription` and `generate-lab-orders` were originally miscategorized as dead in the first census pass below and are **not** to be deleted — see the correction note in the decision record. | Hygiene | **Done 2026-10-02** — re-verified every named item fresh against current HEAD before deleting anything (not trusted from the 2026-09-20 census alone, since that census's own `clinical_reasoning` entry had already been proven wrong — see item 28's record). Confirmed `clinical_reasoning` is still live (`evidenceEngine.ts`'s `applyBayesianEvidence`, imported in `orchestrator.ts`) and excluded it; the actual deletion was 4 service dirs (`knowledge_extraction`, `knowledge_graph`, `learning_system`, `episodic_memory`), 5 `src/layers/*` modules + the aggregator, and all 4 named edge functions, confirmed zero-importer both before and after. Two stale doc-comment references to `patient-explanation` (in `layers/ai-agents/api.ts`, `layers/multilingual/api.ts`) updated to drop the mention. `tsc -b --noEmit` and `vitest run` both clean, identical results to before (19 files, 70 passed, 4 skipped). |
 | 28 | Execute the V3 promotion items 6–8 decided but never actually rolled out: `rollout_controller.ts`'s `rollout_percentage` was still 10 (stuck since V2's canary, untouched by every later "fix" in this area), so ~90% of real doctor accounts were still served V1 while `SystemModeIndicator` displayed "V3" regardless of which engine actually ran | Reasoning Engine | **Done 2026-10-02** — see decision record below. |
 | 30 | `neurological_deficit` rule in the unified must-not-miss evaluator (item 9/10, merged in PR #31) escalates on any single match of WEAKNESS/NUMBNESS/SPEECH_DIFFICULTY/SEIZURE/FACIAL_DROOP/CONFUSION/LOSS_OF_CONSCIOUSNESS with no acuity/onset qualifier, so chronic or positional presentations of the same canonical symptoms fire a critical escalation | Deterministic Safety | **Not started — see decision record below for the specific root cause and the 4 cases that demonstrate it.** Deliberately not fixed as part of PR #31's clinical review: the fix is not "require more symptoms" (that would weaken real FAST-protocol stroke sensitivity, the wrong direction for a must-not-miss gate) but adding an acute/chronic distinction at the symptom-matching or canonicalization layer, which needs its own scoped pass rather than a rushed edit to a safety-critical rule. |
@@ -448,6 +448,53 @@ assertions passed against real, live pipeline output** — `o1ResultToV4Reasonin
 cases) — plus the pre-existing O1/O2 parity check, unaffected by this change, also passed. This is
 real evidence the fix holds in production conditions, not just against the synthetic fixture in
 `orchestrator_bridge.test.ts`.
+
+### Item 25 decision record — scope changed after research, 2026-10-02
+
+**Original framing:** "read-only FHIR ingestion (meds, labs, problem list, prior encounters)
+feeding `context_engine`/`kg`."
+
+**What research found before writing any code.** A deep dive into what's already built (triggered
+by asking for it explicitly, rather than assuming the ROADMAP wording was still the right target)
+surfaced that "prior encounters" data already exists in this app, with a proven, already-working
+query pattern: `patients` stores `medical_history`/`allergies`/`current_medications`,
+`consultations` has one row per completed visit keyed by `patient_id`, and `PatientDetail.tsx`/
+`PatientPortal.tsx` already query this cross-visit history. The real gap wasn't missing data — it
+was that the conversational reasoning path (`ClinicalInteraction.tsx` → `ConversationEngine` →
+`SessionContextManager`) had **no patient-identity field at all**, so it could never know which
+patient it was reasoning about, let alone fetch their history. It reasoned with zero prior context
+on every conversation, regardless of how much history that patient had on file. The cockpit path
+(O1/`Clinical.tsx`) had a weaker version of the same gap: its existing "Wave 0" hydration only
+fetches a per-visit cache row (`patient_context_objects`), never an actual query of the patient's
+*other* visits.
+
+Separately confirmed and worth recording even though not actioned here: `kg` (`src/services/kg/`)
+is a static symptom-cluster→diagnosis knowledge graph, not a patient-data store — "feeding kg"
+from the original framing was never going to be the right target; `context_engine` is.
+`PatientSelfIntake.tsx` (the real patient-facing intake form) bypasses canonicalization entirely,
+writing raw strings straight into the `triage` table. PDF/document ingestion (`file_adapter`'s
+`extractTextFromFile`) is confirmed fully non-functional — `FileReader.readAsText()` on a binary
+PDF — matching ROADMAP item 14, unrelated to this item. ElevenLabs integration (realtime Scribe
+STT + one-shot TTS) is real and working; both voice and text input already funnel into the same
+`ConversationEngine.processUserInput` entry point, so no separate wiring was needed there.
+
+**Scope actually built (v1):** a shared `src/services/patient_history/` module
+(`getPatientHistorySummary()`, reusing `PatientDetail.tsx`'s exact query shape), wired into the
+**cockpit (O1) path only** as a new Wave 0b in `orchestrator.ts` (`mergePatientHistoryIntoContext()`
+— only fills `medical_history`/`allergies`/`current_medications` when this visit's own context
+doesn't already have them, same rule as the existing Wave 0 PCIE merge). `SessionContextManager`
+also gained the identity plumbing (`patientId`, `hydrateFromPatientHistory()`) as reusable
+infrastructure, but it is **not yet wired into `ClinicalInteraction.tsx`** — the conversational/
+voice path is under active development and reported as repeating questions instead of building
+context turn-to-turn (a session-state/question-tracking bug, not a missing-data problem — worth its
+own investigation, not fixed here to avoid building on and claiming to verify against a feature
+that doesn't reliably work yet).
+
+**External FHIR ingestion** (the original full scope — public FHIR test server, manual
+patient-ID linking, `fhir-ingest` edge function, `fhir_adapter/` client, `canonicalize()` for
+Condition text only) was fully researched and designed (two Explore passes + one Plan pass) before
+this scope change, and remains ready to pick up as v2 — it plugs into the same `patient_history`
+module / Wave 0b seam built here, not a separate system.
 
 ### Item 28 decision record — the V3 rollout was never actually executed, 2026-10-02
 

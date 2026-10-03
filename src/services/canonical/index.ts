@@ -22,3 +22,11 @@ export {
   getSynonymCount,
   detectLanguage,
 } from "./normalizer";
+
+export {
+  resolveUnmappedSymptoms,
+  mergeResolvedBindings,
+  isSynthesizedSymptomId,
+  passthroughSynthesizedFeature,
+} from "./symptom_terminology_enrichment";
+export type { ResolvedSymptomBinding } from "./symptom_terminology_enrichment";

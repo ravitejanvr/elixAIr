@@ -28,6 +28,8 @@ export interface FeatureFlags {
   enable_kg_terminology_binding: boolean;
   /** A7.5 — live terminology resolution for DDX-catalog diagnosis names, additive to the frozen SSAL output. Ships dark. */
   enable_ddx_terminology_binding: boolean;
+  /** A7.6 — async live SNOMED resolution for symptom text unmatched by CANONICAL_MAP. Never blocks canonicalize(). Ships dark. */
+  enable_symptom_terminology_binding: boolean;
 }
 
 const DEFAULT_FLAGS: FeatureFlags = {
@@ -51,6 +53,7 @@ const DEFAULT_FLAGS: FeatureFlags = {
   enable_probabilistic_engine_v3: true,
   enable_kg_terminology_binding: true,
   enable_ddx_terminology_binding: false,
+  enable_symptom_terminology_binding: false,
 };
 
 let currentFlags: FeatureFlags = { ...DEFAULT_FLAGS };
@@ -145,4 +148,8 @@ export function isKgTerminologyBindingEnabled(): boolean {
 
 export function isDdxTerminologyBindingEnabled(): boolean {
   return currentFlags.enable_ddx_terminology_binding;
+}
+
+export function isSymptomTerminologyBindingEnabled(): boolean {
+  return currentFlags.enable_symptom_terminology_binding;
 }

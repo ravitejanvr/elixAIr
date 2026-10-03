@@ -273,10 +273,11 @@ export class ConversationEngine {
     console.log("[SCRIBE] Extracted:", scribeOutput.extracted_symptoms.length, "symptoms,",
       scribeOutput.canonicalization?.features.length ?? 0, "canonical features");
 
-    if (scribeOutput.canonicalization?.features.length) {
+    if (scribeOutput.canonicalization?.features.length || scribeOutput.canonicalization?.unmapped.length) {
       this.session.updateFromCanonicalFeatures(
         scribeOutput.canonicalization.features,
-        "patient_text"
+        "patient_text",
+        scribeOutput.canonicalization.unmapped
       );
     }
     if (scribeOutput.extracted_symptoms.length > 0) {

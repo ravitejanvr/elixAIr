@@ -622,7 +622,7 @@ being merged sight-unseen.
 |---|---|---|---|
 | 11 | Build the narrow, one-language Pre-Visit Brief demo (intake → extraction with provenance tags → missing-info follow-up → brief → doctor feedback) | Pre-Visit Brief | |
 | 12 | Replace the hand-coded synonym map with LLM+retrieval-based extraction for breadth | Pre-Visit Brief | |
-| 13 | Wire canonicalization to the real SNOMED terminology platform at runtime (closes the long-standing disclosed gap) | Pre-Visit Brief | **Diagnosis-level done, 2026-10-03** — bridge activated at runtime (PRs #36/#37), flag-gated (`enable_ddx_terminology_binding`, off by default), live-verified to resolve real SNOMED codes. The `terminology_canonicalize` timeout bug found during verification (common terms like "pneumonia" blowing the statement timeout via an unthresholded trigram scan) is fixed and independently re-verified live (PR #39 + a follow-up correction applied directly via Lovable, since this session has no DB-admin/service-role access — see item 13 decision record below): pneumonia/community-acquired-pneumonia/pulmonary-embolism/acute-bronchitis all resolve correctly in under 2s via the anon key, matching production usage. Symptom-level `canonicalize()` wiring is still deliberately out of scope — see decision record. |
+| 13 | Wire canonicalization to the real SNOMED terminology platform at runtime (closes the long-standing disclosed gap) | Pre-Visit Brief | **Done, 2026-10-03** — both halves landed. Diagnosis-level: bridge activated at runtime (PRs #36/#37/#39), flag-gated (`enable_ddx_terminology_binding`, off by default), live-verified after fixing a real `terminology_canonicalize` timeout bug found during verification. Symptom-level (PR #41): `canonicalize()`'s unmapped text — previously silently dropped, never just unresolved — now gets an async, additive second chance at live SNOMED resolution (`enable_symptom_terminology_binding`, off by default), never blocking the per-turn hot path. See item 13 decision record below for both. |
 | 14 | Build real document/PDF ingestion (current stub is non-functional) | Pre-Visit Brief | |
 
 ### Item 13 decision record — diagnosis-level bridge activation + timeout fix, 2026-10-03
@@ -682,6 +682,50 @@ uses in production): pneumonia → `233604007`, community acquired pneumonia →
 pulmonary embolism → `59282003`, acute bronchitis → `10509002`, all in 0.77–1.69s. `search` op with
 default args reconfirmed unaffected (backward compatible). Diagnostic workflows deleted from `main`
 after use both times — nothing left running that shouldn't be.
+
+### Item 13 decision record (continued) — symptom-level wiring, 2026-10-03
+
+**Same shape of surprise as the diagnosis half, found before writing code.** The obvious target —
+`canonicalize()`'s 101-entry `CANONICAL_MAP` — is already fully statically SNOMED-bound (every
+entry hardcodes a `snomed_id`). The real gap: text that doesn't match any synonym is pushed into an
+`unmapped[]` array but **no `CanonicalFeature` is ever created for it** — silently dropped from
+clinical reasoning entirely, not just left unresolved. `CanonicalizationTrace.mapping_source`
+already had an unused `"snomed_lookup"` variant, evidently shaped in anticipation of exactly this.
+
+**Design.** Purely additive, async, never touches `canonicalize()`'s synchronous contract — the
+live RPC (~0.8–1.7s/term post-fix) is far too slow to block a per-keystroke/per-turn hot path.
+Reused `terminology/bridge.ts`'s `resolveConceptId()` exactly as-is (confirmed generic, not
+diagnosis-specific). New module `canonical/symptom_terminology_enrichment.ts`, new flag
+`enable_symptom_terminology_binding` (off by default). Fired un-awaited from `session_context`'s
+four update methods (mirrors `orchestrator.ts`'s `runMultiAgentPipeline`/`onProgress` "return now,
+enrich later" shape — not the diagnosis half's await-once-per-run shape, which doesn't fit a
+per-turn path); awaited in `pipeline/index.ts`'s one-shot Stage 1, which also carries forward
+already-synthesized `SYMPTOM_EXT_*` ids from a prior turn instead of re-querying SNOMED on a
+mangled slug (closes a round-trip gap `toPipelineInput()` would otherwise cause). Research also
+surfaced and fixed a real gap unrelated to SNOMED: `conversation_engine`'s call to
+`updateFromCanonicalFeatures` was gated on `features.length` alone, so an all-unmapped turn never
+reached the new enrichment path — widened to also check `unmapped.length`.
+
+**Process note.** A background Plan agent's research accidentally checked the public portfolio repo
+(`/home/user/DATAelixAIr`) instead of this private one for part of its fact-check, producing a
+confidently-wrong claim that the diagnosis-level bridge was still dormant. Caught by directly
+re-reading the actual files in this repo before trusting any of the agent's output, rather than
+passing the claim through — the rest of the agent's design (which didn't depend on that file) held
+up under direct verification.
+
+**Unrelated but blocking discovery: `package-lock.json` drift.** While getting this PR's CI green,
+found `npm ci` failing on `main` itself (not just this branch) with `Missing: @esbuild/*@0.28.2
+from lock file` — a Lovable commit (`ad7eacf`) had added `drizzle-kit`/`drizzle-orm` to
+`package.json` without regenerating the lockfile. Fixed on `main` first (PR #42, lockfile-only
+change, `package.json` untouched), then merged into this branch — consistent with this project's
+practice of fixing the base before widening a feature PR with an unrelated change.
+
+**Status.** 21 new tests across 3 files (PR #41, merged). Confirmed the key regression test (flag-on
+resolution populates a feature) fails when the flag-gate is deliberately broken, then restored.
+`npx tsc -b --noEmit` and `npx vitest run` clean (32 files, 194 passed, 4 skipped). Both halves of
+item 13 ship dark — live verification of the symptom-level path (mirroring the diagnosis half's
+GitHub Actions `workflow_dispatch` diagnostic or a Lovable-preview check) has not yet been run,
+since this half wasn't flipped on during this session. Do that before relying on it.
 
 **P3 — makes any claim about the product defensible**
 

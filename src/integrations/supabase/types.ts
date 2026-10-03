@@ -6702,7 +6702,12 @@ export type Database = {
         Returns: Json
       }
       terminology_search: {
-        Args: { limit_n?: number; q: string; system_short_name?: string }
+        Args: {
+          limit_n?: number
+          min_score?: number
+          q: string
+          system_short_name?: string
+        }
         Returns: {
           code: string
           language: string

@@ -50,7 +50,8 @@ const DEFAULT_FLAGS: FeatureFlags = {
   enable_probabilistic_engine_v2: true,
   enable_probabilistic_engine_v3: true,
   enable_kg_terminology_binding: true,
-  enable_ddx_terminology_binding: false,
+  // TEMP — flipped on only for live A7.5 verification in the Lovable preview. Revert to false once confirmed.
+  enable_ddx_terminology_binding: true,
 };
 
 let currentFlags: FeatureFlags = { ...DEFAULT_FLAGS };

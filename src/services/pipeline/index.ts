@@ -20,7 +20,15 @@ import type {
   ExplainabilityOutput,
 } from "./types";
 
-import { canonicalize, detectLanguage } from "../canonical";
+import {
+  canonicalize,
+  detectLanguage,
+  resolveUnmappedSymptoms,
+  mergeResolvedBindings,
+  isSynthesizedSymptomId,
+  passthroughSynthesizedFeature,
+} from "../canonical";
+import { isSymptomTerminologyBindingEnabled } from "../feature_flags";
 import { generateQuestions } from "../question_engine";
 import { analyzeCognitive } from "../cognitive/v4_cognitive";
 import { analyzeCompleteness } from "../completeness";
@@ -50,7 +58,22 @@ export async function runClinicalPipelineV4(
     rawSymptoms.push(...words);
   }
 
-  const canonResult = canonicalize(rawSymptoms, "patient");
+  // A7.6: carry forward any already-synthesized symptom ids from a prior
+  // turn's async SNOMED resolution (toPipelineInput() round-trips them back
+  // in as plain feature_id strings) instead of re-querying SNOMED on a
+  // mangled slug every turn.
+  const synthesizedCarryOver = rawSymptoms.filter(isSynthesizedSymptomId);
+  const freshRaw = rawSymptoms.filter(s => !isSynthesizedSymptomId(s));
+  rawSymptoms.length = 0;
+  rawSymptoms.push(...freshRaw); // keep in sync — also read by the safety layer below
+
+  const canonResult = canonicalize(freshRaw, "patient");
+  canonResult.features.push(...synthesizedCarryOver.map(id => passthroughSynthesizedFeature(id)));
+
+  if (isSymptomTerminologyBindingEnabled() && canonResult.unmapped.length > 0) {
+    const resolved = await resolveUnmappedSymptoms(canonResult.unmapped, { timeoutMs: 1800 });
+    canonResult.features = mergeResolvedBindings(canonResult.features, resolved);
+  }
 
   // ══════════════════════════════════════════════
   // STAGE 2: CONTEXT BUILDER (SSOT)

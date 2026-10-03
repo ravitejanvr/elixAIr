@@ -13,12 +13,13 @@
  * 🚫 RAW STRING USAGE FORBIDDEN IN STORED STATE
  */
 
-import type { CanonicalFeature, CanonicalizationResult } from "../canonical/types";
+import type { CanonicalFeature, CanonicalizationResult, CanonicalizationTrace } from "../canonical/types";
 import type { PipelineVitals, PipelineLabResult, PipelineInput, ClinicalContext } from "../pipeline/types";
 import type { ExtractedSymptom } from "../scribe_adapter/types";
 import type { TrackedFeature, UploadedFile, SessionSnapshot, DataSource } from "./types";
 import type { PatientHistorySummary } from "../patient_history/types";
 import { canonicalize } from "../canonical/normalizer";
+import { resolveUnmappedSymptoms } from "../canonical/symptom_terminology_enrichment";
 
 export type { SessionSnapshot, UploadedFile, TrackedFeature, DataSource } from "./types";
 
@@ -56,6 +57,9 @@ export class SessionContextManager {
   private turnCount = 0;
   private startedAt: string;
   private lastUpdated: string;
+  private pendingSymptomTerms = new Set<string>();
+  private symptomEnrichmentTrace: CanonicalizationTrace[] = [];
+  private pendingEnrichmentPromises: Promise<void>[] = [];
 
   constructor() {
     const now = new Date().toISOString();
@@ -86,6 +90,7 @@ export class SessionContextManager {
 
     // 🚫 RAW STRING USAGE FORBIDDEN BEYOND THIS POINT
     const canonResult = canonicalize(rawInputs, "patient");
+    this.enrichUnmappedAsync(canonResult.unmapped, source);
 
     // Merge features — enriched with extraction modifiers
     for (const feature of canonResult.features) {
@@ -125,11 +130,12 @@ export class SessionContextManager {
   /**
    * Update from canonical features directly (e.g., from file extraction or processTranscript).
    */
-  updateFromCanonicalFeatures(features: CanonicalFeature[], source: DataSource): void {
+  updateFromCanonicalFeatures(features: CanonicalFeature[], source: DataSource, unmapped: string[] = []): void {
     this.turnCount++;
     for (const feature of features) {
       this.mergeFeature(feature, source);
     }
+    this.enrichUnmappedAsync(unmapped, source);
     this.lastUpdated = new Date().toISOString();
   }
 
@@ -145,6 +151,7 @@ export class SessionContextManager {
     if (entities.symptoms?.length) {
       const symptomNames = entities.symptoms.map(s => s.name);
       const canonResult = canonicalize(symptomNames, "patient");
+      this.enrichUnmappedAsync(canonResult.unmapped, source);
 
       for (const feature of canonResult.features) {
         const enriched: CanonicalFeature = {
@@ -159,6 +166,7 @@ export class SessionContextManager {
     // Canonicalize associated symptoms
     if (entities.associated_symptoms?.length) {
       const canonResult = canonicalize(entities.associated_symptoms, "patient");
+      this.enrichUnmappedAsync(canonResult.unmapped, source);
       for (const feature of canonResult.features) {
         this.mergeFeature(feature, source);
       }
@@ -216,6 +224,7 @@ export class SessionContextManager {
 
     const answerTexts = Array.isArray(answer) ? answer : [answer];
     const canonResult = canonicalize(answerTexts, "patient");
+    this.enrichUnmappedAsync(canonResult.unmapped, "question_answer");
 
     for (const feature of canonResult.features) {
       this.mergeFeature(feature, "question_answer");
@@ -342,6 +351,16 @@ export class SessionContextManager {
     return Array.from(this.features.values()).map(t => t.feature);
   }
 
+  /** A7.6 observability — trace of async SNOMED resolutions applied so far. Never fed back into canonicalize(). */
+  getSymptomEnrichmentTrace(): CanonicalizationTrace[] {
+    return [...this.symptomEnrichmentTrace];
+  }
+
+  /** Test-only: await any in-flight async symptom enrichment before asserting. */
+  async __flushPendingSymptomEnrichment(): Promise<void> {
+    await Promise.all(this.pendingEnrichmentPromises);
+  }
+
   /**
    * Get set of answered question IDs.
    */
@@ -427,6 +446,38 @@ export class SessionContextManager {
   // ══════════════════════════════════════════════
   // INTERNAL HELPERS
   // ══════════════════════════════════════════════
+
+  /**
+   * A7.6 — fire-and-forget live SNOMED resolution for text canonicalize()
+   * couldn't statically match. Never awaited by callers; results land in
+   * `this.features` asynchronously via mergeFeature once resolved. Dedupes
+   * in-flight terms so the same phrase isn't resolved twice concurrently.
+   */
+  private enrichUnmappedAsync(unmapped: string[], source: DataSource): void {
+    if (unmapped.length === 0) return;
+    const toResolve = unmapped.filter(t => {
+      const key = t.trim().toLowerCase();
+      if (!key || this.pendingSymptomTerms.has(key)) return false;
+      this.pendingSymptomTerms.add(key);
+      return true;
+    });
+    if (toResolve.length === 0) return;
+
+    const promise = resolveUnmappedSymptoms(toResolve)
+      .then(resolved => {
+        for (const r of resolved) {
+          this.mergeFeature(r.feature, source);
+          this.symptomEnrichmentTrace.push(r.trace);
+        }
+        if (resolved.length) this.lastUpdated = new Date().toISOString();
+      })
+      .catch(() => {})
+      .finally(() => {
+        for (const t of toResolve) this.pendingSymptomTerms.delete(t.trim().toLowerCase());
+      });
+
+    this.pendingEnrichmentPromises.push(promise);
+  }
 
   /**
    * Merge a feature into the feature map.

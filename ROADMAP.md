@@ -37,10 +37,13 @@ Research (the governance/verification paper, the terminology-platform paper, PhD
 runs in parallel throughout — it isn't a phase, it's a lane that draws evidence from every phase
 as it happens.
 
-**Current top priority, 2026-09-24: publish on arXiv.** The immediate goal is a decent, honest,
-defensible paper — weight for a PhD application in AI health, not a comprehensive research program.
-Engineering work (items 25–26) is paused, not abandoned — see "Publication priority" below for the
-topic decision and outline.
+**Publication priority — complete, 2026-10-03.** Published via Zenodo rather than arXiv as
+originally planned (decision made outside this session; DOI/link not yet recorded here — add once
+available). Engineering is the active focus again as of this date. Items 25 and 13 already shipped
+during the nominal "paused" window; this backlog now resumes in full, starting from item 13's
+known-incomplete state — SNOMED resolution is wired and proven correct for some terms, but a real
+`terminology_canonicalize` timeout bug (tracked separately, see item 13's row below) means common
+diagnosis names currently fail silently.
 
 ---
 
@@ -615,12 +618,12 @@ being merged sight-unseen.
 
 **P2 — the actual product**
 
-| # | Item | Epic |
-|---|---|---|
-| 11 | Build the narrow, one-language Pre-Visit Brief demo (intake → extraction with provenance tags → missing-info follow-up → brief → doctor feedback) | Pre-Visit Brief |
-| 12 | Replace the hand-coded synonym map with LLM+retrieval-based extraction for breadth | Pre-Visit Brief |
-| 13 | Wire canonicalization to the real SNOMED terminology platform at runtime (closes the long-standing disclosed gap) | Pre-Visit Brief |
-| 14 | Build real document/PDF ingestion (current stub is non-functional) | Pre-Visit Brief |
+| # | Item | Epic | Status |
+|---|---|---|---|
+| 11 | Build the narrow, one-language Pre-Visit Brief demo (intake → extraction with provenance tags → missing-info follow-up → brief → doctor feedback) | Pre-Visit Brief | |
+| 12 | Replace the hand-coded synonym map with LLM+retrieval-based extraction for breadth | Pre-Visit Brief | |
+| 13 | Wire canonicalization to the real SNOMED terminology platform at runtime (closes the long-standing disclosed gap) | Pre-Visit Brief | **Partially done, 2026-10-03** — diagnosis-level bridge activated at runtime (PRs #36/#37 on DATAelixAIr-Private), flag-gated (`enable_ddx_terminology_binding`, off by default), live-verified to resolve real SNOMED codes. A real `terminology_canonicalize` timeout bug was found during verification (common diagnosis terms like "pneumonia" time out in Postgres when queried in lowercase, silently returning null — see task_13e39e79); not yet fixed. Symptom-level `canonicalize()` wiring also still out of scope. |
+| 14 | Build real document/PDF ingestion (current stub is non-functional) | Pre-Visit Brief | |
 
 **P3 — makes any claim about the product defensible**
 

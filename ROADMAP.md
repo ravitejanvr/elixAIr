@@ -622,8 +622,66 @@ being merged sight-unseen.
 |---|---|---|---|
 | 11 | Build the narrow, one-language Pre-Visit Brief demo (intake → extraction with provenance tags → missing-info follow-up → brief → doctor feedback) | Pre-Visit Brief | |
 | 12 | Replace the hand-coded synonym map with LLM+retrieval-based extraction for breadth | Pre-Visit Brief | |
-| 13 | Wire canonicalization to the real SNOMED terminology platform at runtime (closes the long-standing disclosed gap) | Pre-Visit Brief | **Partially done, 2026-10-03** — diagnosis-level bridge activated at runtime (PRs #36/#37 on DATAelixAIr-Private), flag-gated (`enable_ddx_terminology_binding`, off by default), live-verified to resolve real SNOMED codes. A real `terminology_canonicalize` timeout bug was found during verification (common diagnosis terms like "pneumonia" time out in Postgres when queried in lowercase, silently returning null — see task_13e39e79); not yet fixed. Symptom-level `canonicalize()` wiring also still out of scope. |
+| 13 | Wire canonicalization to the real SNOMED terminology platform at runtime (closes the long-standing disclosed gap) | Pre-Visit Brief | **Diagnosis-level done, 2026-10-03** — bridge activated at runtime (PRs #36/#37), flag-gated (`enable_ddx_terminology_binding`, off by default), live-verified to resolve real SNOMED codes. The `terminology_canonicalize` timeout bug found during verification (common terms like "pneumonia" blowing the statement timeout via an unthresholded trigram scan) is fixed and independently re-verified live (PR #39 + a follow-up correction applied directly via Lovable, since this session has no DB-admin/service-role access — see item 13 decision record below): pneumonia/community-acquired-pneumonia/pulmonary-embolism/acute-bronchitis all resolve correctly in under 2s via the anon key, matching production usage. Symptom-level `canonicalize()` wiring is still deliberately out of scope — see decision record. |
 | 14 | Build real document/PDF ingestion (current stub is non-functional) | Pre-Visit Brief | |
+
+### Item 13 decision record — diagnosis-level bridge activation + timeout fix, 2026-10-03
+
+**Scope decision.** Item 13 said "wire canonicalization to the real SNOMED terminology platform at
+runtime." Two candidate targets existed: the symptom-level `canonicalize()` gate (hot path, every
+conversational turn, both O1 and V4) and the dormant diagnosis-level `terminology/bridge.ts`
+(built, tested, never called at runtime). Chose "both, sequenced" — activate the diagnosis-level
+bridge now, defer symptom-level wiring as a separate future item, since `canonicalize()`'s
+"no raw-string-matching fallback when terminology is unavailable" contract conflicts with keeping
+`CANONICAL_MAP` as a safety net, and adding live-RPC latency to every turn is a bigger, riskier
+change than this pass should take on.
+
+**First correction, before writing any code.** The obvious activation target — the 87 static KG
+cluster names in `kg_clusters.ts` — was already 100% SNOMED-bound in an earlier offline backfill
+(A7.4). Activating the bridge there would have been a no-op. The actual unbound surface is the
+`diagnoses` DB table (~190 rows, independent of and far larger than the 87 KG names) that the
+`ddx-engine` edge function's graph traversal uses as its primary candidate source, which had zero
+`snomed_id` infrastructure. Redirected the implementation there: a new flag
+`enable_ddx_terminology_binding` (off by default), a new `clinical_pipeline/terminology_enrichment.ts`
+(`resolveSnomedIds()` — parallel, timeout-bounded, additive, zero calls when the flag is off), wired
+into `orchestrator.ts` right before the SSAL freeze.
+
+**Second correction, found during live verification.** Flipping the flag on and running a real
+cockpit case (community-acquired pneumonia, 92%) showed the primary diagnosis resolving
+`snomed_id: null` while a 3%-probability differential ("pulmonary embolism") resolved correctly to
+`59282003`. Rather than accept "no match" at face value, re-checked directly against the live
+backend (via a throwaway `workflow_dispatch` diagnostic, since this session has no way to reach the
+Supabase project except through GitHub Actions' outbound network, confirmed working via
+`parity-check.yml`). Root cause: `terminology_search`'s `%` trigram match always used the default
+`pg_trgm.similarity_threshold` GUC (0.3) regardless of the caller's actual `min_score`, so common
+terms like "pneumonia" — which share trigrams with many SNOMED designations — let through a large
+low-quality candidate set before sorting, blowing the Postgres statement timeout. Rare terms like
+"pulmonary embolism" had few candidates at 0.3 and returned fine. The bridge's null-on-any-failure
+contract folded that timeout into the same `null` as a genuine non-match — meaning the most common,
+clinically important diagnoses were silently the *least* likely to resolve, invisibly.
+
+**Fix and a credential gap found applying it.** Wrote a migration pushing the caller's `min_score`
+into the trigram index scan itself (`SET LOCAL pg_trgm.similarity_threshold`), merged to `main`
+(PR #39) — but this session and this repo's CI have no DB-admin/service-role access to the live
+project (`provision-parity-test-user.yml`'s own comment: "Lovable Cloud does not expose
+`SUPABASE_SERVICE_ROLE_KEY` at all"), so the migration landing in git did not mean it was live.
+Asked for it to be applied via Lovable, which has a privileged `LOVABLE_DB_MIGRATION_URL` connection
+this session doesn't. Two runtime problems surfaced applying it that this session hadn't caught:
+`SET LOCAL` isn't allowed inside a `STABLE` function (had to recreate as `VOLATILE`), and the old
+3-argument `terminology_search` signature wasn't dropped, so PostgREST couldn't resolve the
+overload — both fixed directly against the live DB, with the corrected SQL appended back into the
+git migration file so git matches what's actually live. A `drizzle/` directory was introduced as
+the execution vehicle for this (pointed at `LOVABLE_DB_MIGRATION_URL`) — `drizzle/schema.ts` is
+empty/auto-generated, not a second schema source of truth, so this isn't a new ongoing
+migration-tracking system to keep in sync with `supabase/migrations/`, just how this one fix got
+applied.
+
+**Independent re-verification, not taken on trust.** Re-ran the same class of live diagnostic this
+session used to find the bug, via the anon key specifically (matching what `bridge.ts` actually
+uses in production): pneumonia → `233604007`, community acquired pneumonia → `385093006`,
+pulmonary embolism → `59282003`, acute bronchitis → `10509002`, all in 0.77–1.69s. `search` op with
+default args reconfirmed unaffected (backward compatible). Diagnostic workflows deleted from `main`
+after use both times — nothing left running that shouldn't be.
 
 **P3 — makes any claim about the product defensible**
 

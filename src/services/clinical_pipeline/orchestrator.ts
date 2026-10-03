@@ -1556,7 +1556,7 @@ export async function runUnifiedClinicalPipeline(
         console.warn("[SSAL] Object.freeze failed:", e);
       }
 
-      console.log("[SSAL_VALID]", fusedBayesian.diagnoses.map((d: any) => ({ id: d.diagnosis_id, name: d.diagnosis_name, rank: d.rank, prob: Math.round(d.posterior_probability * 100) + "%" })));
+      console.log("[SSAL_VALID]", fusedBayesian.diagnoses.map((d: any) => ({ id: d.diagnosis_id, name: d.diagnosis_name, rank: d.rank, prob: Math.round(d.posterior_probability * 100) + "%", snomed_id: d.snomed_id })));
       if (cprApplied) {
         console.log("[SSAL] CPR ordering preserved — no re-sort applied");
       }

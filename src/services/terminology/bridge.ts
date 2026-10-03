@@ -1,19 +1,25 @@
 /**
- * Terminology Bridge — A7.1 (dormant)
+ * Terminology Bridge — A7.1
  *
  * Purpose: single, additive helper that resolves a free-text diagnosis name
  * to a canonical terminology identifier via the terminology-service edge
  * function (which proxies `terminology_canonicalize`).
  *
- * Runtime status: DORMANT. Gated by feature flag
- * `enable_kg_terminology_binding`. No reasoning path calls this yet — it is
- * used by the offline binding backfill script and by the A7.3 shadow
- * verifier only.
+ * Runtime status: called from two independent, separately-flagged paths —
+ * neither depends on the other:
+ *  - `enable_kg_terminology_binding` (A7.4, on by default): the static KG
+ *    cluster list, already fully offline-backfilled; this flag only gates
+ *    `kg_expander.ts`'s dedup-by-snomed_id behaviour.
+ *  - `enable_ddx_terminology_binding` (A7.5, off by default): live, at
+ *    reasoning time, from `clinical_pipeline/terminology_enrichment.ts`,
+ *    resolving `diagnoses`-catalog names that have no static binding.
+ * Also used by the offline binding backfill script and the A7.3 shadow
+ * verifier.
  *
  * Behaviour guarantee: this module NEVER mutates pipeline output. It reads
  * `public.kg_concept_bindings` for cached bindings and, on cache miss,
  * asks the terminology service. The clinical pipeline continues to key off
- * `diagnosis_name` strings during A7.1–A7.2.
+ * `diagnosis_name` strings; `snomed_id` is a strictly additive field.
  */
 
 import { supabase } from "@/integrations/supabase/client";

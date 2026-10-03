@@ -26,6 +26,8 @@ export interface FeatureFlags {
   enable_probabilistic_engine_v3: boolean;
   /** A7.4 — terminology-backed KG identity resolution (SNOMED concept keys). */
   enable_kg_terminology_binding: boolean;
+  /** A7.5 — live terminology resolution for DDX-catalog diagnosis names, additive to the frozen SSAL output. Ships dark. */
+  enable_ddx_terminology_binding: boolean;
 }
 
 const DEFAULT_FLAGS: FeatureFlags = {
@@ -48,6 +50,7 @@ const DEFAULT_FLAGS: FeatureFlags = {
   enable_probabilistic_engine_v2: true,
   enable_probabilistic_engine_v3: true,
   enable_kg_terminology_binding: true,
+  enable_ddx_terminology_binding: false,
 };
 
 let currentFlags: FeatureFlags = { ...DEFAULT_FLAGS };
@@ -138,4 +141,8 @@ export function isProbabilisticEngineV3Enabled(): boolean {
 
 export function isKgTerminologyBindingEnabled(): boolean {
   return currentFlags.enable_kg_terminology_binding;
+}
+
+export function isDdxTerminologyBindingEnabled(): boolean {
+  return currentFlags.enable_ddx_terminology_binding;
 }

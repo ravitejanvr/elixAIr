@@ -174,6 +174,7 @@ export async function runClinicalPipelineV4(
     patientAge: input.patient_age ?? null,
     rawSymptoms,
     medicalHistory: input.medical_history || [],
+    symptom_duration: input.symptom_duration ?? null,
   });
 
   // ══════════════════════════════════════════════

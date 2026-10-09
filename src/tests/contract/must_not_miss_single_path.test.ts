@@ -52,12 +52,12 @@ describe("every adapter reports exactly the evaluator's escalations", () => {
     for (const c of CORPUS) {
       const raw = [c.chief, ...c.symptoms];
       const features = canonicalize(raw).features;
-      const out = analyzeSafety({ features, vitals: c.vitals, patientAge: c.age, rawSymptoms: raw, medicalHistory: c.history });
-      // V4's own duration derivation (inert today — canonicalize() always writes
-      // duration: "" — mirrored here rather than c.duration so this stays in
-      // lockstep with what analyzeSafety actually forwards, not what it should).
-      const v4Duration = features.map(f => f.duration).find(d => typeof d === "string" && d.trim()) ?? null;
-      const expected = escalationIds({ symptoms: raw, features: features.map(f => f.feature_id), vitals: c.vitals, age: c.age, history: c.history, symptom_duration: v4Duration });
+      // Item 23 follow-up to item 30: analyzeSafety() now takes symptom_duration
+      // as an explicit param (matching the other adapters) rather than deriving
+      // it from canonicalize() output, which never carried it. Passing c.duration
+      // directly here, same as `expected`, asserts the now-real behavior.
+      const out = analyzeSafety({ features, vitals: c.vitals, patientAge: c.age, rawSymptoms: raw, medicalHistory: c.history, symptom_duration: c.duration });
+      const expected = escalationIds({ symptoms: raw, features: features.map(f => f.feature_id), vitals: c.vitals, age: c.age, history: c.history, symptom_duration: c.duration });
       expect(out.escalation_required, c.id).toBe(expected.length > 0);
       expect(out.safety_alerts.filter(a => a.severity === "critical").map(a => a.alert_id).sort(), c.id).toEqual(expected);
     }

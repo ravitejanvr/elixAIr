@@ -30,6 +30,15 @@ export interface PipelineInput {
   current_medications?: string[];
   allergies?: string[];
   lab_results?: PipelineLabResult[];
+  /**
+   * Free-text duration/onset for the visit (e.g. "2 days", "6 months
+   * progressive"). Visit-level, not per-symptom — same convention as the
+   * shared must-not-miss evaluator's MnmInput.symptom_duration. Populated by
+   * SessionContextManager.toPipelineInput() from whatever duration its
+   * tracked features already carry (from LLM or regex extraction) — not
+   * extracted here.
+   */
+  symptom_duration?: string | null;
   /** IDs */
   visit_id?: string | null;
   patient_id?: string | null;

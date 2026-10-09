@@ -40,6 +40,7 @@ const CORPUS = ALL_NEW_CASES.map(c => {
     vitals: i.vitals,
     age: ageMatch ? Number(ageMatch[1]) : null,
     history: [...i.history, ...(i.risk_factors ?? [])],
+    duration: i.symptom_duration ?? null,
   };
 });
 
@@ -52,7 +53,11 @@ describe("every adapter reports exactly the evaluator's escalations", () => {
       const raw = [c.chief, ...c.symptoms];
       const features = canonicalize(raw).features;
       const out = analyzeSafety({ features, vitals: c.vitals, patientAge: c.age, rawSymptoms: raw, medicalHistory: c.history });
-      const expected = escalationIds({ symptoms: raw, features: features.map(f => f.feature_id), vitals: c.vitals, age: c.age, history: c.history });
+      // V4's own duration derivation (inert today — canonicalize() always writes
+      // duration: "" — mirrored here rather than c.duration so this stays in
+      // lockstep with what analyzeSafety actually forwards, not what it should).
+      const v4Duration = features.map(f => f.duration).find(d => typeof d === "string" && d.trim()) ?? null;
+      const expected = escalationIds({ symptoms: raw, features: features.map(f => f.feature_id), vitals: c.vitals, age: c.age, history: c.history, symptom_duration: v4Duration });
       expect(out.escalation_required, c.id).toBe(expected.length > 0);
       expect(out.safety_alerts.filter(a => a.severity === "critical").map(a => a.alert_id).sort(), c.id).toEqual(expected);
     }
@@ -60,8 +65,8 @@ describe("every adapter reports exactly the evaluator's escalations", () => {
 
   it("context-engine detectRiskFlags", () => {
     for (const c of CORPUS) {
-      const flags = detectRiskFlags({ symptoms: c.symptoms, chief_complaint: c.chief, vitals: c.vitals, age: c.age, medical_history: c.history });
-      const expected = escalationIds({ symptoms: [c.chief, ...c.symptoms], vitals: c.vitals, age: c.age, history: c.history });
+      const flags = detectRiskFlags({ symptoms: c.symptoms, chief_complaint: c.chief, vitals: c.vitals, age: c.age, medical_history: c.history, symptom_duration: c.duration });
+      const expected = escalationIds({ symptoms: [c.chief, ...c.symptoms], vitals: c.vitals, age: c.age, history: c.history, symptom_duration: c.duration });
       expect(flags.filter(f => f.severity === "critical").map(f => f.flag_id).sort(), c.id).toEqual(expected);
     }
   });
@@ -69,17 +74,17 @@ describe("every adapter reports exactly the evaluator's escalations", () => {
   it("O1 detectContextAwareSafetyFlags", () => {
     for (const c of CORPUS) {
       const { flags } = detectContextAwareSafetyFlags(
-        { symptoms: c.symptoms, chief_complaint: c.chief, vitals: c.vitals, age: c.age, medical_history: c.history },
+        { symptoms: c.symptoms, chief_complaint: c.chief, vitals: c.vitals, age: c.age, medical_history: c.history, symptom_duration: c.duration },
         [],
       );
-      const expected = escalationIds({ symptoms: [c.chief, ...c.symptoms], vitals: c.vitals, age: c.age, history: c.history });
+      const expected = escalationIds({ symptoms: [c.chief, ...c.symptoms], vitals: c.vitals, age: c.age, history: c.history, symptom_duration: c.duration });
       expect(flags.filter(f => f.severity === "critical").map(f => f.flag_id).sort(), c.id).toEqual(expected);
     }
   });
 
   it("clinical-safety response shape (what the cockpit gate and finalize-consultation block on)", () => {
     for (const c of CORPUS) {
-      const result = evaluateMustNotMiss({ symptoms: [c.chief, ...c.symptoms], vitals: c.vitals, age: c.age, history: c.history });
+      const result = evaluateMustNotMiss({ symptoms: [c.chief, ...c.symptoms], vitals: c.vitals, age: c.age, history: c.history, symptom_duration: c.duration });
       const shape = toClinicalSafetyShape(result);
       const criticalCount =
         shape.vitals_dangers.filter(v => v.severity === "critical").length +

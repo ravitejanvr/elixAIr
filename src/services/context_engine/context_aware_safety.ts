@@ -30,6 +30,7 @@ export interface ContextAwareSafetyInput {
   current_medications?: string[];
   risk_factors?: string[];
   allergies?: string[];
+  symptom_duration?: string | null;
 }
 
 /**
@@ -46,6 +47,7 @@ export function detectContextAwareSafetyFlags(
     vitals: input.vitals ?? null,
     age: input.age ?? null,
     history: [...(input.medical_history || []), ...(input.risk_factors || [])],
+    symptom_duration: input.symptom_duration ?? null,
   });
 
   const existingIds = new Set(existingFlags.map(f => f.flag_id));

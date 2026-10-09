@@ -1843,6 +1843,7 @@ export async function runUnifiedClinicalPipeline(
       current_medications: ctx.current_medications,
       risk_factors: ctx.risk_factors,
       allergies: ctx.allergies,
+      symptom_duration: ctx.symptom_duration || null,
     },
     (ctx.risk_flags || []).map((f: any) => typeof f === 'string' ? {
       flag_id: f,

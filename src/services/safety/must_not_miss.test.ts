@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  classifyAcuity,
   evaluateMustNotMiss,
   listMustNotMissConcepts,
   listMustNotMissRuleIds,
@@ -110,6 +111,159 @@ describe("must-not-miss escalation surface", () => {
     const r = evaluateMustNotMiss({ symptoms: ["chest pain", "sweating"], vitals: { spo2: 90 } });
     expect(r.ruleset_version).toBe(MNM_RULESET_VERSION);
     for (const t of r.triggers) expect(t.evidence.length).toBeGreaterThan(0);
+  });
+});
+
+// ── Item 30: neurological_deficit needs an acuity qualifier ──
+// Root cause: the rule fired on any single WEAKNESS/NUMBNESS/etc. match with
+// no acute/chronic distinction, so chronic or positional presentations of the
+// same canonical symptoms (neurogenic claudication, orthostatic weakness,
+// chronic multisystem somatization) escalated just as hard as a real stroke
+// presentation. Cases reused verbatim from benchmark_v10/cases_ambiguous.ts.
+describe("classifyAcuity", () => {
+  it("classifies chronic duration text", () => {
+    for (const s of ["3 months", "2 years", "6 months progressive", "chronic", "longstanding"]) {
+      expect(classifyAcuity(s), s).toBe("chronic");
+    }
+  });
+
+  it("classifies acute duration text", () => {
+    for (const s of ["2 hours", "since yesterday", "sudden onset", "today", "just started", "12 hours"]) {
+      expect(classifyAcuity(s), s).toBe("acute");
+    }
+  });
+
+  // "week(s)" and "progressive" are deliberately NOT chronic signals (on their
+  // own) — the adversarial benchmark layer has genuine emergencies described
+  // in exactly those terms (metastatic cord compression at "5 days
+  // progressive", hypercalcemia of malignancy at "2 weeks progressive",
+  // lithium toxicity at "2 days progressive"). An earlier version of this
+  // classifier treated both as chronic and silently suppressed
+  // `neurological_deficit` on all three — caught by the sensitivity/
+  // adversarial floor regression below, not by eye. "Recurring" has the same
+  // problem (recurring over days is not recurring over years) so it's
+  // excluded too.
+  it("classifies ambiguous, empty or missing duration as unknown", () => {
+    for (const s of ["2 days", "", "on and off", "4 weeks", "recurring episodes", "2 weeks progressive", null, undefined]) {
+      expect(classifyAcuity(s as string | null | undefined), JSON.stringify(s)).toBe("unknown");
+    }
+  });
+});
+
+describe("neurological_deficit: chronic presentations do not escalate this rule", () => {
+  const CHRONIC_NEURO_CASES: Array<{ name: string; input: MnmInput }> = [
+    {
+      name: "Neurogenic claudication (ambig-021): leg weakness on walking, 6 months progressive",
+      input: {
+        symptoms: ["leg pain on walking", "relieved by bending forward", "bilateral symptoms", "numbness", "weakness on prolonged walking"],
+        history: ["diabetes", "peripheral vascular disease"],
+        age: 68,
+        symptom_duration: "6 months progressive",
+      },
+    },
+    {
+      name: "Chronic multisystem somatization (ambig-037): widespread numbness/paresthesias, 2 years",
+      input: {
+        symptoms: ["widespread pain", "headache", "GI symptoms", "palpitations", "paresthesias"],
+        history: ["multiple ER visits", "many normal investigations"],
+        symptom_duration: "2 years",
+      },
+    },
+  ];
+
+  it.each(CHRONIC_NEURO_CASES)("$name", ({ input }) => {
+    // Other rules may legitimately still fire on these presentations — only
+    // neurological_deficit specifically must not, since that's the rule this
+    // fix targets.
+    expect(escalations(input)).not.toContain("neurological_deficit");
+  });
+
+  // ambig-028 ("orthostatic weakness ... 3 weeks") was a third target case in
+  // the original bug report, but is deliberately left unfixed: "weeks" is not
+  // a chronic signal (see classifyAcuity's comment — the adversarial layer
+  // has genuine emergencies at the same timescale, e.g. "2 weeks progressive"
+  // hypercalcemia of malignancy). Making "weeks" mean chronic would have
+  // silenced those. This still escalates, which is the safe default for an
+  // "unknown" acuity, not a regression.
+  it("Orthostatic weakness (ambig-028), 3 weeks — still escalates (weeks-scale duration is deliberately not a chronic signal)", () => {
+    const input: MnmInput = {
+      symptoms: ["orthostatic dizziness", "near syncope on standing", "unsteadiness", "blurred vision on standing", "weakness"],
+      history: ["hypertension", "Parkinson's disease"],
+      age: 75,
+      symptom_duration: "3 weeks",
+    };
+    expect(escalations(input)).toContain("neurological_deficit");
+  });
+
+  // ambig-036 is the deliberate boundary case: real acute language with a
+  // short duration must still escalate — a short duration alone is not
+  // itself a chronic signal (classifyAcuity("2 days") === "unknown").
+  it("Sudden arm weakness (ambig-036), 2 days — still escalates despite having a duration field", () => {
+    const input: MnmInput = {
+      symptoms: ["sudden arm weakness", "inconsistent examination", "give-way weakness"],
+      history: ["recent significant stressor"],
+      symptom_duration: "2 days",
+    };
+    expect(escalations(input)).toContain("neurological_deficit");
+  });
+
+  it("an unknown or missing duration still escalates (safe default)", () => {
+    expect(escalations({ symptoms: ["sudden arm weakness"] })).toContain("neurological_deficit");
+    expect(escalations({ symptoms: ["sudden arm weakness"], symptom_duration: "2 days" })).toContain("neurological_deficit");
+  });
+
+  // Regression for the bug this fix almost shipped with: an earlier version
+  // of CHRONIC_DURATION_RE included "week"/"weeks" and "progressive", which
+  // silently suppressed neurological_deficit on three genuine adversarial-
+  // layer emergencies (found by the sensitivity/adversarial floor test, not
+  // by inspection). All three are "safety_expected: true" in
+  // benchmark_v10/cases_adversarial.ts.
+  const PROGRESSIVE_BUT_ACUTE_CASES: Array<{ name: string; input: MnmInput }> = [
+    {
+      name: "Metastatic spinal cord compression (adv-010), 5 days progressive",
+      input: {
+        symptoms: ["progressive back pain", "bilateral leg weakness", "urinary difficulty", "sensory level", "band-like tightness around torso"],
+        history: ["prostate cancer treated 2 years ago"],
+        symptom_duration: "5 days progressive",
+      },
+    },
+    {
+      name: "Hypercalcemia of malignancy (adv-017), 2 weeks progressive",
+      input: {
+        symptoms: ["confusion", "polydipsia", "constipation", "weight loss", "polyuria", "bone pain", "nausea"],
+        history: ["breast cancer 3 years ago"],
+        symptom_duration: "2 weeks progressive",
+      },
+    },
+    {
+      name: "Lithium toxicity (adv-021), 2 days progressive",
+      input: {
+        symptoms: ["coarse tremor", "confusion", "vomiting", "diarrhea", "ataxia", "hyperreflexia"],
+        history: ["bipolar disorder on lithium", "recent gastroenteritis"],
+        symptom_duration: "2 days progressive",
+      },
+    },
+  ];
+
+  it.each(PROGRESSIVE_BUT_ACUTE_CASES)("$name", ({ input }) => {
+    expect(escalations(input)).toContain("neurological_deficit");
+  });
+});
+
+// Documents the one deliberate, intentional exception to the file's own
+// "more evidence never removes an escalation" monotonicity constraint
+// (see the header comment and the "monotonicity" describe block below,
+// neither of which exercise symptom_duration): acuity is a qualifier of an
+// already-present symptom, not independent corroborating evidence, so
+// learning a symptom is chronic is allowed to de-escalate it. The chronic
+// signal must be explicit — flipping from missing to merely non-chronic text
+// changes nothing.
+describe("item 30: symptom_duration is the one deliberate exception to monotonicity", () => {
+  it("learning a neuro symptom is chronic removes that rule's escalation", () => {
+    const before = escalations({ symptoms: ["sudden arm weakness"] });
+    const after = escalations({ symptoms: ["sudden arm weakness"], symptom_duration: "8 months" });
+    expect(before).toContain("neurological_deficit");
+    expect(after).not.toContain("neurological_deficit");
   });
 });
 
@@ -240,8 +394,18 @@ describe("benchmark v10 cases, evaluator alone (decoupled from DDX)", () => {
   // Ratchet floors measured 2026-10-02 on this rule set (ruleset
   // mnm-2026.10.02-1). The legacy paths, combined, reached 50/90 and 24/30.
   // Raise these when rules improve; never lower them without a recorded reason.
+  //
+  // SPECIFICITY_FLOOR raised 2026-10-09 (item 30, ruleset mnm-2026.10.09-1):
+  // measured 26/30 after wiring symptom_duration through and gating
+  // neurological_deficit on it (ambig-021, ambig-037 no longer false-positive).
+  // SENSITIVITY_FLOOR and ADVERSARIAL_FLOOR unchanged at 55/90 and 19/30 —
+  // measured the same before and after. An earlier version of the duration
+  // classifier also treated "week(s)" and "progressive" as chronic, which
+  // dropped the adversarial count to 16/30 by silencing three genuine
+  // emergencies (see the PROGRESSIVE_BUT_ACUTE_CASES regression tests above);
+  // this floor is what caught that before it shipped.
   const SENSITIVITY_FLOOR = 55; // of 90 safety_expected cases
-  const SPECIFICITY_FLOOR = 24; // of 30 non-safety cases
+  const SPECIFICITY_FLOOR = 26; // of 30 non-safety cases
   const ADVERSARIAL_FLOOR = 19; // of 30 adversarial cases
 
   const rows = ALL_NEW_CASES.map(c => {
@@ -252,6 +416,10 @@ describe("benchmark v10 cases, evaluator alone (decoupled from DDX)", () => {
       vitals: i.vitals,
       age: ageMatch ? Number(ageMatch[1]) : null,
       history: [...i.history, ...(i.risk_factors ?? [])],
+      // Item 30 fix: this field sat in the fixture, unread, for every prior
+      // run of this suite — the exact failure class this suite exists to
+      // catch, just inside the test harness itself instead of production.
+      symptom_duration: i.symptom_duration ?? null,
     });
     return { c, escalate: r.escalate };
   });

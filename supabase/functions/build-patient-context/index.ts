@@ -90,8 +90,8 @@ function extractPhrases(text: string) {
 // Do not add detection logic here; add it to _shared/must_not_miss.ts.
 interface RiskFlag { flag_id: string; condition: string; severity: string; trigger_symptoms: string[]; action: string; }
 
-function detectRiskFlags(symptoms: string[], vitals?: any, age?: number | null, history?: string[]): RiskFlag[] {
-  const result = evaluateMustNotMiss({ symptoms, vitals: vitals ?? null, age: age ?? null, history: history ?? [] });
+function detectRiskFlags(symptoms: string[], vitals?: any, age?: number | null, history?: string[], symptom_duration?: string | null): RiskFlag[] {
+  const result = evaluateMustNotMiss({ symptoms, vitals: vitals ?? null, age: age ?? null, history: history ?? [], symptom_duration: symptom_duration ?? null });
   return result.triggers.map(t => ({
     flag_id: t.rule_id,
     condition: t.label,
@@ -203,6 +203,7 @@ serve(async (req) => {
       vitals,
       typeof patient_age === "number" ? patient_age : null,
       Array.isArray(previous_conditions) ? previous_conditions : [],
+      duration || null,
     );
 
     // 7. Missing info

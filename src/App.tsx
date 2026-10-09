@@ -46,6 +46,7 @@ import Triage from "./pages/Triage";
 import Intake from "./pages/Intake";
 import PatientQueue from "./pages/PatientQueue";
 import PatientSelfIntake from "./pages/PatientSelfIntake";
+import PreVisitBrief from "./pages/PreVisitBrief";
 import QRVisitRegistration from "./pages/QRVisitRegistration";
 import FrontDesk from "./pages/FrontDesk";
 import VisitJourney from "./pages/VisitJourney";
@@ -167,6 +168,7 @@ const App = () => (
 
               {/* Patient self-intake & QR registration (public, no auth) */}
               <Route path="/patient-intake" element={<PatientSelfIntake />} />
+              <Route path="/pre-visit-brief" element={<PreVisitBrief />} />
               <Route path="/register" element={<QRVisitRegistration />} />
               <Route path="/visit-journey/:visitId" element={<VisitJourney />} />
               <Route path="/visit-status/:visitId" element={<VisitStatus />} />

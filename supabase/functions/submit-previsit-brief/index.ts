@@ -1,0 +1,88 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+/**
+ * submit-previsit-brief Edge Function (ROADMAP item 11)
+ *
+ * Validates visit_token (same posture as validate-intake/submit-intake),
+ * then persists the already-assembled brief (canonicalize() +
+ * identifyMissingInformation() + prior-history already applied client-side
+ * by buildPrevisitBrief()) into previsit_briefs. Does not touch triage —
+ * this demo path is kept fully separate from the live production intake
+ * table (see src/tests/contract/previsit_brief_separation.test.ts).
+ */
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const { visit_token, brief } = await req.json();
+
+    if (!visit_token || typeof visit_token !== "string") {
+      return new Response(JSON.stringify({ error: "visit_token is required" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!brief || typeof brief !== "object") {
+      return new Response(JSON.stringify({ error: "brief is required" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { data: visit, error: vErr } = await supabase
+      .from("patient_visits")
+      .select("id, patient_id, clinic_id, status")
+      .eq("visit_token", visit_token)
+      .maybeSingle();
+
+    if (vErr || !visit) {
+      return new Response(JSON.stringify({ error: "Invalid or expired intake link" }), {
+        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!["registered", "triage"].includes(visit.status)) {
+      return new Response(JSON.stringify({ error: "This visit has already been processed" }), {
+        status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const rawText = typeof brief.raw_text === "string" ? brief.raw_text.slice(0, 4000) : "";
+
+    const { error: iErr } = await supabase.from("previsit_briefs").insert({
+      visit_id: visit.id,
+      patient_id: visit.patient_id,
+      clinic_id: visit.clinic_id,
+      raw_text: rawText,
+      brief,
+    });
+
+    if (iErr) throw new Error(`previsit_briefs insert failed: ${iErr.message}`);
+
+    supabase.from("audit_logs").insert({
+      actor_id: visit.patient_id,
+      clinic_id: visit.clinic_id,
+      event_type: "previsit_brief_submitted",
+      target_type: "patient_visit",
+      target_id: visit.id,
+      metadata: { source: "visit_token" },
+    }).then(() => {});
+
+    return new Response(JSON.stringify({ success: true, visit_id: visit.id }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (e) {
+    console.error("submit-previsit-brief error:", e);
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});

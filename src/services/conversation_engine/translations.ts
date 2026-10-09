@@ -576,3 +576,39 @@ export function toConversationalTone(text: string, lang: SupportedLanguage): str
 export function getVoiceId(lang: SupportedLanguage): string {
   return VOICE_ID_MAP[langKey(lang)] ?? VOICE_ID_MAP.en;
 }
+
+// ══════════════════════════════════════════════
+// ELEVENLABS AGENT ID PER LANGUAGE (ElevenLabs voice migration)
+// ══════════════════════════════════════════════
+
+/**
+ * One ElevenLabs Conversational AI agent per language — mirrors VOICE_ID_MAP's
+ * per-language routing, just selecting an agent instead of a TTS voice. Agent IDs
+ * are deployment-specific (created in the ElevenLabs dashboard, see
+ * docs/elevenlabs-voice-agent-setup.md), so they're read from env vars rather than
+ * hardcoded like VOICE_ID_MAP — there's no single ID that's correct across
+ * environments the way a shared voice ID can be.
+ */
+const AGENT_ID_ENV: Record<string, string | undefined> = {
+  en: import.meta.env.VITE_ELEVENLABS_AGENT_ID_EN,
+  hi: import.meta.env.VITE_ELEVENLABS_AGENT_ID_HI,
+  te: import.meta.env.VITE_ELEVENLABS_AGENT_ID_TE,
+  ta: import.meta.env.VITE_ELEVENLABS_AGENT_ID_TA,
+};
+
+/**
+ * Get the ElevenLabs agent ID for a language. Falls back to the English agent for
+ * "unknown" — new voice sessions always start this way today too (the greeting is
+ * English until the patient's own speech locks a language; see
+ * `lockSessionLanguage`). Throws rather than silently connecting to the wrong agent
+ * if the required env var isn't configured — consistent with this app's "no silent
+ * degradation" posture on voice/TTS failures.
+ */
+export function getAgentId(lang: SupportedLanguage): string {
+  const key = langKey(lang); // already maps "unknown" → "en"
+  const agentId = AGENT_ID_ENV[key] ?? AGENT_ID_ENV.en;
+  if (!agentId) {
+    throw new Error(`[ElevenLabs] No agent ID configured for language "${key}" (VITE_ELEVENLABS_AGENT_ID_${key.toUpperCase()})`);
+  }
+  return agentId;
+}

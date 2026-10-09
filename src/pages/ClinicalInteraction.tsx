@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { ConversationEngine } from "@/services/conversation_engine";
 import type { UIState, ConversationMessage } from "@/services/conversation_engine/types";
-import type { SupportedLanguage } from "@/services/canonical/types";
+import type { ExtractedEntities } from "@/services/conversation_engine/llm_extraction";
 import { processUploadedFile } from "@/services/file_adapter";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Button } from "@/components/ui/button";
@@ -10,180 +10,50 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { useScribe, CommitStrategy } from "@elevenlabs/react";
+import { useConversation } from "@elevenlabs/react";
 import {
   Send, Upload, RotateCcw, AlertTriangle,
   Brain, Shield, Activity, CheckCircle2, Clock, FileText,
   Mic, Square, Volume2,
 } from "lucide-react";
 import SEO from "@/components/SEO";
-import { supabase } from "@/integrations/supabase/client";
-import { getVoiceId, purifyForLanguage } from "@/services/conversation_engine/translations";
+import { getAgentId } from "@/services/conversation_engine/translations";
 
 const engine = new ConversationEngine();
-
-/** Track whether TTS is currently playing to prevent mic feedback */
-let isTTSPlaying = false;
-
-/** Indic languages that MUST use Google Cloud TTS for native pronunciation */
-const GOOGLE_TTS_LANGUAGES = new Set(["te", "hi", "ta"]);
-
-/**
- * Play TTS using Google Cloud TTS edge function — for Indic languages ONLY.
- * Produces native Indian pronunciation (te-IN, hi-IN, ta-IN).
- * NO fallback. Failure = hard error.
- */
-async function playGoogleTTS(text: string, language: string): Promise<void> {
-  console.log("[TTS_GOOGLE]", { provider: "google", language, textPreview: text.substring(0, 80) });
-
-  const response = await fetch(
-    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/google-tts`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
-      body: JSON.stringify({ text, language }),
-    }
-  );
-
-  const contentType = response.headers.get("Content-Type") || "";
-  if (contentType.includes("application/json")) {
-    const errData = await response.json();
-    throw new Error(`Google TTS failed: ${errData.error} — ${errData.message || errData.details || ""}`);
-  }
-
-  if (!response.ok) {
-    throw new Error(`Google TTS HTTP error: ${response.status}`);
-  }
-
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  const audio = new Audio(url);
-
-  await new Promise<void>((resolve, reject) => {
-    audio.onended = () => { URL.revokeObjectURL(url); resolve(); };
-    audio.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
-    audio.play().catch(reject);
-  });
-}
-
-/**
- * Play TTS using ElevenLabs edge function — English and other non-Indic languages.
- */
-async function playElevenLabsTTS(text: string, voiceId: string): Promise<void> {
-  console.log("[TTS_ELEVENLABS]", { provider: "elevenlabs", voiceId, textPreview: text.substring(0, 80) });
-
-  const response = await fetch(
-    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-tts`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
-      body: JSON.stringify({ text, voiceId }),
-    }
-  );
-
-  const contentType = response.headers.get("Content-Type") || "";
-  if (contentType.includes("application/json")) {
-    const errData = await response.json();
-    throw new Error(`ElevenLabs TTS failed: ${errData.error || "unknown"}`);
-  }
-
-  if (!response.ok) {
-    throw new Error(`ElevenLabs TTS HTTP error: ${response.status}`);
-  }
-
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  const audio = new Audio(url);
-
-  await new Promise<void>((resolve, reject) => {
-    audio.onended = () => { URL.revokeObjectURL(url); resolve(); };
-    audio.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
-    audio.play().catch(reject);
-  });
-}
-
-/**
- * TTS Router: strict provider routing based on language.
- * Telugu/Hindi/Tamil → Google Cloud TTS (native Indian voices)
- * English/Other → ElevenLabs
- * NO browser fallback. NO silent degradation.
- */
-async function playTTS(
-  text: string,
-  lang: SupportedLanguage,
-  voiceId?: string,
-): Promise<void> {
-  const purifiedText = purifyForLanguage(text, lang);
-  const isIndicLanguage = GOOGLE_TTS_LANGUAGES.has(lang);
-  const provider = isIndicLanguage ? "google" : "elevenlabs";
-
-  console.log("[TTS_ROUTE]", { lang, provider, textLen: purifiedText.length });
-
-  isTTSPlaying = true;
-  try {
-    if (isIndicLanguage) {
-      await playGoogleTTS(purifiedText, lang);
-    } else {
-      const resolvedVoiceId = voiceId || getVoiceId(lang);
-      await playElevenLabsTTS(purifiedText, resolvedVoiceId);
-    }
-  } catch (err) {
-    // HARD FAILURE — no fallback
-    console.error(`[TTS] ${provider} FAILED for ${lang}:`, err);
-    throw err;
-  } finally {
-    isTTSPlaying = false;
-  }
-}
 
 export default function ClinicalInteraction() {
   const [state, setState] = useState<UIState>(engine.getCurrentState());
   const [textInput, setTextInput] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [isConnectingMic, setIsConnectingMic] = useState(false);
-  const [liveTranscript, setLiveTranscript] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  // ElevenLabs Scribe for realtime STT
-
-  const scribe = useScribe({
-    modelId: "scribe_v2_realtime",
-    commitStrategy: CommitStrategy.VAD,
-    onPartialTranscript: (data) => {
-      // Ignore partials during TTS playback (echo prevention)
-      if (isTTSPlaying) return;
-      if (data.text) setLiveTranscript(data.text);
-    },
-    onCommittedTranscript: async (data) => {
-      // Block processing during TTS playback or if not accepting input
-      if (isTTSPlaying || !data.text || !engine.isAcceptingInput()) return;
-
-      try {
-        setLiveTranscript("");
-        const newState = await engine.processTextInput(data.text);
+  // ElevenLabs Conversational AI agent — native barge-in/VAD/streaming TTS, our own
+  // backend (elevenlabs-custom-llm → clinical-entity-extraction) still decides what's
+  // extracted and said. Replaces the old useScribe (STT-only) + manual TTS cascade.
+  const conversation = useConversation({
+    clientTools: {
+      sync_extracted_context: async (parameters: ExtractedEntities) => {
+        const newState = await engine.applyVoiceAgentEntities(parameters);
         setState(newState);
-
-        if (engine.getMode() === "voice") {
-          const responseText = engine.getLastResponseText();
-          const lang = engine.getLanguage();
-          if (responseText) {
-            // Disconnect mic during TTS, reconnect after
-            await playTTS(responseText, lang, getVoiceId(lang));
-          }
-        }
-      } catch (error: any) {
-        console.error("Voice processing failed:", error);
-        toast({ title: "Language Lock Error", description: error.message, variant: "destructive" });
+      },
+    },
+    onMessage: ({ message, role }) => {
+      if (!message) return;
+      const newState = engine.recordVoiceMessage(role === "user" ? "user" : "agent", message);
+      setState(newState);
+    },
+    onError: (message) => {
+      // HARD FAILURE — no fallback to the old cascade
+      console.error("[ElevenLabs] error:", message);
+      toast({ title: "Voice Agent Error", description: message, variant: "destructive" });
+    },
+    onDisconnect: (details) => {
+      setIsRecording(false);
+      if (details.reason === "error") {
+        toast({ title: "Voice disconnected", description: details.message, variant: "destructive" });
       }
     },
   });
@@ -209,9 +79,8 @@ export default function ClinicalInteraction() {
 
   const handleToggleRecording = useCallback(async () => {
     if (isRecording) {
-      scribe.disconnect();
+      await conversation.endSession();
       setIsRecording(false);
-      setLiveTranscript("");
       const newState = engine.stopVoiceSession();
       setState(newState);
       return;
@@ -221,23 +90,15 @@ export default function ClinicalInteraction() {
     setIsConnectingMic(true);
     try {
       await navigator.mediaDevices.getUserMedia({ audio: true });
-      const { data, error } = await supabase.functions.invoke("elevenlabs-scribe-token");
-      if (error || !data?.token) throw new Error(error?.message || "Failed to get token");
 
-      // Start voice session — triggers greeting once
-      const { greeting, state: newState } = engine.startVoiceSession();
+      // Start voice session — records the greeting in the transcript once (the
+      // ElevenLabs agent's own configured first message speaks the same text; see
+      // docs/elevenlabs-voice-agent-setup.md).
+      const { state: newState } = engine.startVoiceSession();
       setState(newState);
 
-      // Play greeting TTS
-      if (greeting) {
-        const lang = engine.getLanguage();
-        await playTTS(greeting, lang, getVoiceId(lang));
-      }
-
-      await scribe.connect({
-        token: data.token,
-        microphone: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
+      const agentId = getAgentId(engine.getLanguage());
+      await conversation.startSession({ agentId, connectionType: "webrtc" });
       setIsRecording(true);
     } catch (err: any) {
       console.error("Mic failed:", err);
@@ -245,23 +106,25 @@ export default function ClinicalInteraction() {
     } finally {
       setIsConnectingMic(false);
     }
-  }, [isRecording, scribe, toast]);
+  }, [isRecording, conversation, toast]);
 
   const handleAnswerQuestion = useCallback(async (questionId: string, answer: string) => {
     try {
+      if (isRecording) {
+        // Live voice session — feed the answer into the SAME agent turn loop so it
+        // gets spoken, instead of resolving it locally and going silent.
+        const newState = engine.clearPendingQuestion(questionId);
+        setState(newState);
+        conversation.sendUserMessage(answer);
+        return;
+      }
       const newState = await engine.answerQuestion(questionId, answer);
       setState(newState);
-
-      if (engine.getMode() === "voice") {
-        const responseText = engine.getLastResponseText();
-        const lang = engine.getLanguage();
-        if (responseText) await playTTS(responseText, lang, getVoiceId(lang));
-      }
     } catch (error: any) {
       console.error("Question answer failed:", error);
       toast({ title: "Language Lock Error", description: error.message, variant: "destructive" });
     }
-  }, [toast]);
+  }, [isRecording, conversation, toast]);
 
   const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -272,12 +135,11 @@ export default function ClinicalInteraction() {
   }, []);
 
   const handleReset = useCallback(() => {
-    if (isRecording) scribe.disconnect();
+    if (isRecording) void conversation.endSession();
     setIsRecording(false);
-    setLiveTranscript("");
     engine.reset();
     setState(engine.getCurrentState());
-  }, [isRecording, scribe]);
+  }, [isRecording, conversation]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -362,13 +224,15 @@ export default function ClinicalInteraction() {
             </div>
           </div>
 
-          {/* Live Transcript Preview */}
-          {(isRecording || liveTranscript) && (
+          {/* Voice Agent Status — ElevenLabs owns turn-taking now, so this is a status
+              indicator rather than a live partial-transcript preview (the SDK doesn't
+              expose interim user-speech text the way the old Scribe hook did). */}
+          {isRecording && (
             <div className="px-4 py-2 border-t border-border bg-muted/20 shrink-0">
               <div className="max-w-2xl mx-auto flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-destructive animate-pulse shrink-0" />
+                <span className={`h-2 w-2 rounded-full shrink-0 ${conversation.isSpeaking ? "bg-primary animate-pulse" : "bg-destructive animate-pulse"}`} />
                 <p className="text-xs text-muted-foreground italic truncate">
-                  {liveTranscript || "Listening... speak naturally in any language"}
+                  {conversation.isSpeaking ? "Speaking..." : "Listening... speak naturally in any language"}
                 </p>
               </div>
             </div>

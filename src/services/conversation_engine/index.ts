@@ -39,6 +39,7 @@ import {
 import {
   extractClinicalEntitiesLLM,
   type CollectedFields,
+  type ExtractedEntities,
   type LLMExtractionResult,
 } from "./llm_extraction";
 import {
@@ -383,6 +384,54 @@ export class ConversationEngine {
   async setDemographics(data: { age?: number; sex?: string; name?: string }): Promise<UIState> {
     this.session.setDemographics(data);
     await this.runPipeline();
+    return this.getCurrentState();
+  }
+
+  /**
+   * Apply entities the ElevenLabs custom-LLM endpoint already extracted for this
+   * turn (ElevenLabs voice migration — see `supabase/functions/elevenlabs-custom-llm`).
+   * The voice agent has ALREADY generated and spoken its reply from that same
+   * extraction call server-side, so this does NOT re-run extraction or decide what
+   * to say — only the merge-into-SSOT and pipeline steps `executeTurn` also does
+   * (its steps 8 and 10), so features/safety/completeness stay accurate for the
+   * right-hand panel and for the chat transcript's safety-alert messages.
+   *
+   * KNOWN GAP (flagged, accepted as a trade-off, not fixed here): any new safety
+   * alert `emitSafetyAlerts` adds below still lands in the transcript/UI
+   * immediately, but — unlike the text/Scribe cascade, where it's also what gets
+   * spoken because it's literally the last message added before TTS runs off
+   * `getLastResponseText()` — nothing here makes the ElevenLabs agent speak it.
+   * It'll only come up in speech if a later turn's own LLM reply happens to
+   * reference it.
+   */
+  async applyVoiceAgentEntities(entities: ExtractedEntities): Promise<UIState> {
+    this.session.syncFromLLMEntities(entities, "patient_text");
+    await this.runPipeline();
+    const lang = this.sessionState.language;
+    this.emitSafetyAlerts(lang);
+    this.sessionState.collectedFields = this.deriveCollectedFields();
+    return this.getCurrentState();
+  }
+
+  /**
+   * Record a message the ElevenLabs voice agent actually said or heard (from the
+   * SDK's own `onMessage` callback), so the chat transcript shows exactly what was
+   * spoken rather than a client-side reconstruction of it.
+   */
+  recordVoiceMessage(role: "user" | "agent", text: string): UIState {
+    if (role === "user") {
+      this.lockSessionLanguage(text);
+      this.addMessage("user", text);
+    } else {
+      this.addMessage("system", text);
+    }
+    this.syncFSMState();
+    return this.getCurrentState();
+  }
+
+  /** Drop a pending question answered through the live voice agent (via sendUserMessage) rather than engine.answerQuestion(). */
+  clearPendingQuestion(questionId: string): UIState {
+    this.pendingQuestions = this.pendingQuestions.filter(q => q.question_id !== questionId);
     return this.getCurrentState();
   }
 

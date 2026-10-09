@@ -137,6 +137,7 @@ export async function buildPatientContextObject(
     age: input.patient_age,
     medications: mergedMedications,
     medical_history: input.previous_conditions || [],
+    symptom_duration: duration || null,
   });
 
   // Stage 5: Missing information identification

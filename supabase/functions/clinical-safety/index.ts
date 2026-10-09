@@ -414,6 +414,7 @@ serve(async (req) => {
       vitals: vitalsObj,
       age: typeof clinical_context?.patient_age === "number" ? clinical_context.patient_age : null,
       history: [...asList(clinical_context?.medical_history), ...asList(clinical_context?.risk_factors)],
+      symptom_duration: typeof clinical_context?.symptom_duration === "string" ? clinical_context.symptom_duration : null,
     });
     const { vitals_dangers, emergency_patterns } = toClinicalSafetyShape(must_not_miss);
 

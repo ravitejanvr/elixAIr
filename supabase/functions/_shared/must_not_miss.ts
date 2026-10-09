@@ -40,7 +40,7 @@
  * entry so each decision can be traced to the exact rule set that made it.
  */
 
-export const MNM_RULESET_VERSION = "mnm-2026.10.02-1";
+export const MNM_RULESET_VERSION = "mnm-2026.10.09-1";
 
 // ══════════════════════════════════════════════
 // Types
@@ -71,6 +71,17 @@ export interface MnmInput {
   age?: number | null;
   /** Free-text history, comorbidities and risk factors. */
   history?: string[] | null;
+  /**
+   * Free-text duration/onset for the visit (e.g. "2 days", "6 months
+   * progressive"). Visit-level, not per-symptom — callers have exactly one
+   * duration field today. For a visit with multiple symptoms of different
+   * ages, this could reflect the wrong one; every rule that reads `acuity`
+   * must stay conservative (only an explicit chronic signal may suppress,
+   * never an explicit acute one actively escalate beyond what symptoms
+   * already indicate) so a mismatch can only make the system miss a
+   * de-escalation opportunity, never suppress a genuine escalation.
+   */
+  symptom_duration?: string | null;
 }
 
 export interface MnmTrigger {
@@ -197,6 +208,7 @@ interface PreparedInput {
   vitals: Required<{ [K in MnmVitalKey]: number | null }>;
   age: number | null;
   history: string;
+  acuity: MnmAcuity;
 }
 
 function finite(v: unknown): number | null {
@@ -208,6 +220,31 @@ export function temperatureCelsius(t: number | null | undefined): number | null 
   const v = finite(t);
   if (v == null) return null;
   return v <= 50 ? v : Math.round(((v - 32) * 5 / 9) * 10) / 10;
+}
+
+export type MnmAcuity = "acute" | "chronic" | "unknown";
+// "week(s)" and "progressive" are deliberately excluded: the benchmark corpus
+// uses both for genuine emergencies evolving over days-to-weeks (metastatic
+// cord compression at "5 days progressive", hypercalcemia of malignancy at
+// "2 weeks progressive", lithium toxicity at "2 days progressive") as well as
+// for benign chronic presentations (neurogenic claudication at "6 months
+// progressive") and the two words carry no reliable signal at that timescale
+// on their own — only month/year-scale or an explicit chronic word does.
+const CHRONIC_DURATION_RE = /\b(month|months|year|years|chronic|longstanding|long-standing)\b/i;
+const ACUTE_DURATION_RE = /\b(hour|hours|today|yesterday|sudden|suddenly|acute|just started)\b/i;
+
+/**
+ * Coarse, conservative duration→acuity classification. Only an explicit
+ * chronic signal should ever suppress an escalation elsewhere — missing,
+ * empty or unparseable duration text must classify as "unknown", not
+ * "acute", so the default stays maximally cautious.
+ */
+export function classifyAcuity(durationText: string | null | undefined): MnmAcuity {
+  if (typeof durationText !== "string" || !durationText.trim()) return "unknown";
+  const t = durationText.toLowerCase();
+  if (CHRONIC_DURATION_RE.test(t)) return "chronic";
+  if (ACUTE_DURATION_RE.test(t)) return "acute";
+  return "unknown";
 }
 
 function prepare(input: MnmInput): PreparedInput {
@@ -242,6 +279,7 @@ function prepare(input: MnmInput): PreparedInput {
       .filter((h): h is string => typeof h === "string")
       .map(h => h.toLowerCase())
       .join(" | "),
+    acuity: classifyAcuity(input.symptom_duration),
   };
 }
 
@@ -529,7 +567,14 @@ const PATTERN_RULES: PatternRule[] = [
     label: "Neurological Deficit",
     action: "FAST assessment. CT head if stroke suspected. Neurology referral. Monitor GCS.",
     match: p => {
-      // CS: any acute neurological symptom escalates (unchanged).
+      // CS: any acute neurological symptom escalates. "Acute" was always the
+      // intent here (item 30) — chronic presentations of the same canonical
+      // symptoms (e.g. neurogenic claudication over months/years) no longer
+      // escalate once duration text makes the chronicity explicit. An
+      // "unknown" or "acute" acuity still escalates — only a confirmed
+      // chronic signal suppresses, so a missing/ambiguous duration (which
+      // includes a bare "N weeks" — see classifyAcuity's comment) stays
+      // maximally cautious.
       const ev: string[] = [];
       if (has(p, "WEAKNESS")) ev.push("motor deficit");
       if (has(p, "NUMBNESS")) ev.push("sensory deficit");
@@ -538,7 +583,9 @@ const PATTERN_RULES: PatternRule[] = [
       if (has(p, "FACIAL_DROOP")) ev.push("facial droop");
       if (has(p, "CONFUSION")) ev.push("confusion");
       if (has(p, "LOSS_OF_CONSCIOUSNESS")) ev.push("loss of consciousness");
-      return ev.length > 0 ? { tier: "escalation", evidence: ev } : null;
+      if (ev.length === 0) return null;
+      if (p.acuity === "chronic") return null;
+      return { tier: "escalation", evidence: ev };
     },
   },
   {

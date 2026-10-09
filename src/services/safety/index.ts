@@ -46,6 +46,9 @@ export function analyzeSafety(params: {
   rawSymptoms?: string[];
   medicalHistory?: string[];
 }): SafetyOutput {
+  // Inert today — canonicalize() always writes duration: "" — but costs
+  // nothing and picks up signal automatically once that gap closes.
+  const symptomDuration = params.features.map(f => f.duration).find(d => typeof d === "string" && d.trim()) ?? null;
   return mustNotMissToSafetyOutput(
     evaluateMustNotMiss({
       features: params.features.filter(f => f.presence !== false).map(f => f.feature_id),
@@ -53,6 +56,7 @@ export function analyzeSafety(params: {
       vitals: params.vitals,
       age: params.patientAge,
       history: params.medicalHistory ?? [],
+      symptom_duration: symptomDuration,
     }),
   );
 }

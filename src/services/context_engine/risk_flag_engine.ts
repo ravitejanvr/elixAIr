@@ -52,6 +52,7 @@ export function detectRiskFlags(params: {
   age?: number | null;
   medications?: string[];
   medical_history?: string[];
+  symptom_duration?: string | null;
 }): RiskFlag[] {
   return mustNotMissToRiskFlags(
     evaluateMustNotMiss({
@@ -59,6 +60,7 @@ export function detectRiskFlags(params: {
       vitals: params.vitals ?? null,
       age: params.age ?? null,
       history: params.medical_history ?? [],
+      symptom_duration: params.symptom_duration ?? null,
     }),
   );
 }

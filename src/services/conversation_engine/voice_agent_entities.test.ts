@@ -7,8 +7,21 @@
  * Also covers recordVoiceMessage/clearPendingQuestion, the two other new entry
  * points the voice agent path uses instead of the text/Scribe cascade's
  * processTextInput()/answerQuestion().
+ *
+ * Mocks runUnifiedClinicalPipeline the same way symptom_duration_safety.test.ts
+ * and symptom_terminology_enrichment.test.ts do, to isolate Stage 1/Stage 9 wiring
+ * from O1 reasoning (not under test here) — without this, runPipeline() attempts a
+ * real network call that fails fast (DNS error) in a sandboxed environment but can
+ * hang until a real connection timeout elsewhere (e.g. a CI runner with real
+ * internet but no valid Supabase credentials), which is what made this file flake
+ * past vitest's 5000ms default test timeout in CI despite passing locally.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../clinical_pipeline/orchestrator", () => ({
+  runUnifiedClinicalPipeline: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 import { ConversationEngine } from "./index";
 import type { ExtractedEntities } from "./llm_extraction";
 

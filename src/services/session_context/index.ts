@@ -328,9 +328,14 @@ export class SessionContextManager {
    */
   toPipelineInput(): PipelineInput {
     const features = this.getCanonicalFeatures();
+    // Visit-level, not per-symptom — same single-value convention
+    // analyzeSafety() already used internally before this field existed on
+    // PipelineInput (item 23 follow-up to item 30's duration-acuity gate).
+    const symptom_duration = features.map(f => f.duration).find(d => typeof d === "string" && d.trim()) ?? null;
     return {
       input_type: "chat",
       symptoms: features.map(f => f.feature_id),
+      symptom_duration,
       patient_age: this.patientAge,
       patient_sex: this.patientSex,
       patient_name: this.patientName,

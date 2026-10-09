@@ -45,10 +45,19 @@ export function analyzeSafety(params: {
   /** Raw symptom text, when available — matched in addition to the features. */
   rawSymptoms?: string[];
   medicalHistory?: string[];
+  /**
+   * Visit-level duration/onset text (item 23 follow-up to item 30). Prefer
+   * this explicit value, matching how the other must-not-miss adapters
+   * (risk_flag_engine.ts, context_aware_safety.ts) already take it directly
+   * rather than deriving it. Falls back to the old feature-derived heuristic
+   * only when this isn't passed, so the function stays workable for any
+   * caller that doesn't supply it.
+   */
+  symptom_duration?: string | null;
 }): SafetyOutput {
-  // Inert today — canonicalize() always writes duration: "" — but costs
-  // nothing and picks up signal automatically once that gap closes.
-  const symptomDuration = params.features.map(f => f.duration).find(d => typeof d === "string" && d.trim()) ?? null;
+  const symptomDuration = params.symptom_duration
+    ?? params.features.map(f => f.duration).find(d => typeof d === "string" && d.trim())
+    ?? null;
   return mustNotMissToSafetyOutput(
     evaluateMustNotMiss({
       features: params.features.filter(f => f.presence !== false).map(f => f.feature_id),

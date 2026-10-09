@@ -14,6 +14,7 @@ import {
   LogOut, Loader2, ChevronRight, BookOpen, Beaker
 } from "lucide-react";
 import type { Json } from "@/integrations/supabase/types";
+import PrevisitBriefCard from "@/components/previsit/PrevisitBriefCard";
 
 interface Patient {
   id: string;
@@ -259,6 +260,8 @@ export default function PatientDetail() {
               </h3>
               <p className="text-sm text-muted-foreground">{consultations.length} consultations</p>
             </div>
+
+            <PrevisitBriefCard patientId={patient.id} />
 
             {consultations.length === 0 ? (
               <Card>

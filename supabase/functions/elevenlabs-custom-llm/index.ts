@@ -70,13 +70,17 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
+    // apikey and Authorization must carry the SAME key — Supabase's gateway rejects the
+    // request as "Conflicting API keys" otherwise (found live: sending the anon key in
+    // apikey alongside the service-role key in Authorization, the pattern several other
+    // inter-function calls in this repo use, is no longer accepted under the newer sb_
+    // key format).
     const resp = await fetch(`${supabaseUrl}/functions/v1/clinical-entity-extraction`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${serviceKey}`,
-        apikey: anonKey,
+        apikey: serviceKey,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(extractionCall),

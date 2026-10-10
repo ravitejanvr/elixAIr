@@ -15,6 +15,13 @@
       "when": 1791007190284,
       "tag": "0001_terminology_search_fix_volatile_drop_old_signature",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791622955464,
+      "tag": "0002_previsit_brief_demo",
+      "breakpoints": true
     }
   ]
 }

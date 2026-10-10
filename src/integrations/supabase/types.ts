@@ -4858,6 +4858,7 @@ export type Database = {
           created_by: string | null
           id: string
           patient_id: string
+          previsit_extracted_at: string | null
           status: string
           token_number: number | null
           updated_at: string
@@ -4874,6 +4875,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           patient_id: string
+          previsit_extracted_at?: string | null
           status?: string
           token_number?: number | null
           updated_at?: string
@@ -4890,6 +4892,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           patient_id?: string
+          previsit_extracted_at?: string | null
           status?: string
           token_number?: number | null
           updated_at?: string
@@ -5489,6 +5492,58 @@ export type Database = {
           },
           {
             foreignKeyName: "prescriptions_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "patient_visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      previsit_briefs: {
+        Row: {
+          brief: Json
+          clinic_id: string
+          created_at: string
+          id: string
+          patient_id: string
+          raw_text: string
+          visit_id: string
+        }
+        Insert: {
+          brief: Json
+          clinic_id: string
+          created_at?: string
+          id?: string
+          patient_id: string
+          raw_text: string
+          visit_id: string
+        }
+        Update: {
+          brief?: Json
+          clinic_id?: string
+          created_at?: string
+          id?: string
+          patient_id?: string
+          raw_text?: string
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "previsit_briefs_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "previsit_briefs_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "previsit_briefs_visit_id_fkey"
             columns: ["visit_id"]
             isOneToOne: false
             referencedRelation: "patient_visits"

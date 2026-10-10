@@ -48,6 +48,18 @@ interesting.
   not a test on what the code labels the run.
 - **Lovable's GitHub sync pushes directly to `main` with no PR.** Once branch protection is on,
   treat Lovable as read-only going forward — don't rely on it to make further code changes.
+- **A merge to `main` does not mean it's live.** `ci.yml`'s `deploy` job has never actually deployed
+  anything — it fails at `Link project` on every run in this repo's history, before it ever reaches
+  "Push database migrations" or "Deploy edge functions" (confirmed by reading every main-branch CI
+  run, not just the one that prompted this). Lovable Cloud's real deploy pipeline only triggers on
+  edits made through Lovable's own editor/agent — a migration or edge function merged purely via
+  git/PR can sit undeployed indefinitely with no error anywhere. Found 2026-10-10 when item 11's
+  `previsit_briefs` migration (merged 2026-10-09, recorded "Done," its own tests passing) turned out
+  to have never reached the live database — confirmed via direct REST query
+  (`PGRST205`/`42703`), not inferred from a type error. Audited every other migration the same way
+  (ROADMAP item 31): clean, this was isolated. Going forward: any schema or edge-function change
+  merged via git/PR needs an explicit "ask Lovable to apply/deploy it" step, then direct verification
+  against the live endpoint/schema (not a passing test, not a green PR) before calling it done.
 
 ## Build and test
 - `npm ci` (not `npm install` — the lockfile must stay exact)

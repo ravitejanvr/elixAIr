@@ -204,7 +204,7 @@ low-risk, then go/no-go on the short hardening pass; dismiss the third pending t
 | 4 | Reconnect Lovable's Supabase connector to the new project (prevent a second silent split-brain) | Infra | **On hold** — meaningless until item 1 happens. |
 | 5 | Fix guideline supersession bug (add precedence field, stop serving superseded guidance, stop fabricating `year` for null `publication_date`) | Deterministic Safety | **Mechanism done 2026-09-18** — #19, #21. Added `superseded_by` (`guideline_registry`, migration confirmed applied live) and a shared `keepCurrentGuidelinesOnly()` guard used by `guideline-compliance` and `retrieve-guidelines` across both `guideline_registry` and `clinical_guidelines`; removed the hardcoded `year: 2024` fallback. Checking live data surfaced something bigger than the original bug, tracked separately as **#22**: `clinical_guidelines` has 9 duplicate-content pairs, all artifacts of two bulk-ingestion passes 45 minutes apart on the same day (not real chronological editions) — recency is not a safe tiebreaker for these, confirmed actively wrong for at least one pair (the "newer"-labeled IDSA UTI row drops real FDA fluoroquinolone boxed-warning content the "older" one has). Deliberately NOT auto-resolved by this fix. #22 needs a person to review each pair's clinical content and decide/merge the canonical row — not further code. |
 | 29 | Git does not reflect what's live: recover 12 commits Lovable's editor made that branch protection silently blocked from reaching `main` (3 security migrations, 2 regression tests, a schema-drift table) | Infra / Governance | **Done 2026-10-02, via a different path than planned** — see decision record below. The git-recovery path (Lovable pushing a branch) turned out to be structurally incapable of carrying the original commits: Lovable's GitHub sync only ever pushes `main`, so branch creation just refs whatever GitHub already has, never the diverged internal state. Confirmed by fetching the one real fallback branch Lovable's sync does produce on a rejected push (`lovable-sync`) — it held only the 2 most recent unsynced commits (overwritten on every retry, not accumulating), not the original 12. Resolved instead by verifying all 3 security fixes directly against the live database (4 SQL queries: `pg_policies`, `pg_get_functiondef`, `role_table_grants`, `role_routine_grants`) and writing migrations from that ground truth, with 2 regression tests confirmed to fail without them. The `insights_articles` baseline migration (the schema-drift table) was written the same way, independently. |
-| 31 | Audit every `supabase/migrations/*.sql` file against `drizzle/migrations/`'s journal — any migration only in the former may never have actually reached the live database, the same way item 11's did not | Infra | **Not started** — see decision record below for how this was found (item 11's own migration, discovered while deploying unrelated ElevenLabs voice-migration work) and why it's suspected to generalize. |
+| 31 | Audit every `supabase/migrations/*.sql` file against `drizzle/migrations/`'s journal — any migration only in the former may never have actually reached the live database, the same way item 11's did not | Infra | **Done 2026-10-10 — clean, isolated incident.** See decision record below: cross-checked all 130 tables/54 columns created across every migration against the live-reflecting `types.ts`; nothing else missing. Real fix going forward is a process rule (added to CLAUDE.md), not further auditing. |
 
 **P1 — do next, determines what everything after is built on**
 
@@ -788,10 +788,19 @@ Reverted the `as any` cast in `PrevisitBriefCard.tsx` back to a properly-typed q
 types correctly include the table again, restoring TypeScript's ability to catch this class of
 regression in the future.
 
-**Not yet done — item 31 itself.** This incident covers only item 11's migration. Every other file in
-`supabase/migrations/` added the same way (i.e., not mirrored into `drizzle/migrations/`) is at the same
-risk of having been merged, tested, and recorded as done while never reaching the live database. That
-audit has not been run.
+**Audit run, 2026-10-10 — clean.** Parsed every `CREATE TABLE`/`ADD COLUMN` across all 83 schema-touching
+files in `supabase/migrations/` (130 tables, 54 column additions) and cross-checked each against
+`src/integrations/supabase/types.ts`, which — per item 29's finding — reflects live schema state
+directly, independent of git. Nothing else was missing: every table and column migrations claim to
+have created is present. Item 11's migration was an isolated incident, not a symptom of systemic drift —
+and in hindsight that tracks: every other migration in this repo's history was at some point touched
+through Lovable's own editor (which deploys), while item 11's was the one migration this session wrote
+and merged purely via git/PR, which Lovable Cloud's sync pipeline never auto-applies. **Item 31 closed**
+as an audit; the standing risk going forward is process, not a backlog of hidden drift — see the new
+CLAUDE.md rule: any schema or edge-function change merged via git/PR (not touched through Lovable's own
+editor) needs an explicit "ask Lovable to apply/deploy it" step before it's actually live, confirmed the
+same way this incident was (a direct REST query against the live schema/endpoint, not trusting that a
+green PR or a passing test means it's deployed).
 
 **P3 — makes any claim about the product defensible**
 

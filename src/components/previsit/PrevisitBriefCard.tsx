@@ -47,8 +47,9 @@ export default function PrevisitBriefCard({ patientId }: PrevisitBriefCardProps)
         .limit(1)
         .maybeSingle();
       if (!error && data) {
-        setBrief(data.brief as unknown as PrevisitBrief);
-        setVisitId(data.visit_id);
+        const row = data as unknown as { brief: unknown; visit_id: string };
+        setBrief(row.brief as PrevisitBrief);
+        setVisitId(row.visit_id);
       }
     })();
   }, [patientId]);

@@ -30,6 +30,7 @@
  * is a strict subset of the same contract and should work, at the cost of the first
  * audio taking longer to start — reassess after a real deployment confirms latency feel.
  */
+// Deployment trigger only: this comment leaves runtime behavior unchanged.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { buildExtractionCall, toOpenAiResponse, type OpenAiMessage, type LLMExtractionResult } from "../_shared/elevenlabs_llm_adapter.ts";
 

@@ -39,17 +39,15 @@ export default function PrevisitBriefCard({ patientId }: PrevisitBriefCardProps)
   useEffect(() => {
     (async () => {
       const { data, error } = await supabase
-        // This demo table is absent from the checked-in generated database types.
-        .from("previsit_briefs" as any)
+        .from("previsit_briefs")
         .select("visit_id, brief")
         .eq("patient_id", patientId)
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (!error && data) {
-        const row = data as unknown as { brief: unknown; visit_id: string };
-        setBrief(row.brief as PrevisitBrief);
-        setVisitId(row.visit_id);
+        setBrief(data.brief as unknown as PrevisitBrief);
+        setVisitId(data.visit_id);
       }
     })();
   }, [patientId]);

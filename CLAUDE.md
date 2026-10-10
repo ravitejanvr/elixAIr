@@ -59,7 +59,12 @@ interesting.
   (`PGRST205`/`42703`), not inferred from a type error. Audited every other migration the same way
   (ROADMAP item 31): clean, this was isolated. Going forward: any schema or edge-function change
   merged via git/PR needs an explicit "ask Lovable to apply/deploy it" step, then direct verification
-  against the live endpoint/schema (not a passing test, not a green PR) before calling it done.
+  against the live endpoint/schema (not a passing test, not a green PR) before calling it done. For
+  migrations specifically, `migrations_reach_live_schema.test.ts` now enforces this automatically —
+  a PR adding a migration WILL fail that test (by design) until it's actually been applied and
+  `types.ts` regenerated; that's the signal to go get it applied, not a bug to route around. No
+  equivalent automated check exists yet for edge-function deploys — those still need manual
+  verification (a direct call against the live endpoint, same as this incident's own fix).
 
 ## Build and test
 - `npm ci` (not `npm install` — the lockfile must stay exact)

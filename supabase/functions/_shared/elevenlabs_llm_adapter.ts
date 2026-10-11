@@ -188,11 +188,36 @@ function detectLanguage(messages: OpenAiMessage[]): string {
   return match ? match[1] : "auto-detect";
 }
 
-function latestUserInput(messages: OpenAiMessage[]): string {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i].role === "user") return messages[i].content ?? "";
-  }
-  return "";
+/**
+ * Every patient turn so far, oldest first, joined into one block — not just the
+ * latest utterance.
+ *
+ * Originally this sent only the latest user message, relying entirely on
+ * `foldCollectedFields` (prior `sync_extracted_context` tool-calls in history) to
+ * carry forward what's already known. Found live (2026-10-10): the agent kept
+ * re-asking its opening question turn after turn instead of progressing — the
+ * single symptom this bug would produce if ElevenLabs doesn't replay a
+ * fire-and-forget client tool's (`expects_response: false`) call back into the
+ * history it sends the custom LLM on later turns (plausible, unverifiable from
+ * this sandbox — no live agent test, no reachable docs). Rather than chase that
+ * unconfirmed hypothesis, removed the dependency entirely: `clinical-entity-
+ * extraction`'s own prompt already says "Extract ALL clinical information from
+ * the input," so handing it the whole transcript gives it real context every
+ * turn regardless of whether tool-call history round-trips. `foldCollectedFields`
+ * stays as a supplementary signal — harmless if it's empty, a cheap bonus if
+ * ElevenLabs does echo tool-calls back.
+ *
+ * Plain concatenation, not a "Patient said earlier: X / Patient just said: Y"
+ * framing — tested both live against clinical-entity-extraction with the same
+ * two-turn fever+headache input. The framed version made the model drop the
+ * earlier turn's "fever" from extracted_entities entirely and ask about it again
+ * as if unknown; join as one continuous statement (as if spoken in one breath)
+ * and it correctly extracts both and moves the conversation forward instead of
+ * repeating itself. Matches the prompt's own framing — it expects one "User
+ * input" to extract everything from, not a two-tier earlier/now structure.
+ */
+function conversationUserInput(messages: OpenAiMessage[]): string {
+  return messages.filter(m => m.role === "user").map(m => m.content ?? "").filter(Boolean).join(". ");
 }
 
 /**
@@ -201,7 +226,7 @@ function latestUserInput(messages: OpenAiMessage[]): string {
  */
 export function buildExtractionCall(messages: OpenAiMessage[]): ExtractionCallPayload {
   return {
-    user_input: latestUserInput(messages),
+    user_input: conversationUserInput(messages),
     session_state: { collected_fields: foldCollectedFields(messages) },
     language: detectLanguage(messages),
   };

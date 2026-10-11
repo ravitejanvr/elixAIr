@@ -26,14 +26,29 @@ function syncToolCall(entities: ExtractedEntities) {
 }
 
 describe("buildExtractionCall", () => {
-  it("extracts the latest user message as user_input", () => {
+  it("sends just the message when there's only one patient turn", () => {
     const messages: OpenAiMessage[] = [
       { role: "system", content: "Language: en\nYou are a clinical intake assistant." },
       { role: "user", content: "I have a fever" },
-      { role: "assistant", content: "How long?", tool_calls: [syncToolCall({ symptoms: [{ name: "fever" }] })] },
+    ];
+    expect(buildExtractionCall(messages).user_input).toBe("I have a fever");
+  });
+
+  it("joins every prior patient turn as one continuous statement — regression for the repeated-question bug", () => {
+    // Found live 2026-10-10: sending only the latest turn, with collected_fields
+    // relying entirely on tool-call replay, made the agent re-ask its opening
+    // question every turn instead of progressing. Fixed by always sending every
+    // patient turn, plainly concatenated — tested live against
+    // clinical-entity-extraction that this exact join format (". " between
+    // turns, no "said earlier" framing) is what makes it correctly carry
+    // earlier-turn symptoms forward instead of dropping them.
+    const messages: OpenAiMessage[] = [
+      { role: "system", content: "Language: en\nYou are a clinical intake assistant." },
+      { role: "user", content: "I have a fever" },
+      { role: "assistant", content: "How long?" }, // no tool_calls — simulates ElevenLabs not replaying them
       { role: "user", content: "Two days" },
     ];
-    expect(buildExtractionCall(messages).user_input).toBe("Two days");
+    expect(buildExtractionCall(messages).user_input).toBe("I have a fever. Two days");
   });
 
   it("reads the language from the system prompt's leading 'Language:' line", () => {

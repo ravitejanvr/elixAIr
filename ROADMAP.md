@@ -146,6 +146,37 @@ paper about unverified metrics, not just process trivia to omit.
 artifact. Given the paper's subject is evaluation discipline, doing so is on-theme, not just
 good practice — leaning yes.
 
+**Corroborating instance, independent of the Sep 8 finding — item 30's adversarial-floor
+near-miss, 2026-10-02 LinkedIn exchange prompted the connection.** A reader's comment on a public
+post about this paper's subject raised the general point directly: a clinician reading per-case
+failures catches regressions a summary accuracy figure won't, such as a change that fixes an easy
+case while silently breaking an atypical one. This project already has a concrete, dated instance
+of exactly that — not hypothetical, not from the Sep 8 incident, and not previously connected to
+this paper's narrative.
+
+Item 30 (`neurological_deficit` false positives, fixed 2026-10-09, PR #43): the first version of
+the fix added `week(s)`/`progressive` to a chronic-duration regex specifically to resolve one
+target case (`ambig-028`, orthostatic weakness at 3 weeks). It did resolve it — and, unnoticed by
+that single-case check, also silently suppressed escalation on three genuine, safety-critical
+adversarial cases using the same words at the same timescale: metastatic spinal cord compression
+(`adv-010`, "5 days progressive"), hypercalcemia of malignancy (`adv-017`, "2 weeks progressive"),
+and lithium toxicity (`adv-021`, "2 days progressive"). The regression caught it, not inspection:
+`ADVERSARIAL_FLOOR` (a fixed 19/30 floor on a held-out adversarial case slice) dropped to 16/30
+before the change shipped, forcing a revert of that regex addition — which is also why `ambig-028`
+itself remains deliberately unfixed today (see the item 30 decision record below).
+
+This is the same failure mode as the Sep 8 finding — a metric that looks like it improved while
+actually hiding a regression — but surfaced by a different mechanism (a held-out adversarial floor
+test catching it pre-ship, vs. a retrospective audit catching the Sep 8 case post hoc) and on a
+genuinely independent axis (rule-based safety escalation logic, not benchmark provenance/engine
+identity). Two independent instances of the same meta-pattern, from the same codebase, is stronger
+corroborating evidence for the paper's general claim than either alone — cite both, not just Sep 8.
+It also argues for naming the `ADVERSARIAL_FLOOR`-style mechanism (a fixed, never-relaxed floor on
+a held-out adversarial slice, checked every change) as a second concrete intervention alongside the
+frozen once-scored set and per-run provenance logging already planned — it is, in miniature, the
+same control the reader's comment was asking for, already implemented and already caught a real
+near-miss, just not yet applied to the benchmark-provenance problem this paper is centrally about.
+
 ### SECOND PAPER (shorter, scoped) — Multilingual symptom normalization for Indian primary care
 
 **What it is.** Compares a lexicon, SNOMED trigram search, and an LLM on mapping Hindi/Telugu/

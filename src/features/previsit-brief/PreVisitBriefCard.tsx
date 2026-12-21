@@ -29,7 +29,7 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
   const t = BRIEF_STRINGS[brief.language];
 
   return (
-    <Card aria-label={t.eyebrow} lang={brief.language} className="mx-auto w-full max-w-3xl overflow-hidden shadow-card">
+    <Card aria-label={t.eyebrow} lang={brief.language} className="mx-auto w-full max-w-4xl overflow-visible rounded-3xl border-border/60 shadow-xl">
       <div className="h-[3px] gradient-teal" />
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -41,17 +41,18 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
             <Badge variant={flagged ? "destructive" : "secondary"}>{flagged ? t.doctorReviewRequired : t.readyForReview}</Badge>
           </div>
         </div>
-        {show("summary") && <p className="text-sm leading-relaxed text-muted-foreground">{brief.summary}</p>}
+        {show("summary") && <p className="text-base font-medium leading-relaxed">{brief.summary}</p>}
       </CardHeader>
 
       <CardContent className="space-y-5">
-        {brief.redFlags.map((f) => (
+        {brief.redFlags.length>0 && <div data-testid="alert-strip" className="-mx-6 -mt-2 space-y-2 bg-destructive/10 px-6 py-3">{brief.redFlags.map((f) => (
           <div key={f.code} role="alert" className="flex gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
             <p><strong>{t.redFlags[f.code]?.label ?? f.label}.</strong> {t.redFlags[f.code]?.action ?? f.action}</p>
           </div>
-        ))}
+        ))}</div>}
 
+        <div className="grid gap-6 md:grid-cols-2"><div className="space-y-5">
         {show("symptoms") && <section aria-label={t.symptoms}>
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Stethoscope className="h-4 w-4 text-primary" /> {t.symptoms}</h3>
           <div className="flex flex-wrap gap-2">
@@ -63,7 +64,8 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
           </div>
         </section>}
 
-        {(show("medications") || show("allergiesConditions")) && <div className="grid gap-4 sm:grid-cols-2">
+        </div><div className="space-y-5">
+        {(show("medications") || show("allergiesConditions")) && <div className="space-y-4">
           {show("medications") && <section aria-label={t.medications} className="rounded-xl border border-border bg-background p-4">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Pill className="h-4 w-4 text-primary" /> {t.medications}</h3>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -78,10 +80,10 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
         </div>}
 
         {((brief.unmapped?.length ?? 0) > 0 || (brief.lowConfidence?.length ?? 0) > 0 || (brief.negatedSymptoms?.length ?? 0) > 0) && (
-          <section aria-label={t.unmappedTitle} className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-            <h3 className="mb-1 flex items-center gap-2 font-semibold">
+          <details aria-label={t.unmappedTitle} className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+            <summary className="flex cursor-pointer items-center gap-2 font-semibold">
               <AlertTriangle className="h-4 w-4 text-amber-600" /> {t.unmappedTitle}
-            </h3>
+            </summary>
             {(brief.unmapped?.length ?? 0) > 0 && <>
               <p className="text-muted-foreground">{t.unmappedNote}</p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
@@ -98,7 +100,7 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
             {(brief.negatedSymptoms?.length ?? 0) > 0 && (
               <p className="mt-2 text-muted-foreground">{t.negatedNote}: {brief.negatedSymptoms!.join(", ")}</p>
             )}
-          </section>
+          </details>
         )}
 
         <section aria-label={t.interactionCheck} className={`rounded-xl border p-4 text-sm ${brief.interaction.status === "unavailable" || brief.interaction.flags.length ? "border-destructive/30 bg-destructive/10" : "border-border bg-background"}`}>
@@ -124,10 +126,10 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
           {brief.interaction.status !== "unavailable" && brief.interaction.flags.length === 0 && (
             <p className="text-muted-foreground">{t.interactionClear}</p>
           )}
-        </section>
+        </section></div></div>
 
         {brief.signOff.status === "pending" ? (
-          <div className="space-y-3 border-t border-border pt-5">
+          <div data-testid="sticky-signoff" className="sticky bottom-0 z-10 -mx-6 space-y-3 border-t border-border bg-background/95 px-6 py-5 backdrop-blur">
             <div className="space-y-2">
               <Label htmlFor="override-reason">{t.overrideReason} {flagged ? t.requiredFlags : t.optional}</Label>
               <Input id="override-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t.overridePlaceholder} />

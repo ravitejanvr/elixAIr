@@ -14,6 +14,11 @@ import {
 } from "../speciality-config/config";
 import { INTAKE_STRINGS } from "./i18n";
 import { extractPrefill, findNextStepIndex, findPrevStepIndex } from "./prefill";
+import {
+  applySuggestion, getTypeahead,
+  type Suggestion, type SuggestionStep, type TypeaheadResult,
+} from "./typeahead";
+import type { SpecialityId } from "../speciality-config/config";
 
 // Exact Typeform feel, native implementation (patient data stays in-app):
 // full-screen, one question centred, large type, numbered question with
@@ -51,6 +56,90 @@ function Choice({
       <span className="flex-1">{label}</span>
       {selected && <Check className="h-5 w-5 shrink-0 text-primary" />}
     </button>
+  );
+}
+
+/**
+ * Textarea with one-letter typeahead: typing the first letter shows
+ * suggestions (symptoms / medicines incl. brands / allergies / conditions /
+ * speciality terms, en/te/hi + transliteration). Tap to pick, or
+ * ArrowUp/ArrowDown + Enter. Enter with nothing highlighted still advances
+ * the form as before; Escape dismisses the list.
+ */
+function TypeaheadTextarea({
+  step, value, onChange, language, speciality, rows, placeholder, ariaLabel,
+}: {
+  step: SuggestionStep;
+  value: string;
+  onChange: (value: string) => void;
+  language: Language;
+  speciality: SpecialityId;
+  rows: number;
+  placeholder?: string;
+  ariaLabel: string;
+}) {
+  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState(-1);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const result: TypeaheadResult = getTypeahead(step, value, language, speciality);
+  const open = result.suggestions.length > 0 && dismissedFor !== value;
+  const listId = `typeahead-${step}`;
+
+  const pick = (s: Suggestion) => {
+    onChange(applySuggestion(step, value, result, s));
+    setHighlight(-1);
+    // Keep focus and put the cursor after the inserted term.
+    requestAnimationFrame(() => {
+      const el = ref.current;
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+  };
+
+  return (
+    <div className="relative">
+      <textarea
+        ref={ref} autoFocus rows={rows} value={value} placeholder={placeholder}
+        className={underline} aria-label={ariaLabel}
+        role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
+        aria-activedescendant={open && highlight >= 0 ? `${listId}-${highlight}` : undefined}
+        onChange={(e) => { setDismissedFor(null); setHighlight(-1); onChange(e.target.value); }}
+        onKeyDown={(e) => {
+          if (!open) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            const n = result.suggestions.length;
+            setHighlight((h) => e.key === "ArrowDown" ? (h + 1) % n : (h - 1 + n) % n);
+          } else if (e.key === "Enter" && highlight >= 0) {
+            e.preventDefault();
+            e.stopPropagation(); // picking a suggestion must not advance the step
+            pick(result.suggestions[highlight]);
+          } else if (e.key === "Escape") {
+            setDismissedFor(value);
+            setHighlight(-1);
+          }
+        }}
+      />
+      {open && (
+        <ul id={listId} role="listbox" aria-label={INTAKE_STRINGS[language].suggestionsLabel}
+          className="absolute inset-x-0 top-full z-30 mt-2 max-w-lg overflow-hidden rounded-md border border-primary/30 bg-background shadow-lg">
+          {result.suggestions.map((s, i) => (
+            <li key={`${s.label}-${i}`} id={`${listId}-${i}`} role="option" aria-selected={i === highlight}>
+              <button
+                type="button"
+                className={`flex w-full items-baseline gap-3 px-4 py-3 text-left text-base transition sm:text-lg ${
+                  i === highlight ? "bg-primary/15" : "hover:bg-primary/10"
+                }`}
+                onMouseDown={(e) => { e.preventDefault(); pick(s); }}
+                onMouseEnter={() => setHighlight(i)}
+              >
+                <span className="flex-1">{s.label}</span>
+                {s.hint && <span className="shrink-0 text-sm text-muted-foreground">{s.hint}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -269,9 +358,10 @@ export default function TypeformIntake({
 
                   {step === "chiefComplaint" && (
                     <div className="space-y-4">
-                      <textarea autoFocus rows={2} value={a.chiefComplaint} placeholder={t.typePlaceholder}
-                        className={underline} aria-label={t.chiefComplaintLabel}
-                        onChange={(e) => set({ chiefComplaint: e.target.value })} />
+                      <TypeaheadTextarea step="chiefComplaint" rows={2} value={a.chiefComplaint}
+                        placeholder={t.typePlaceholder} ariaLabel={t.chiefComplaintLabel}
+                        language={a.language} speciality={config.speciality}
+                        onChange={(v) => set({ chiefComplaint: v })} />
                       <button type="button" onClick={toggleVoice}
                         className="inline-flex items-center gap-2 rounded-md border border-primary/40 bg-primary/[0.03] px-4 py-2 text-base text-primary transition hover:bg-primary/10">
                         {listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -316,17 +406,19 @@ export default function TypeformIntake({
                   )}
 
                   {(["symptoms", "medications", "allergies", "conditions"] as const).includes(step as "symptoms") && (
-                    <textarea autoFocus rows={2} aria-label={t.questions[step]} className={underline}
+                    <TypeaheadTextarea step={step as SuggestionStep} rows={2} ariaLabel={t.questions[step]}
                       placeholder={t.placeholders[step as keyof typeof t.placeholders]}
+                      language={a.language} speciality={config.speciality}
                       value={a[step as "symptoms" | "medications" | "allergies" | "conditions"]}
-                      onChange={(e) => set({ [step]: e.target.value } as Partial<IntakeAnswers>)} />
+                      onChange={(v) => set({ [step]: v } as Partial<IntakeAnswers>)} />
                   )}
 
                   {step === "speciality" && (
-                    <textarea autoFocus rows={3} aria-label={config.specialityQuestion[a.language]} className={underline}
+                    <TypeaheadTextarea step="speciality" rows={3} ariaLabel={config.specialityQuestion[a.language]}
                       placeholder={config.specialityPlaceholder[a.language]}
+                      language={a.language} speciality={config.speciality}
                       value={a.specialityDetails}
-                      onChange={(e) => set({ specialityDetails: e.target.value })} />
+                      onChange={(v) => set({ specialityDetails: v })} />
                   )}
 
                   {step === "uploads" && (

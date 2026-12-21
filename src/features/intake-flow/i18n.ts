@@ -29,6 +29,7 @@ export interface IntakeStrings {
   voiceUnavailable: string;
   voiceFailed: string;
   chiefComplaintLabel: string;
+  suggestionsLabel: string;
   durationLabel: string;
   durationPlaceholder: string;
   severityLabel: string;
@@ -100,6 +101,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       "Voice is not available in this browser — please type, or tell reception. Voice quality must be evaluated before pilot use.",
     voiceFailed: "Voice capture failed — please type instead.",
     chiefComplaintLabel: "Chief complaint",
+    suggestionsLabel: "Suggestions",
     durationLabel: "Duration",
     durationPlaceholder: "e.g. 3 days",
     severityLabel: "Severity 1 to 5",
@@ -198,6 +200,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       "ఈ బ్రౌజర్‌లో వాయిస్ అందుబాటులో లేదు — దయచేసి రాయండి, లేదా రిసెప్షన్‌కు చెప్పండి. పైలట్ ఉపయోగానికి ముందు వాయిస్ నాణ్యతను పరిశీలించాలి.",
     voiceFailed: "వాయిస్ సేకరణ విఫలమైంది — దయచేసి రాయండి.",
     chiefComplaintLabel: "ప్రధాన సమస్య",
+    suggestionsLabel: "సూచనలు",
     durationLabel: "వ్యవధి",
     durationPlaceholder: "ఉదా. 3 రోజులు",
     severityLabel: "తీవ్రత 1 నుండి 5",
@@ -296,6 +299,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       "इस ब्राउज़र में आवाज़ उपलब्ध नहीं है — कृपया लिखें, या रिसेप्शन को बताएँ। पायलट उपयोग से पहले आवाज़ की गुणवत्ता जाँचनी होगी।",
     voiceFailed: "आवाज़ रिकॉर्ड नहीं हो सकी — कृपया लिखें।",
     chiefComplaintLabel: "मुख्य समस्या",
+    suggestionsLabel: "सुझाव",
     durationLabel: "अवधि",
     durationPlaceholder: "जैसे 3 दिन",
     severityLabel: "गंभीरता 1 से 5",

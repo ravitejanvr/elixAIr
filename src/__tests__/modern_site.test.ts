@@ -19,13 +19,16 @@ describe("modern site pass",()=>{
   expect(read("src/components/Navbar.tsx")).toContain("rounded-full");
   expect(read("src/pages/NotFound.tsx")).toContain("modern-card");
  });
- it("selective CSS 3D hero accents, motion/mobile safe, no WebGL",()=>{
+ it("hero is a clean flat product card, no 3D chips/orbs/grid",()=>{
   const css=read("src/index.css"), idx=read("src/pages/Index.tsx");
-  expect(css).toContain(".hero-3d-card");
-  expect(css).toContain("prefers-reduced-motion");
-  expect(css).toContain("@media (max-width:768px)");
-  expect(idx).toContain("hero-3d-scene");
-  expect(idx).toContain("hero-3d-chip");
-  expect(idx).not.toMatch(/three|webgl|canvas/i);
+  expect(css).toContain(".hero-product-card");
+  expect(idx).toContain("hero-product-card");
+  expect(idx).toContain("Synthetic preview");
+  for (const banned of ["hero-3d","Red flag flagged","hero-float","translateZ","perspective"]) {
+    expect(css).not.toContain(banned);
+    expect(idx).not.toContain(banned);
+  }
+  expect(idx).not.toMatch(/from ["\']three["\']|webgl|<canvas/i);
  });
 });
+

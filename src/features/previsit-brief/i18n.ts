@@ -62,7 +62,7 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     notChecked: (error) =>
       `NOT CHECKED — ${error ?? "interaction service unavailable"}. Manual review required; do not treat as clear.`,
     interactionClear:
-      "No known pair found in the local check. This is not a guarantee — confirm the full medication list.",
+      "No curated high-risk pair matched in the local check. This is not a complete interaction database and not a guarantee — confirm the full medication list.",
     overrideReason: "Override reason",
     requiredFlags: "(required — flags present)",
     optional: "(optional)",
@@ -97,11 +97,12 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
       "RF-HEADACHE-VISION": { label: "Severe headache / vision changes", action: "Check BP, urgent review (pre-eclampsia if pregnant)" },
     },
     interactionDescriptions: {
-      "warfarin+aspirin": "Increased bleeding risk",
+      "warfarin+aspirin": "Increased major bleeding risk (anticoagulant + antiplatelet/NSAID).",
+      "warfarin+trimethoprim-sulfamethoxazole": "Trimethoprim-sulfamethoxazole markedly increases warfarin effect — INR rise and major bleeding risk. Avoid combination or monitor INR closely.",
       "metformin+contrast": "Lactic acidosis risk — review",
       "ssri+tramadol": "Serotonin syndrome risk",
     },
-    severityWords: { moderate: "moderate", high: "high", low: "low" },
+    severityWords: { major: "major", moderate: "moderate", high: "high", low: "low" },
     summary: { severity: "severity", meds: "Meds", allergies: "Allergies", noneStated: "none stated" },
   },
   te: {
@@ -155,11 +156,12 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
       "RF-HEADACHE-VISION": { label: "తీవ్రమైన తలనొప్పి / చూపులో మార్పులు", action: "BP చూడండి, అత్యవసర సమీక్ష (గర్భవతి అయితే ప్రీ-ఎక్లాంప్సియా)" },
     },
     interactionDescriptions: {
-      "warfarin+aspirin": "రక్తస్రావం ప్రమాదం పెరుగుతుంది",
+      "warfarin+aspirin": "ప్రధాన రక్తస్రావం ప్రమాదం పెరుగుతుంది.",
+      "warfarin+trimethoprim-sulfamethoxazole": "ట్రైమెథోప్రిమ్-సల్ఫామెథోక్సాజోల్ వార్ఫరిన్ ప్రభావాన్ని బాగా పెంచుతుంది — INR పెరుగుదల మరియు ప్రధాన రక్తస్రావం ప్రమాదం. కలయికను నివారించండి లేదా INRను దగ్గరగా పర్యవేక్షించండి.",
       "metformin+contrast": "లాక్టిక్ అసిడోసిస్ ప్రమాదం — సమీక్షించండి",
       "ssri+tramadol": "సెరోటోనిన్ సిండ్రోమ్ ప్రమాదం",
     },
-    severityWords: { moderate: "మధ్యస్థం", high: "ఎక్కువ", low: "తక్కువ" },
+    severityWords: { major: "ప్రధానం", moderate: "మధ్యస్థం", high: "ఎక్కువ", low: "తక్కువ" },
     summary: { severity: "తీవ్రత", meds: "మందులు", allergies: "అలెర్జీలు", noneStated: "ఏదీ చెప్పలేదు" },
   },
   hi: {
@@ -213,11 +215,12 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
       "RF-HEADACHE-VISION": { label: "तेज़ सिर दर्द / दृष्टि में बदलाव", action: "BP जाँचें, तत्काल समीक्षा (गर्भवती हों तो प्री-एक्लेम्पसिया)" },
     },
     interactionDescriptions: {
-      "warfarin+aspirin": "रक्तस्राव का जोखिम बढ़ता है",
+      "warfarin+aspirin": "गंभीर रक्तस्राव का जोखिम बढ़ता है।",
+      "warfarin+trimethoprim-sulfamethoxazole": "ट्राइमेथोप्रिम-सल्फामेथोक्साज़ोल वारफारिन का प्रभाव बहुत बढ़ाता है — INR बढ़ना और गंभीर रक्तस्राव का जोखिम। संयोजन से बचें या INR की कड़ी निगरानी करें।",
       "metformin+contrast": "लैक्टिक एसिडोसिस का जोखिम — समीक्षा करें",
       "ssri+tramadol": "सेरोटोनिन सिंड्रोम का जोखिम",
     },
-    severityWords: { moderate: "मध्यम", high: "अधिक", low: "कम" },
+    severityWords: { major: "गंभीर", moderate: "मध्यम", high: "अधिक", low: "कम" },
     summary: { severity: "गंभीरता", meds: "दवाएँ", allergies: "एलर्जी", noneStated: "कुछ नहीं बताया" },
   },
 };

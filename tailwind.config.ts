@@ -185,7 +185,15 @@ export default {
   			'spin-rev': {
   				to: { transform: 'rotate(-360deg)' }
   			},
-  			'shimmer': {
+  			'typeform-in': {
+				from: { opacity: '0', transform: 'translateY(28px)' },
+				to: { opacity: '1', transform: 'translateY(0)' }
+			},
+			'typeform-in-back': {
+				from: { opacity: '0', transform: 'translateY(-28px)' },
+				to: { opacity: '1', transform: 'translateY(0)' }
+			},
+			'shimmer': {
   				'0%': { backgroundPosition: '-200% 0' },
   				'100%': { backgroundPosition: '200% 0' }
   			}
@@ -200,6 +208,8 @@ export default {
   			spin: 'spin 20s linear infinite',
   			'spin-rev': 'spin-rev 20s linear infinite',
   			'shimmer': 'shimmer 2s linear infinite',
+			'typeform-in': 'typeform-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+			'typeform-in-back': 'typeform-in-back 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards',
   		},
   		boxShadow: {
   			'2xs': 'var(--shadow-2xs)',

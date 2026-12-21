@@ -150,9 +150,6 @@ const Index = () => {
       {/* ═══ 1. HERO ═══ */}
       <section id="product" className="relative overflow-hidden flex items-center min-h-[90vh] scroll-mt-20">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_35%,hsl(var(--primary)/0.07),transparent_70%)]" />
-        <div aria-hidden className="hero-3d-grid absolute inset-x-0 bottom-0 h-72 pointer-events-none" />
-        <div aria-hidden className="hero-3d-orb absolute top-24 left-[8%] w-28 h-28 pointer-events-none hidden md:block" />
-        <div aria-hidden className="hero-3d-orb absolute top-40 right-[6%] w-20 h-20 pointer-events-none hidden md:block" />
         <div className="container mx-auto px-4 py-24 relative z-10">
           <motion.div initial="hidden" animate="visible" className="text-center max-w-3xl mx-auto">
             <motion.div variants={fadeUp} custom={0} className="inline-flex items-center gap-2 mb-7 px-4 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
@@ -201,44 +198,51 @@ const Index = () => {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.7, duration: 0.9 }}
-            className="mt-16 max-w-3xl mx-auto hero-3d-scene relative"
+            transition={{ delay: 0.7, duration: 0.8 }}
+            className="hero-product-card mt-16 max-w-3xl mx-auto overflow-hidden rounded-3xl border border-border bg-card text-left"
           >
-            <div aria-hidden className="hero-3d-chip absolute -top-5 -left-3 md:-left-10 z-10 hidden sm:flex items-center gap-1.5 rounded-full border border-destructive/30 bg-card px-3 py-1.5 text-[0.65rem] font-semibold text-destructive">
-              <AlertTriangle className="w-3.5 h-3.5" /> Red flag flagged
-            </div>
-            <div aria-hidden className="hero-3d-chip hero-3d-chip-delay absolute -bottom-5 -right-3 md:-right-10 z-10 hidden sm:flex items-center gap-1.5 rounded-full border border-primary/30 bg-card px-3 py-1.5 text-[0.65rem] font-semibold text-primary">
-              <UserCheck className="w-3.5 h-3.5" /> Doctor sign-off
-            </div>
-            <div className="hero-3d-card bg-card border border-border rounded-2xl overflow-hidden">
-              <div className="h-[3px] gradient-teal" />
-              <div className="px-6 pt-5 pb-2 flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                <span className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Pre-Visit Workflow</span>
+            <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4 sm:px-8">
+              <div>
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-primary">Synthetic preview</p>
+                <p className="mt-1 font-display text-base font-bold text-foreground">Pre-Visit Brief</p>
               </div>
-              <div className="px-6 py-5 hero-3d-layer">
-                <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
-                  {workflowSteps.map((s, i) => (
-                    <motion.div
-                      key={s.label}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.9 + i * 0.08 }}
-                      className="relative text-center"
-                    >
-                      <div className="w-10 h-10 rounded-xl teal-muted-bg border teal-muted-border flex items-center justify-center mx-auto mb-2">
-                        <s.icon className="w-5 h-5 text-primary" />
-                      </div>
-                      <p className="text-[0.6rem] font-semibold text-foreground leading-tight">{s.label}</p>
-                      {i < workflowSteps.length - 1 && (
-                        <ArrowRight className="hidden md:block absolute -right-2 top-5 w-3.5 h-3.5 text-primary/25" />
-                      )}
-                    </motion.div>
+              <p className="text-xs font-medium text-muted-foreground">Draft · awaiting doctor review</p>
+            </div>
+
+            <div className="grid sm:grid-cols-2">
+              <div className="px-6 py-6 sm:px-8">
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Patient said</p>
+                <p className="mt-3 text-sm leading-relaxed text-foreground">“Fever and cough for three days.”</p>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  Answered in Telugu, Hindi or English, by text or voice, with previous prescriptions or reports attached.
+                </p>
+              </div>
+              <div className="border-t border-border px-6 py-6 sm:border-l sm:border-t-0 sm:px-8">
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Doctor sees</p>
+                <ul className="mt-3 space-y-2.5 text-sm text-foreground">
+                  {[
+                    "Complaint, timeline and severity",
+                    "Medications and allergies",
+                    "Red flags and interaction checks",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>{item}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-muted/30 px-6 py-4 text-xs font-medium text-muted-foreground sm:px-8">
+              {workflowSteps.map((step, i) => (
+                <span key={step.label} className="flex items-center gap-3">
+                  <span className={i === workflowSteps.length - 2 ? "text-foreground" : undefined}>{step.label}</span>
+                  {i < workflowSteps.length - 1 && <ArrowRight className="h-3.5 w-3.5 text-primary/50" />}
+                </span>
+              ))}
             </div>
           </motion.div>
         </div>

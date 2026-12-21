@@ -84,13 +84,22 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
               : <CheckCircle2 className="h-4 w-4 text-primary" />}
             {t.interactionCheck}
           </h3>
-          <p className="text-muted-foreground">
-            {brief.interaction.status === "unavailable"
-              ? t.notChecked(brief.interaction.error)
-              : brief.interaction.flags.length
-                ? brief.interaction.flags.map((f) => `${f.drug_a} + ${f.drug_b}: ${t.interactionDescriptions[`${f.drug_a}+${f.drug_b}`] ?? f.description} (${t.severityWords[f.severity] ?? f.severity})`).join("; ")
-                : t.interactionClear}
-          </p>
+          {brief.interaction.flags.length > 0 && (
+            <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+              {brief.interaction.flags.map((f, i) => (
+                <li key={i}>
+                  <strong>{f.drug_a} + {f.drug_b}</strong> ({t.severityWords[f.severity] ?? f.severity}):{" "}
+                  {t.interactionDescriptions[`${f.drug_a}+${f.drug_b}`] ?? f.description}
+                </li>
+              ))}
+            </ul>
+          )}
+          {brief.interaction.status === "unavailable" && (
+            <p role="alert" className="mt-1 font-medium text-destructive">{t.notChecked(brief.interaction.error)}</p>
+          )}
+          {brief.interaction.status !== "unavailable" && brief.interaction.flags.length === 0 && (
+            <p className="text-muted-foreground">{t.interactionClear}</p>
+          )}
         </section>
 
         {brief.signOff.status === "pending" ? (

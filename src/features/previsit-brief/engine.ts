@@ -1,5 +1,6 @@
 import type {DoctorSignature,IntakeInput,PreVisitBrief,RedFlag,CodedTerm,InteractionResult} from "./types";
 import {BRIEF_STRINGS} from "./i18n";
+import {checkInteractionsLocal} from "./interactions";
 // Deterministic must-not-miss (assistive only, doctor decides)
 const RULES:{re:RegExp;flag:RedFlag}[]=[
 {re:/chest pain|ఛాతీ నొప్పి|सीने में दर्द/i,flag:{code:"RF-CHEST-PAIN",label:"Chest pain — rule out ACS",action:"ECG, vitals, escalate per protocol"}},
@@ -19,13 +20,13 @@ const RULES:{re:RegExp;flag:RedFlag}[]=[
 const SNOMED:Record<string,string>={fever:"386661006",cough:"49727002","chest pain":"29857009",headache:"25064002","stomach pain":"21522001",diabetes:"73211009",hypertension:"38341003",asthma:"195967001"};
 export const codeTerm=(text:string):CodedTerm=>{const c=SNOMED[text.toLowerCase().trim()];return{text,system:"SNOMED CT",code:c??null,status:c?"coded":"uncoded"}};
 export function detectRedFlags(i:IntakeInput):RedFlag[]{const hay=[i.chiefComplaint,...i.symptoms,i.freeText??"",i.voiceTranscript??""].join(" ");return RULES.filter(r=>r.re.test(hay)).map(r=>r.flag)}
-// Local known-pair check + loud failure if checker unavailable. Never silent clean.
-const KNOWN:[string,string,string][]=[["warfarin","aspirin","Increased bleeding risk"],["metformin","contrast","Lactic acidosis risk — review"],["ssri","tramadol","Serotonin syndrome risk"]];
+// Curated local check (brand->generic + high-risk pairs, see interactions.ts)
+// + loud failure if an external checker is unavailable or a medicine is
+// unrecognised. Never silent clean.
 export async function checkInteractions(meds:{name:string}[],checker?:()=>Promise<InteractionResult>):Promise<InteractionResult>{
  if(meds.length<2)return{status:"not_applicable",flags:[]};
  if(checker){try{return await checker()}catch(e){return{status:"unavailable",flags:[],error:`Interaction check unavailable: ${e instanceof Error?e.message:"error"} — NOT checked, manual review required`}}}
- const names=meds.map(m=>m.name.toLowerCase());const flags=KNOWN.filter(([a,b])=>names.some(n=>n.includes(a))&&names.some(n=>n.includes(b))).map(([a,b,d])=>({drug_a:a,drug_b:b,severity:"moderate",description:d}));
- return{status:"ok",flags};
+ return checkInteractionsLocal(meds);
 }
 export async function buildBrief(i:IntakeInput,checker?:()=>Promise<InteractionResult>):Promise<PreVisitBrief>{
  const redFlags=detectRedFlags(i);const interaction=await checkInteractions(i.medications,checker);

@@ -97,7 +97,6 @@ export default function TypeformIntake({
   const t = INTAKE_STRINGS[a.language];
   const set = (patch: Partial<IntakeAnswers>) => setA((p) => ({ ...p, ...patch }));
   const complaintText = a.chiefComplaint.trim() || a.voiceTranscript.trim();
-  const heardPreview = complaintText ? extractPrefill(complaintText, a) : null;
 
   const next = useCallback(async () => {
     const err = validateStep(step, a);
@@ -279,21 +278,6 @@ export default function TypeformIntake({
                         {listening ? t.stop : t.speak}
                       </button>
                       {a.voiceTranscript && <p className="text-sm text-muted-foreground">{t.heard(a.voiceTranscript)}</p>}
-                      {heardPreview && heardPreview.summary.length > 0 && (
-                        <div className="max-w-lg rounded-md border border-primary/30 bg-primary/[0.04] px-4 py-3 text-sm">
-                          <p className="font-medium">{t.heardAlso}</p>
-                          <ul className="mt-1.5 space-y-1 text-muted-foreground">
-                            {heardPreview.summary.map((item) => (
-                              <li key={item.step}>
-                                {item.step === "redFlags"
-                                  ? `${t.reviewLabels.redFlags}: ${item.value.split(",").map((r) => t.redFlags[r as RedFlagId]).join(", ")}`
-                                  : `${t.reviewLabels[item.step as keyof typeof t.reviewLabels]}: ${item.value || t.none}`}
-                              </li>
-                            ))}
-                          </ul>
-                          <p className="mt-1.5 text-muted-foreground">{t.willSkip}</p>
-                        </div>
-                      )}
                       {voiceNote && <p className="text-sm text-muted-foreground">{voiceNote}</p>}
                     </div>
                   )}

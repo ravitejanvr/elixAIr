@@ -12,11 +12,15 @@
 // Uses the anon key (RPCs run SECURITY DEFINER); safe for anonymous callers.
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
+import { requireAuth } from "../_shared/auth_guard.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+
+  const __guard = await requireAuth(req, corsHeaders, {});
+  if (!__guard.ok) return __guard.response;
 };
 
 type Body = {

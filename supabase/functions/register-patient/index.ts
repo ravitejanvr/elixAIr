@@ -16,7 +16,8 @@ const corsHeaders = {
  * 3. Allows walk-ins without phone (generates TEMP placeholder)
  * 4. Returns patient_id and whether this is a returning patient
  * 
- * Public endpoint (no JWT required) for QR self-intake
+ * Public endpoint (no JWT required) for QR self-intake.
+ * TODO(containment): require clinic-scoped expiring QR token + rate limiting before pilot; never return other patients' PII.
  */
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -194,7 +195,8 @@ serve(async (req) => {
         is_returning: isReturning,
         phone_verified: phoneVerified,
         self_registered: true,
-        possible_duplicates: possibleDuplicates.length > 0 ? possibleDuplicates : undefined,
+        // Emergency containment: never return other patients' names/phones to anonymous caller.
+      possible_duplicate_count: possibleDuplicates.length,
       },
     }).then(() => {});
 
@@ -204,8 +206,8 @@ serve(async (req) => {
         user_id: assignedDoctorId,
         flag_type: "duplicate_patient",
         severity: "low",
-        description: `Possible duplicate patient: "${name.trim()}" age ${parsedAge} at clinic. Matches: ${possibleDuplicates.map(d => `${d.name} (${d.phone || "no phone"})`).join(", ")}`,
-        metadata: { patient_id: patientId, duplicates: possibleDuplicates },
+        description: `Possible duplicate patient at clinic (${possibleDuplicates.length} match(es)); review in admin queue.`,
+        metadata: { patient_id: patientId, duplicate_count: possibleDuplicates.length },
       }).then(() => {});
     }
 
@@ -214,7 +216,8 @@ serve(async (req) => {
       is_returning: isReturning,
       clinic_name: clinic.name,
       phone_verified: phoneVerified,
-      possible_duplicates: possibleDuplicates.length > 0 ? possibleDuplicates : undefined,
+      // Emergency containment: never return other patients' names/phones to anonymous caller.
+      possible_duplicate_count: possibleDuplicates.length,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

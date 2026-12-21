@@ -81,14 +81,14 @@ const serviceData: ServiceData[] = [
     icon: ShieldCheck,
     title: "Compliance & Security",
     tagline: "Security that never sleeps. Compliance that never fails.",
-    description: "Our zero-trust security platform provides end-to-end encryption, comprehensive audit trails, and automated compliance monitoring for HIPAA, GDPR, ISO 27001, and regional healthcare regulations — giving you confidence that patient data is always protected.",
+    description: "Our security platform provides encryption in transit and at rest, audit trails, and access controls. Formal HIPAA/GDPR/ISO 27001 compliance assessment is in development.",
     steps: [
       { title: "Security Assessment", description: "Comprehensive audit of your current security posture, identifying vulnerabilities and compliance gaps across all systems.", icon: Search },
       { title: "Zero-Trust Architecture", description: "Deploy encryption at rest and in transit, role-based access controls, and continuous authentication across all endpoints.", icon: ShieldCheck },
-      { title: "Automated Compliance", description: "Continuous monitoring against HIPAA, GDPR, and regional frameworks — with automated reporting and remediation workflows.", icon: FileCheck },
+      { title: "Automated Compliance", description: "Compliance monitoring against HIPAA, GDPR, and regional frameworks is in development.", icon: FileCheck },
       { title: "Ongoing Surveillance", description: "24/7 threat detection, anomaly monitoring, and incident response — with regular penetration testing and security updates.", icon: Clock },
     ],
-    benefits: ["Full HIPAA & GDPR compliance automation", "End-to-end encryption for all patient data", "Comprehensive audit trails for every access", "Automated compliance reporting", "Real-time threat detection and response"],
+    benefits: ["Compliance automation in development", "Encryption in transit and at rest", "Comprehensive audit trails for every access", "Automated compliance reporting", "Real-time threat detection and response"],
     useCases: [
       { title: "Regulatory Audits", description: "Automated evidence collection and report generation for regulatory audits — reducing preparation time from weeks to hours." },
       { title: "Data Breach Prevention", description: "Proactive monitoring detects and blocks suspicious access patterns before data exposure occurs." },

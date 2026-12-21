@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { requireAuth } from "../_shared/auth_guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -241,6 +242,9 @@ For each relevant finding, generate a structured innovation insight. Focus on ac
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const __guard = await requireAuth(req, corsHeaders, { allowCronSecret: true, roles: ['platform_admin'] });
+  if (!__guard.ok) return __guard.response;
 
   try {
     const { dry_run = false, generate_summary = false } = await req.json().catch(() => ({}));

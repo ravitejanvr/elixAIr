@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAuth } from "../_shared/auth_guard.ts"; // containment 2026-12-21
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -176,6 +177,8 @@ function normalizeSymptomList(symptoms: string[]): string[] {
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const __guard = await requireAuth(req, corsHeaders, {});
+  if (!__guard.ok) return __guard.response;
 
   const start = Date.now();
 

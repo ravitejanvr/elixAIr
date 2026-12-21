@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { requireAuth } from "../_shared/auth_guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -62,6 +63,9 @@ async function fetchEuropePMC(query: string, maxResults = 5): Promise<ResearchPa
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const __guard = await requireAuth(req, corsHeaders, { roles: ['platform_admin'] });
+  if (!__guard.ok) return __guard.response;
 
   try {
     const { query = "clinical AI healthcare", max_results = 5 } = await req.json();

@@ -134,7 +134,7 @@ export default function PatientPortal() {
               </p>
               <div className="flex items-center gap-2 mt-4 p-3 rounded-lg bg-primary/5 border border-primary/10">
                 <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
-                <p className="text-xs text-muted-foreground">Your data is protected under HIPAA, UK GDPR & India DPDP standards.</p>
+                <p className="text-xs text-muted-foreground">Your data is handled with encryption in transit/at rest and role-based access. Formal compliance assessment is in development.</p>
               </div>
             </CardContent>
           </Card>

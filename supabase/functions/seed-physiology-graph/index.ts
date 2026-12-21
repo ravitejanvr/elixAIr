@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAuth } from "../_shared/auth_guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1415,6 +1416,9 @@ function generatePhysiologyDiseaseMap(): PhysioDx[] {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
+
+  const __guard = await requireAuth(req, corsHeaders, { roles: ['platform_admin'] });
+  if (!__guard.ok) return __guard.response;
     return new Response(null, { headers: corsHeaders });
   }
 

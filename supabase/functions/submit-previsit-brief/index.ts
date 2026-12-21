@@ -55,6 +55,20 @@ serve(async (req) => {
       });
     }
 
+    // Emergency containment 2026-12-21: payload cap + idempotency.
+    // TODO: visit_token expiry + per-token/IP rate limit (schema support needed).
+    if (JSON.stringify(brief).length > 32768) {
+      return new Response(JSON.stringify({ error: "Brief too large" }), {
+        status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { data: existing } = await supabase.from("previsit_briefs")
+      .select("id").eq("visit_id", visit.id).limit(1).maybeSingle();
+    if (existing) {
+      return new Response(JSON.stringify({ error: "A pre-visit brief has already been submitted for this visit" }), {
+        status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const rawText = typeof brief.raw_text === "string" ? brief.raw_text.slice(0, 4000) : "";
 
     const { error: iErr } = await supabase.from("previsit_briefs").insert({
@@ -81,7 +95,7 @@ serve(async (req) => {
     });
   } catch (e) {
     console.error("submit-previsit-brief error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+    return new Response(JSON.stringify({ error: "Submission failed. Please retry or tell the clinic desk." }), { // containment: do not leak internal error text
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

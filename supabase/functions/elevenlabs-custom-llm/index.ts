@@ -54,8 +54,14 @@ serve(async (req) => {
     console.error("[elevenlabs-custom-llm] ELEVENLABS_CUSTOM_LLM_SECRET not configured");
     return jsonError(500, "Server misconfigured");
   }
+  if (req.method !== "POST") return jsonError(405, "Method not allowed");
   const authHeader = req.headers.get("Authorization") ?? "";
-  if (authHeader !== `Bearer ${sharedSecret}`) {
+  // Emergency containment 2026-12-21: constant-time secret comparison.
+  const expected = `Bearer ${sharedSecret}`;
+  let diff = authHeader.length ^ expected.length;
+  for (let i = 0; i < Math.max(authHeader.length, expected.length); i++)
+    diff |= (authHeader.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  if (diff !== 0) {
     return jsonError(401, "Unauthorized");
   }
 

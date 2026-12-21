@@ -1,7 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { requireAuth } from "../_shared/auth_guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { evaluateMustNotMiss, toClinicalSafetyShape } from "../_shared/must_not_miss.ts";
 import { checkContextCompleteness } from "../_shared/context_completeness.ts";
+import { checkInteractionsLoud } from "../_shared/drug_interactions.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -81,29 +83,6 @@ async function normalizeDrug(name: string): Promise<NormalizedDrug> {
   }
 }
 
-// --- Drug interactions via RxNav ---
-async function checkInteractions(normalizedDrugs: NormalizedDrug[]): Promise<InteractionFlag[]> {
-  const rxcuis = normalizedDrugs.filter(d => d.rxnorm_id).map(d => d.rxnorm_id!);
-  if (rxcuis.length < 2) return [];
-  const flags: InteractionFlag[] = [];
-  try {
-    const res = await fetch(`${RXNORM_BASE}/interaction/list.json?rxcuis=${rxcuis.join("+")}`);
-    if (!res.ok) return [];
-    const data = await res.json();
-    const pairs = data?.fullInteractionTypeGroup?.[0]?.fullInteractionType || [];
-    for (const pair of pairs) {
-      const desc = pair.interactionPair?.[0];
-      if (!desc) continue;
-      const severity_raw = (desc.severity || "").toLowerCase();
-      let severity: "mild" | "moderate" | "severe" = "mild";
-      if (severity_raw.includes("high") || severity_raw.includes("severe") || severity_raw.includes("serious")) severity = "severe";
-      else if (severity_raw.includes("moderate") || severity_raw.includes("significant")) severity = "moderate";
-      const drugNames = pair.minConcept?.map((c: any) => c.name) || [];
-      flags.push({ interaction_warning: true, severity, drug_a: drugNames[0] || "Unknown", drug_b: drugNames[1] || "Unknown", description: desc.description || "Potential interaction detected." });
-    }
-  } catch (e) { console.error("Interaction check failed:", e); }
-  return flags;
-}
 
 // --- Allergy detection ---
 function checkAllergies(medications: string[], allergies: string[]): AllergyFlag[] {
@@ -234,6 +213,9 @@ async function logSafetyAudit(
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const __guard = await requireAuth(req, corsHeaders, { roles: ['doctor','clinician','admin','platform_admin','clinic_admin','nurse','staff'] });
+  if (!__guard.ok) return __guard.response;
 
   try {
     const body = await req.json();
@@ -394,7 +376,10 @@ serve(async (req) => {
     }
 
     // 2. Check interactions
-    const interaction_flags = await checkInteractions(normalized_drugs);
+    const __interaction = await checkInteractionsLoud(normalized_drugs.filter(d => d.rxnorm_id).map(d => d.rxnorm_id!));
+    const interaction_flags = __interaction.flags;
+    const interaction_check_status = __interaction.status;
+    const interaction_check_error = __interaction.error || null;
 
     // 3. Check allergies
     const allergy_flags = checkAllergies(medications, allergyList);
@@ -428,7 +413,7 @@ serve(async (req) => {
     const hasDuplicateTherapy = duplicate_therapy_flags.length > 0;
     const hasContraindication = contraindication_flags.length > 0;
 
-    let confidence_level: "low" | "moderate" | "high" = "high";
+    let confidence_level: "low" | "moderate" | "high" = interaction_check_status === "unavailable" ? "low" : "high";
     if (hasAllergyConflict || hasSevereInteraction || hasCriticalVitals || hasCriticalEmergency || hasContraindication) confidence_level = "low";
     else if (hasUnrecognized || hasDoseIssue || hasDuplicateTherapy || dose_warnings.length > 0 || vitals_dangers.length > 0 || emergency_patterns.length > 0) confidence_level = "moderate";
 
@@ -439,10 +424,10 @@ serve(async (req) => {
       interaction_flags.length > 0 || allergy_flags.length > 0 || dose_warnings.length > 0 ||
       vitals_dangers.length > 0 || emergency_patterns.length > 0 ||
       duplicate_therapy_flags.length > 0 || contraindication_flags.length > 0 ||
-      !context_completeness.context_complete;
+      !context_completeness.context_complete || interaction_check_status === "unavailable";
 
     const result = {
-      normalized_drugs, drug_normalization_results, interaction_flags, allergy_flags, dose_warnings,
+      normalized_drugs, drug_normalization_results, interaction_flags, interaction_check_status, interaction_check_error, allergy_flags, dose_warnings,
       structured_warnings, duplicate_therapy_flags, contraindication_flags,
       vitals_dangers, emergency_patterns, must_not_miss, context_completeness,
       confidence_level, requires_manual_review,

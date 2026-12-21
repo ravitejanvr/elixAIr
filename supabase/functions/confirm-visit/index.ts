@@ -17,6 +17,7 @@ const corsHeaders = {
  * 
  * Public endpoint for QR self-intake
  */
+// TODO(containment): public QR endpoint — require clinic-scoped expiring token + rate limiting before pilot.
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

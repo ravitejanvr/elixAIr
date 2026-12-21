@@ -22,8 +22,8 @@ const services = [
   },
   {
     icon: ShieldCheck, title: "Compliance & Security", slug: "compliance-security",
-    desc: "Our zero-trust, end-to-end encrypted platform ensures full HIPAA, GDPR, and regional regulatory compliance, with complete audit trails and data sovereignty.",
-    features: ["HIPAA", "GDPR", "ISO 27001", "SOC 2 Type II"],
+    desc: "Our platform provides encryption in transit/at rest, audit trails and access controls; formal regulatory compliance assessment is in development.",
+    features: ["Audit trails", "Role-based access", "Compliance assessment in development"],
   },
   {
     icon: DollarSign, title: "Revenue Cycle Optimisation", slug: "revenue-cycle-optimisation",

@@ -19,4 +19,13 @@ describe("modern site pass",()=>{
   expect(read("src/components/Navbar.tsx")).toContain("rounded-full");
   expect(read("src/pages/NotFound.tsx")).toContain("modern-card");
  });
+ it("selective CSS 3D hero accents, motion/mobile safe, no WebGL",()=>{
+  const css=read("src/index.css"), idx=read("src/pages/Index.tsx");
+  expect(css).toContain(".hero-3d-card");
+  expect(css).toContain("prefers-reduced-motion");
+  expect(css).toContain("@media (max-width:768px)");
+  expect(idx).toContain("hero-3d-scene");
+  expect(idx).toContain("hero-3d-chip");
+  expect(idx).not.toMatch(/three|webgl|canvas/i);
+ });
 });

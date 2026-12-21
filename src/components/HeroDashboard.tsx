@@ -59,7 +59,7 @@ const HeroDashboard = () => (
         className="mx-6 mb-6 teal-muted-bg border teal-muted-border rounded-xl px-5 py-3 flex items-center justify-between"
       >
         <p className="text-[0.65rem] text-muted-foreground">
-          <span className="font-semibold text-foreground">End-to-end in under 60 seconds</span> — from voice to structured clinical output
+          <span className="font-semibold text-foreground">Structured draft for doctor review</span> — from voice to structured clinical output
         </p>
         <div className="flex items-center gap-1.5">
           <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />

@@ -55,7 +55,7 @@ const productSteps = [
 
 /* ─── Benefits ─── */
 const benefits = [
-  { icon: Clock, title: "Reduce Documentation Time", desc: "Generate clinical notes in seconds. See more patients without sacrificing quality." },
+  { icon: Clock, title: "Start Informed", desc: "Review symptoms, medications and allergies before the patient sits down, instead of collecting them from scratch." },
   { icon: MessageSquare, title: "Clear Patient Communication", desc: "Patients receive structured, multilingual reports explaining diagnosis and care plan." },
   { icon: FileText, title: "Structured, Searchable Records", desc: "Every consultation produces standardised SOAP notes, searchable and audit-ready." },
 ];
@@ -63,9 +63,9 @@ const benefits = [
 /* ─── Safety Items ─── */
 const safetyItems = [
   { icon: UserCheck, title: "Clinician-in-the-Loop by Default", desc: "Nothing is finalised without the doctor's explicit review and approval." },
-  { icon: HeartPulse, title: "Automated Safety Checks", desc: "Drug interactions, allergy conflicts, and diagnostic inconsistencies flagged automatically." },
+  { icon: HeartPulse, title: "Medication-Safety Checks", desc: "Known interaction pairs and allergy conflicts are flagged for doctor review. If a check cannot run, it says so — never a silent all-clear." },
   { icon: Eye, title: "Explainable Outputs", desc: "Every output includes confidence indicators and source reasoning for clinician review." },
-  { icon: Lock, title: "Compliant Data Handling", desc: "Encryption in transit and at rest, role-based access, and audit logging. Formal HIPAA/GDPR/DPDP compliance assessment in development." },
+  { icon: Lock, title: "Data Handling Controls", desc: "Encryption in transit and at rest, role-based access, and audit logging. Formal HIPAA/GDPR/DPDP compliance assessment in development." },
   { icon: BookOpen, title: "Guideline-Linked Suggestions", desc: "Clinical recommendations supported by guideline references where applicable." },
 ];
 
@@ -93,8 +93,8 @@ const Index = () => {
   return (
   <div>
     <SEO
-      title="DATAelixAIr™ — AI Clinical Workspace for Consultations"
-      description="AI clinical reasoning workspace for healthcare professionals. Automate notes, prescriptions, and patient reports with structured support."
+      title="DATAelixAIr™ — Pre-Visit Brief + Medication Safety"
+      description="Pre-visit brief and medication-safety checks for Indian primary care: patient intake in Telugu, Hindi or English, red flags, interaction checks and doctor sign-off."
       jsonLd={[ORG_JSONLD, PRODUCT_JSONLD]}
     />
 
@@ -108,22 +108,22 @@ const Index = () => {
         <motion.div initial="hidden" animate="visible" className="text-center max-w-3xl mx-auto">
           <motion.div variants={fadeUp} custom={0} className="inline-flex items-center gap-2 mb-7 px-4 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
             <Sparkles className="w-3.5 h-3.5 text-primary" />
-            AI Clinical Workspace
+            Pre-Visit Brief + Medication Safety
           </motion.div>
 
           <motion.h1 variants={fadeUp} custom={1} className="font-display text-[clamp(2.2rem,5vw,3.6rem)] font-extrabold leading-[1.08] tracking-tight text-foreground">
-            Clinical Intelligence, Built for{" "}
-            <em className="not-italic text-primary">Real Consultations</em>
+            Know the Patient Before{" "}
+            <em className="not-italic text-primary">They Sit Down</em>
           </motion.h1>
 
           <motion.p variants={fadeUp} custom={2} className="mt-6 text-[clamp(0.95rem,1.3vw,1.1rem)] font-light leading-relaxed text-muted-foreground max-w-2xl mx-auto">
-            Structured documentation, decision support, and patient-ready outputs in one clinical workspace.
+            Patient intake in Telugu, Hindi or English becomes a one-page brief — symptoms, medications, allergies, red flags and interaction checks — for doctor review.
           </motion.p>
 
           <motion.p variants={fadeUp} custom={2.5} className="mt-4 text-[clamp(0.85rem,1.1vw,0.95rem)] font-light leading-relaxed text-muted-foreground max-w-2xl mx-auto">
-            Adapts to your clinical workflow — not the other way around.
+            Assistive, not autonomous: every brief is a draft until the doctor signs off.
             <br />
-            Configured to your practice, specialty, and documentation patterns.
+            Built for Indian primary care, where consultation time is short and medication lists are long.
           </motion.p>
 
           <motion.div variants={fadeUp} custom={3} className="mt-9 flex flex-wrap justify-center gap-4">
@@ -131,7 +131,7 @@ const Index = () => {
               <Link to="/onboard">Request Pilot →</Link>
             </Button>
             <Button variant="outline" size="lg" asChild>
-              <Link to="/vision">See How It Works</Link>
+              <Link to="/previsit-demo">See the Demo Brief</Link>
             </Button>
           </motion.div>
 
@@ -140,8 +140,8 @@ const Index = () => {
             {[
               { icon: FileText, text: "Structured clinical documentation" },
               { icon: UserCheck, text: "Doctor-controlled decisions" },
-              { icon: Globe, text: "Multilingual patient reports" },
-              { icon: ShieldCheck, text: "Clinical safety guardrails" },
+              { icon: Globe, text: "Telugu / Hindi / English intake" },
+              { icon: ShieldCheck, text: "Medication-safety checks" },
             ].map((t) => (
               <span key={t.text} className="flex items-center gap-1.5">
                 <t.icon className="w-3.5 h-3.5 text-primary" />
@@ -162,7 +162,7 @@ const Index = () => {
             <div className="h-[3px] gradient-teal" />
             <div className="px-6 pt-5 pb-2 flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Consultation Workflow</span>
+              <span className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Pre-Visit Workflow</span>
             </div>
             <div className="px-6 py-5">
               <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
@@ -361,11 +361,11 @@ const Index = () => {
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5 text-[0.5rem]">
                         <CheckCircle2 className="w-3 h-3 text-green-500" />
-                        <span className="text-muted-foreground">No drug interactions</span>
+                        <span className="text-muted-foreground">Interaction check shown</span>
                       </div>
                       <div className="flex items-center gap-1.5 text-[0.5rem]">
                         <CheckCircle2 className="w-3 h-3 text-green-500" />
-                        <span className="text-muted-foreground">No allergy conflicts</span>
+                        <span className="text-muted-foreground">Allergies surfaced</span>
                       </div>
                       <div className="flex items-center gap-1.5 text-[0.5rem]">
                         <AlertTriangle className="w-3 h-3 text-yellow-500" />
@@ -550,7 +550,7 @@ const Index = () => {
             <em className="not-italic text-primary">Consultation Speed</em>
           </h2>
           <p className="mt-5 text-muted-foreground font-light leading-relaxed max-w-lg mx-auto">
-            Generate notes, prescriptions, and patient summaries in real time.
+            Pilot the pre-visit brief with synthetic cases first, then measure safety and time saved with your doctors.
           </p>
           <Button variant="default" size="lg" className="mt-10" asChild>
             <Link to="/onboard">Request Pilot Access →</Link>

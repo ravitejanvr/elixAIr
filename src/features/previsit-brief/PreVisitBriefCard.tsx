@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import type { DoctorIdentity, DoctorSignature, PreVisitBrief } from "./types";
 import { signOff } from "./engine";
 import { BRIEF_STRINGS } from "./i18n";
-import SignaturePad, { SignatureDisplay } from "./SignaturePad";
+import SignaturePad, { SignatureDisplay, SigningCertificateDetails } from "./SignaturePad";
 import type { BriefSectionId } from "../speciality-config/config";
 
 export default function PreVisitBriefCard({ brief: initial, sections, doctor = { id: "doctor-demo-1", name: "Dr Demo (synthetic)" } }: {
@@ -111,10 +111,12 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
             <SignaturePad doctorName={doctor.name} onChange={setSignature} labels={{
               signAs: t.signAs(doctor.name), draw: t.drawSignature, type: t.typeSignature,
               clear: t.clearSignature, typePlaceholder: t.typeSignaturePlaceholder, drawHint: t.drawSignatureHint,
+              chooseStyle: t.chooseStyle, fullName: t.fullName, initials: t.initials, preview: t.preview,
+              adoptNote: t.adoptNote, certificate: t.certificate, signedAt: t.signedAtLabel, method: t.methodLabel,
             }} />
             {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
             <Button className="w-full sm:w-auto" onClick={() => { if (brief.requiresManualReview && !reason.trim()) { setErr(t.overrideRequiredError); return; } if (!signature) { setErr(t.signatureRequiredError); return; } try { setBrief(signOff(brief, { doctorRef: doctor.id, doctorName: doctor.name, signature }, reason || undefined)); setErr(""); } catch { setErr(t.signatureRequiredError); } }}>
-              <ClipboardCheck className="mr-2 h-4 w-4" /> {t.doctorSignOff} — {doctor.name}
+              <ClipboardCheck className="mr-2 h-4 w-4" /> {t.adoptAndSign} — {doctor.name}
             </Button>
             <p className="text-xs text-muted-foreground">{t.assistiveNote}</p>
           </div>
@@ -126,6 +128,10 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
               {brief.signOff.overrideReason ? ` · ${t.overridePrefix}: ${brief.signOff.overrideReason}` : ""}
             </p>
             <SignatureDisplay signature={brief.signOff.signature} />
+            <SigningCertificateDetails certificate={brief.signOff.certificate} labels={{
+              chooseStyle: t.chooseStyle, fullName: t.fullName, initials: t.initials,
+              certificate: t.certificate, signedAt: t.signedAtLabel, method: t.methodLabel,
+            }} />
           </div>
         )}
 

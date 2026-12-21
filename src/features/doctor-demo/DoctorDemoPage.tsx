@@ -10,7 +10,7 @@ import { browserVisitStore, createVisitToken, visitLink } from "../visit-qr/visi
 import { editBrief, loadDemoCases, signOff, type DemoCase } from "./demoCases";
 import { Link } from "react-router-dom";
 import { SPECIALITY_PRESETS, effectiveStoredConfig, sectionEnabled } from "../speciality-config/config";
-import SignaturePad, { SignatureDisplay } from "../previsit-brief/SignaturePad";
+import SignaturePad, { SignatureDisplay, SigningCertificateDetails } from "../previsit-brief/SignaturePad";
 import type { DoctorSignature } from "../previsit-brief/types";
 
 // Perfect-demo surface for a doctor: queue (red-flag first) → one-screen
@@ -168,7 +168,7 @@ export default function DoctorDemoPage() {
                       Signed off by {selected.brief.signOff.doctorName ?? selected.brief.signOff.doctorRef}
                       {selected.brief.signOff.signedAt ? ` · ${new Date(selected.brief.signOff.signedAt).toLocaleString()}` : ""}
                       {selected.brief.signOff.overrideReason ? ` · override: ${selected.brief.signOff.overrideReason}` : ""}</p>
-                      <SignatureDisplay signature={selected.brief.signOff.signature} /></div>
+                      <SignatureDisplay signature={selected.brief.signOff.signature} /><SigningCertificateDetails certificate={selected.brief.signOff.certificate} /></div>
                   : editing
                     ? <div className="space-y-2">
                         <label className="block text-sm">Summary<textarea aria-label="Edit summary" className="mt-1 w-full rounded-md border bg-background p-2" rows={3} value={summaryDraft} onChange={(e) => setSummaryDraft(e.target.value)} /></label>
@@ -185,8 +185,8 @@ export default function DoctorDemoPage() {
                         }} />
                         {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
                         <div className="flex flex-wrap gap-2">
-                          <Button onClick={() => { if (!signature) { setActionError("Please draw or type your signature before signing off."); return; } try { update({ ...selected, brief: signOff(selected.brief, { doctorRef: CLINIC.doctorId, doctorName: config.doctorName, signature }, reason || undefined) }); setSignature(null); setActionError(""); } catch { setActionError("Add a review reason before signing off a flagged brief."); } }}>
-                            <CheckCircle2 className="mr-2 h-4 w-4" /> Sign off — {config.doctorName}</Button>
+                          <Button onClick={() => { if (!signature) { setActionError("Choose a style, draw, or type your signature before adopting."); return; } try { update({ ...selected, brief: signOff(selected.brief, { doctorRef: CLINIC.doctorId, doctorName: config.doctorName, signature }, reason || undefined) }); setSignature(null); setActionError(""); } catch { setActionError("Add a review reason before signing off a flagged brief."); } }}>
+                            <CheckCircle2 className="mr-2 h-4 w-4" /> Adopt and Sign — {config.doctorName}</Button>
                           <Button variant="outline" onClick={() => { setSummaryDraft(selected.brief.summary); setMedsDraft(selected.brief.medications.map((m) => m.name).join(", ")); setEditing(true); }}>
                             <Pencil className="mr-2 h-4 w-4" /> Edit brief</Button>
                         </div></div>}

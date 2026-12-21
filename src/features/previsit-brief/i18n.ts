@@ -26,6 +26,15 @@ export interface BriefStrings {
   overridePlaceholder: string;
   overrideRequiredError: string;
   doctorSignOff: string;
+  adoptAndSign: string;
+  chooseStyle: string;
+  fullName: string;
+  initials: string;
+  preview: string;
+  adoptNote: string;
+  certificate: string;
+  signedAtLabel: string;
+  methodLabel: string;
   signAs: (name: string) => string;
   drawSignature: string;
   typeSignature: string;
@@ -69,6 +78,15 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     overridePlaceholder: "Why is it safe to proceed despite the flags?",
     overrideRequiredError: "Override reason required when red flags / interaction issues present",
     doctorSignOff: "Doctor sign-off",
+    adoptAndSign: "Adopt and Sign",
+    chooseStyle: "Choose style",
+    fullName: "Full name",
+    initials: "Initials",
+    preview: "Preview",
+    adoptNote: "By adopting, you agree this signature and initials are the electronic representation of your signature for this brief.",
+    certificate: "Signing certificate",
+    signedAtLabel: "Signed",
+    methodLabel: "Method",
     signAs: (name) => `Digital signature — ${name}`,
     drawSignature: "Draw",
     typeSignature: "Type",
@@ -128,6 +146,15 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     overridePlaceholder: "హెచ్చరికలు ఉన్నప్పటికీ కొనసాగించడం ఎందుకు సురక్షితం?",
     overrideRequiredError: "హెచ్చరికలు / పరస్పర చర్య సమస్యలు ఉన్నప్పుడు అధిగమించడానికి కారణం అవసరం",
     doctorSignOff: "వైద్యుడి ఆమోదం",
+    adoptAndSign: "స్వీకరించి సంతకం చేయండి",
+    chooseStyle: "శైలిని ఎంచుకోండి",
+    fullName: "పూర్తి పేరు",
+    initials: "మొదటి అక్షరాలు",
+    preview: "ముందస్తు వీక్షణ",
+    adoptNote: "స్వీకరించడం ద్వారా, ఈ సంతకం మరియు మొదటి అక్షరాలు ఈ సారాంశం కోసం మీ సంతకం యొక్క ఎలక్ట్రానిక్ రూపమని మీరు అంగీకరిస్తున్నారు.",
+    certificate: "సంతకం ధృవీకరణ పత్రం",
+    signedAtLabel: "సంతకం చేసిన సమయం",
+    methodLabel: "విధానం",
     signAs: (name) => `డిజిటల్ సంతకం — ${name}`,
     drawSignature: "గీయండి",
     typeSignature: "రాయండి",
@@ -187,6 +214,15 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     overridePlaceholder: "चेतावनियों के बावजूद आगे बढ़ना क्यों सुरक्षित है?",
     overrideRequiredError: "चेतावनियाँ / आपसी प्रभाव की समस्या होने पर आगे बढ़ने का कारण ज़रूरी है",
     doctorSignOff: "डॉक्टर की स्वीकृति",
+    adoptAndSign: "अपनाएँ और हस्ताक्षर करें",
+    chooseStyle: "शैली चुनें",
+    fullName: "पूरा नाम",
+    initials: "आद्याक्षर",
+    preview: "पूर्वावलोकन",
+    adoptNote: "अपनाकर आप सहमत हैं कि यह हस्ताक्षर और आद्याक्षर इस सारांश के लिए आपके हस्ताक्षर का इलेक्ट्रॉनिक रूप हैं।",
+    certificate: "हस्ताक्षर प्रमाणपत्र",
+    signedAtLabel: "हस्ताक्षर समय",
+    methodLabel: "तरीका",
     signAs: (name) => `डिजिटल हस्ताक्षर — ${name}`,
     drawSignature: "बनाएँ",
     typeSignature: "लिखें",

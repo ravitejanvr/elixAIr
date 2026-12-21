@@ -38,12 +38,17 @@ export async function buildBrief(i:IntakeInput,checker?:()=>Promise<InteractionR
  signOff:{status:"pending"},audit:[{event:"brief_created",at:now,detail:`lang=${i.language} redFlags=${redFlags.length} interaction=${interaction.status} coded=${i.symptoms.map(codeTerm).map(t=>`${t.text}:${t.system}:${t.code??"uncoded"}`).join(",")}`}]};
 }
 export interface SignOffOptions{doctorRef:string;doctorName:string;signature:DoctorSignature;signedAt?:string}
+const deriveInitials=(name:string)=>name.replace(/^(dr\.?|doctor)\s+/i,"").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map(w=>w[0].toUpperCase()).slice(0,3).join("");
+const certId=(seed:string)=>{let h=5381;for(let i=0;i<seed.length;i++)h=((h<<5)+h+seed.charCodeAt(i))>>>0;return`cert-${h.toString(16).padStart(8,"0")}`};
 export function signOff(b:PreVisitBrief,doctor:string|SignOffOptions,overrideReason?:string):PreVisitBrief{
  if(b.requiresManualReview&&!overrideReason?.trim())throw new Error("Override reason required when red flags / interaction issues present");
  const opts:SignOffOptions=typeof doctor==="string"?{doctorRef:doctor,doctorName:doctor,signature:{method:"typed",value:doctor}}:doctor;
  if(!opts.doctorName.trim())throw new Error("Named doctor required for sign-off");
  if(!opts.signature?.value.trim())throw new Error("Doctor signature required for sign-off");
+ if(opts.signature.method==="style"&&!opts.signature.styleId)throw new Error("Signature style required for adopted signature");
  const at=opts.signedAt??new Date().toISOString();const status=overrideReason?"overridden":"signed";
- return{...b,signOff:{status,doctorRef:opts.doctorRef,doctorName:opts.doctorName.trim(),signature:opts.signature,overrideReason,signedAt:at},audit:[...b.audit,{event:status,at,detail:`doctor=${opts.doctorName.trim()} (${opts.doctorRef}) signature=${opts.signature.method}${overrideReason?` reason=${overrideReason}`:""}`}]};
+ const signature={...opts.signature,fullName:opts.signature.fullName?.trim()||opts.doctorName.trim(),initials:(opts.signature.initials?.trim()||deriveInitials(opts.doctorName)).toUpperCase()};
+ const certificate={id:certId(`${b.id}|${opts.doctorRef}|${at}|${signature.method}|${signature.styleId??""}`),briefId:b.id,signerRef:opts.doctorRef,signerName:opts.doctorName.trim(),initials:signature.initials,method:signature.method,styleId:signature.styleId,signedAt:at};
+ return{...b,signOff:{status,doctorRef:opts.doctorRef,doctorName:opts.doctorName.trim(),signature,certificate,overrideReason,signedAt:at},audit:[...b.audit,{event:status,at,detail:`doctor=${opts.doctorName.trim()} (${opts.doctorRef}) signature=${signature.method}${signature.styleId?` style=${signature.styleId}`:""} initials=${signature.initials} certificate=${certificate.id}${overrideReason?` reason=${overrideReason}`:""}`}]};
 }
 export const DEMO_INTAKE:IntakeInput={patientRef:"SYNTHETIC-001",language:"te",chiefComplaint:"Fever and cough",symptoms:["Fever","Cough"],duration:"3 days",severity:3,medications:[{name:"Paracetamol",dose:"500mg"},{name:"Warfarin"},{name:"Aspirin"}],allergies:["Penicillin"],conditions:["Diabetes"],freeText:"Synthetic demo only"};

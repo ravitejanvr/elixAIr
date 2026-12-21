@@ -143,7 +143,7 @@ export default function PreVisitBrief() {
   // ── Invalid link ──
   if (visitValid === false) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="page-hero min-h-screen bg-background flex items-center justify-center p-4">
         <SEO title="Pre-Visit Brief | DATAelixAIr" description="Tell us what is bringing you in today." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
@@ -159,7 +159,7 @@ export default function PreVisitBrief() {
   // ── Loading token ──
   if (visitValid === null) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="page-hero min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -168,7 +168,7 @@ export default function PreVisitBrief() {
   // ── Done ──
   if (step === "done") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="page-hero min-h-screen bg-background flex items-center justify-center p-4">
         <SEO title="Pre-Visit Brief Complete | DATAelixAIr" description="Your pre-visit brief has been submitted." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
@@ -183,7 +183,7 @@ export default function PreVisitBrief() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="page-hero min-h-screen bg-background flex items-center justify-center p-4">
       <SEO title="Pre-Visit Brief | DATAelixAIr" description="Tell us what is bringing you in today." noindex />
       <Card className="max-w-md w-full">
         <CardContent className="pt-6 pb-6 space-y-4">

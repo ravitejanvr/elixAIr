@@ -64,10 +64,10 @@ const Blog = () => {
       />
 
       {/* Hero */}
-      <section className="pt-32 pb-14 bg-background">
+      <section className="page-hero pt-32 pb-14 bg-background">
         <div className="container mx-auto px-4">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
-            <h1 className="font-display text-[clamp(2.2rem,4vw,3.5rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
+            <p className="eyebrow mb-3">Research</p><h1 className="font-display text-[clamp(2.2rem,4vw,3.5rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
               Research &amp; <em className="not-italic text-primary">Insights</em>
             </h1>
             <p className="mt-4 text-muted-foreground font-light leading-relaxed">

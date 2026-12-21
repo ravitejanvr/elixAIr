@@ -42,7 +42,7 @@ const Navbar = () => {
   }, []);
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 glass-nav border-b border-border transition-shadow ${scrolled ? "shadow-md" : ""}`}>
+    <nav className={`fixed top-0 left-0 right-0 z-50 glass-nav border-b border-border/70 backdrop-blur-xl transition-shadow ${scrolled ? "shadow-[0_8px_30px_-12px_rgb(15_23_42/0.18)]" : ""}`}>
       <div className="container mx-auto flex items-center justify-between h-[68px] px-4">
         <Link to="/" className="flex items-center gap-1.5 font-display font-extrabold text-xl tracking-tight">
           <img src={brainLogo} alt="DATAelixAIr" className="h-7 w-7 object-contain -mr-0.5" />
@@ -56,7 +56,7 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop */}
-        <div className="hidden md:flex items-center gap-9">
+        <div className="hidden md:flex items-center gap-1 rounded-full border border-border/70 bg-background/60 p-1">
           {navLinks.map((link) => (
             <Link
               key={link.label}
@@ -68,10 +68,10 @@ const Navbar = () => {
                 }
               }}
               aria-current={location.pathname === link.path && !link.hash ? "page" : undefined}
-              className={`text-sm font-medium tracking-wide transition-colors ${
+              className={`rounded-full px-3.5 py-2 text-sm font-medium tracking-wide transition-colors ${
                 location.pathname === link.path && !link.hash
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-primary"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               {link.label}
@@ -81,7 +81,7 @@ const Navbar = () => {
 
         <div className="hidden md:flex items-center gap-3">
           <Button variant="default" size="sm" asChild>
-            <Link to="/onboard">Request Pilot</Link>
+            <Link to="/onboard">Request Pilot →</Link>
           </Button>
         </div>
 

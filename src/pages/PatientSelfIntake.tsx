@@ -238,7 +238,7 @@ export default function PatientSelfIntake() {
   // ── Invalid
   if (visitValid === false) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="page-hero min-h-screen bg-background flex items-center justify-center p-4">
         <SEO title="Patient Intake | DATAelixAIr" description="Complete your pre-visit intake form." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
@@ -254,7 +254,7 @@ export default function PatientSelfIntake() {
   // ── Loading
   if (visitValid === null) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="page-hero min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -263,7 +263,7 @@ export default function PatientSelfIntake() {
   // ── Submitted
   if (submitted) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="page-hero min-h-screen bg-background flex items-center justify-center p-4">
         <SEO title="Intake Complete | DATAelixAIr" description="Your intake form has been submitted." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
@@ -281,11 +281,11 @@ export default function PatientSelfIntake() {
   const displayStep = Math.min(step, 3);
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col">
+    <div className="page-hero min-h-[100dvh] bg-background flex flex-col">
       <SEO title="Patient Intake | DATAelixAIr" description="Complete your pre-visit intake form." noindex />
 
       {/* ── Header ── */}
-      <div className="sticky top-0 z-10 bg-card border-b border-border px-4 py-3">
+      <div className="sticky top-0 z-10 bg-card/85 backdrop-blur-xl border-b border-border px-4 py-3">
         <div className="max-w-md mx-auto">
           <div className="flex items-center justify-between mb-2">
             <h1 className="text-base font-bold text-foreground">{t("title")}</h1>

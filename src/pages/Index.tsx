@@ -150,6 +150,9 @@ const Index = () => {
       {/* ═══ 1. HERO ═══ */}
       <section id="product" className="relative overflow-hidden flex items-center min-h-[90vh] scroll-mt-20">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_35%,hsl(var(--primary)/0.07),transparent_70%)]" />
+        <div aria-hidden className="hero-3d-grid absolute inset-x-0 bottom-0 h-72 pointer-events-none" />
+        <div aria-hidden className="hero-3d-orb absolute top-24 left-[8%] w-28 h-28 pointer-events-none hidden md:block" />
+        <div aria-hidden className="hero-3d-orb absolute top-40 right-[6%] w-20 h-20 pointer-events-none hidden md:block" />
         <div className="container mx-auto px-4 py-24 relative z-10">
           <motion.div initial="hidden" animate="visible" className="text-center max-w-3xl mx-auto">
             <motion.div variants={fadeUp} custom={0} className="inline-flex items-center gap-2 mb-7 px-4 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground">
@@ -201,15 +204,21 @@ const Index = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.7, duration: 0.9 }}
-            className="mt-16 max-w-3xl mx-auto"
+            className="mt-16 max-w-3xl mx-auto hero-3d-scene relative"
           >
-            <div className="bg-card border border-border rounded-2xl shadow-card overflow-hidden">
+            <div aria-hidden className="hero-3d-chip absolute -top-5 -left-3 md:-left-10 z-10 hidden sm:flex items-center gap-1.5 rounded-full border border-destructive/30 bg-card px-3 py-1.5 text-[0.65rem] font-semibold text-destructive">
+              <AlertTriangle className="w-3.5 h-3.5" /> Red flag flagged
+            </div>
+            <div aria-hidden className="hero-3d-chip hero-3d-chip-delay absolute -bottom-5 -right-3 md:-right-10 z-10 hidden sm:flex items-center gap-1.5 rounded-full border border-primary/30 bg-card px-3 py-1.5 text-[0.65rem] font-semibold text-primary">
+              <UserCheck className="w-3.5 h-3.5" /> Doctor sign-off
+            </div>
+            <div className="hero-3d-card bg-card border border-border rounded-2xl overflow-hidden">
               <div className="h-[3px] gradient-teal" />
               <div className="px-6 pt-5 pb-2 flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
                 <span className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">Pre-Visit Workflow</span>
               </div>
-              <div className="px-6 py-5">
+              <div className="px-6 py-5 hero-3d-layer">
                 <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                   {workflowSteps.map((s, i) => (
                     <motion.div
@@ -508,8 +517,8 @@ const Index = () => {
       </section>
 
       {/* ═══ 8. EARLY ACCESS / PILOT ═══ */}
-      <section id="pilot" className="py-24 bg-card border-y border-border scroll-mt-20">
-        <div className="container mx-auto px-4 text-center max-w-2xl">
+      <section id="pilot" className="page-hero scroll-mt-20 border-y border-border bg-card py-24">
+        <div className="modern-card container mx-auto max-w-3xl px-6 py-14 text-center sm:px-12">
           <motion.div initial="hidden" whileInView="visible" variants={sectionIn} viewport={{ once: true }}>
             <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3">Early Access</p>
             <h2 className="font-display text-[clamp(1.8rem,3.5vw,2.8rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">

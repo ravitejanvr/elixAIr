@@ -130,7 +130,7 @@ export default function VisitJourney() {
   return (
     <>
       <SEO title="Visit Progress — DATAelixAIr" description="Track your clinic visit." noindex />
-      <div className="min-h-screen bg-background pb-20">
+      <div className="page-hero min-h-screen bg-background pb-20">
         {/* Header */}
         <div className="bg-card border-b border-border px-4 py-4">
           <div className="max-w-md mx-auto flex items-center gap-3">

@@ -9,7 +9,7 @@ import brainLogo from "@/assets/brain-logo-nobg.png";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Stethoscope, HeartPulse, CalendarCheck, Settings,
-  CheckCircle2, Loader2, Mail, Phone, KeyRound, Sparkles
+  CheckCircle2, Loader2, Mail, Phone, KeyRound, Sparkles, ShieldCheck, ClipboardCheck, Languages, ArrowRight
 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
@@ -163,23 +163,51 @@ export default function Onboard() {
 
   return (
     <>
-      <SEO title="Get Started — DATAelixAIr" description="Start your first AI consultation in 60 seconds." />
-      <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
-        <div className="w-full max-w-md">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <img src={brainLogo} alt="DATAelixAIr Logo" className="h-12" />
-              <span className="font-display text-2xl font-bold tracking-tight text-foreground">DATAelixAIr<sup className="text-[0.5em] text-muted-foreground">™</sup></span>
+      <SEO title="Request Pilot Access — DATAelixAIr" description="Request pilot access to DATAelixAIr: pre-visit brief and medication-safety support for Indian primary care, with doctor sign-off. Pilots start with synthetic cases." />
+      <div className="page-hero min-h-screen bg-background px-4 py-10 lg:py-16">
+        <div className="mx-auto grid w-full max-w-6xl items-start gap-10 lg:grid-cols-[1.05fr_1fr]">
+          {/* Value panel */}
+          <div className="pt-2 lg:sticky lg:top-16">
+            <div className="flex items-center gap-3">
+              <img src={brainLogo} alt="DATAelixAIr Logo" className="h-11" />
+              <span className="font-display text-2xl font-extrabold tracking-tight text-foreground">DATAelixAIr<sup className="text-[0.5em] text-muted-foreground">™</sup></span>
             </div>
-            <h1 className="font-display text-2xl font-bold text-foreground">Start Your First Consultation</h1>
+            <p className="eyebrow mt-10">Clinic pilot</p>
+            <h1 className="font-display mt-3 text-[clamp(2.2rem,4.5vw,3.6rem)] font-extrabold leading-[1.05] tracking-tight text-foreground">
+              Request pilot access for your clinic
+            </h1>
+            <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-muted-foreground">
+              Patients answer before the visit in Telugu, Hindi or English. You receive a one-page
+              pre-visit brief with red flags, medicines and allergies — a draft you review, edit and sign off.
+            </p>
+            <div className="mt-8 space-y-3">
+              {[
+                { icon: ClipboardCheck, title: "Synthetic cases first", text: "Pilots start with synthetic cases and a doctor test before any live-patient use. No live-patient pilot is running yet." },
+                { icon: ShieldCheck, title: "Doctor decides", text: "Assistive, not autonomous. Nothing diagnoses or prescribes; every brief needs doctor sign-off." },
+                { icon: Languages, title: "Built for your patients", text: "Type or speak, upload old prescriptions and reports, customised to your speciality." },
+              ].map((row) => (
+                <div key={row.title} className="modern-card flex gap-4 p-5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><row.icon className="h-5 w-5" /></div>
+                  <div><p className="font-semibold text-foreground">{row.title}</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{row.text}</p></div>
+                </div>
+              ))}
+            </div>
+            <ol className="mt-8 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground" aria-label="Pilot steps">
+              {["Verify email", "Verify mobile", "Create demo workspace"].map((step, i) => (
+                <li key={step} className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{i + 1}</span>{step}
+                  {i < 2 && <ArrowRight className="h-3.5 w-3.5" />}
+                </li>
+              ))}
+            </ol>
           </div>
+          <div className="w-full">
 
           {/* Main card */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="border border-border rounded-2xl bg-card p-6 shadow-card space-y-6"
+            className="modern-card space-y-6 p-6 sm:p-8"
           >
             {/* Email Section */}
             <div className="space-y-3">
@@ -298,7 +326,7 @@ export default function Onboard() {
                       >
                         <div className="rounded-lg border border-border bg-muted/50 p-2 text-center">
                           <p className="text-[11px] text-muted-foreground">
-                            🧪 Pilot mode — Use code: <span className="font-semibold text-foreground">123456</span>
+                            Pilot mode — use code: <span className="font-semibold text-foreground">123456</span>
                           </p>
                         </div>
                         <div className="flex items-center gap-3">
@@ -348,7 +376,7 @@ export default function Onboard() {
                 ) : (
                   <>
                     <Sparkles className="h-5 w-5" />
-                    Start Your First Consultation
+                    Create demo workspace
                   </>
                 )}
               </Button>
@@ -364,7 +392,7 @@ export default function Onboard() {
           {/* Footer */}
           <div className="text-center mt-6 space-y-3">
             <p className="text-[10px] text-muted-foreground/80">
-              Secure verification • Demo workspace • Full AI workflow
+              Secure verification • Synthetic demo workspace • Doctor sign-off
             </p>
             <button
               onClick={() => navigate("/auth")}
@@ -372,6 +400,7 @@ export default function Onboard() {
             >
               Already have an account? Sign in
             </button>
+          </div>
           </div>
         </div>
       </div>

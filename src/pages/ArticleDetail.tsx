@@ -212,7 +212,7 @@ function ArticleDetailInner() {
 
 
       {/* Header */}
-      <section className="pt-28 pb-8 bg-background">
+      <section className="page-hero pt-28 pb-8 bg-background">
         <div className="container mx-auto px-4 max-w-5xl">
           <Link to="/blog" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-8">
             <ArrowLeft size={14} /> Back to Research & Insights

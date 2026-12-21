@@ -193,7 +193,7 @@ export default function QRVisitRegistration() {
   // Invalid clinic
   if (!clinicId) {
     return (
-      <div className="min-h-[100dvh] bg-background flex items-center justify-center p-4">
+      <div className="page-hero min-h-[100dvh] bg-background flex items-center justify-center p-4">
         <SEO title="Quick Registration | DATAelixAIr" description="Register your clinic visit." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
@@ -212,7 +212,7 @@ export default function QRVisitRegistration() {
   // Submitted — show token
   if (submitted) {
     return (
-      <div className="min-h-[100dvh] bg-background flex items-center justify-center p-4">
+      <div className="page-hero min-h-[100dvh] bg-background flex items-center justify-center p-4">
         <SEO title="Registered | DATAelixAIr" description="Visit registration complete." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-4">
@@ -244,11 +244,11 @@ export default function QRVisitRegistration() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col">
+    <div className="page-hero min-h-[100dvh] bg-background flex flex-col">
       <SEO title="Quick Registration | DATAelixAIr" description="Register your clinic visit." noindex />
 
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-card border-b border-border px-4 py-3">
+      <div className="sticky top-0 z-10 bg-card/85 backdrop-blur-xl border-b border-border px-4 py-3">
         <div className="max-w-md mx-auto">
           <div className="flex items-center justify-between mb-2">
             <div>

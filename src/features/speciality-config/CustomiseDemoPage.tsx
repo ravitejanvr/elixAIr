@@ -31,7 +31,7 @@ const STEP_LABELS: Record<StepId, string> = {
   uploads: "Upload prescriptions/reports", consent: "Consent", review: "Review",
 };
 const SECTION_LABELS: Record<BriefSectionId, string> = {
-  summary: "Summary", redFlags: "Red-flag alerts", symptoms: "Symptoms (SNOMED)",
+  summary: "Summary", redFlags: "Red-flag alerts", symptoms: "Symptoms",
   medications: "Medications", allergiesConditions: "Allergies & conditions",
   interaction: "Interaction check", timeline: "Timeline", signOff: "Doctor sign-off", audit: "Audit ledger",
 };

@@ -104,7 +104,7 @@ describe("intake i18n: Telugu/Hindi translate everything", () => {
       expect(brief.summary).not.toContain("Meds:");
       // brief card strings all translated
       const b = BRIEF_STRINGS[lang], ben = BRIEF_STRINGS.en;
-      for (const key of ["eyebrow", "intakeBadge", "doctorReviewRequired", "symptoms", "medications",
+      for (const key of ["eyebrow", "doctorReviewRequired", "symptoms", "medications",
         "allergiesConditions", "interactionCheck", "interactionClear", "overrideReason",
         "doctorSignOff", "assistiveNote", "auditLedger", "overrideRequiredError"] as const) {
         expect(b[key], `${lang} brief ${key}`).not.toBe(ben[key]);

@@ -4,4 +4,6 @@ export interface IntakeInput{patientRef:string;language:Language;chiefComplaint:
 export interface RedFlag{code:string;label:string;action:string}
 export interface CodedTerm{text:string;system:"SNOMED CT";code:string|null;status:"coded"|"uncoded"}
 export interface InteractionResult{status:"ok"|"unavailable"|"not_applicable";flags:{drug_a:string;drug_b:string;severity:string;description:string}[];error?:string}
-export interface PreVisitBrief{id:string;createdAt:string;patientRef:string;language:Language;summary:string;symptoms:CodedTerm[];medications:Medication[];allergies:string[];conditions:string[];redFlags:RedFlag[];interaction:InteractionResult;requiresManualReview:boolean;signOff:{status:"pending"|"signed"|"overridden";doctorRef?:string;overrideReason?:string;signedAt?:string};audit:{event:string;at:string;detail:string}[]}
+export interface DoctorIdentity{id:string;name:string}
+export interface DoctorSignature{method:"drawn"|"typed";value:string}
+export interface PreVisitBrief{id:string;createdAt:string;patientRef:string;language:Language;summary:string;symptoms:CodedTerm[];medications:Medication[];allergies:string[];conditions:string[];redFlags:RedFlag[];interaction:InteractionResult;requiresManualReview:boolean;signOff:{status:"pending"|"signed"|"overridden";doctorRef?:string;doctorName?:string;signature?:DoctorSignature;overrideReason?:string;signedAt?:string};audit:{event:string;at:string;detail:string}[]}

@@ -69,8 +69,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
   en: {
     pageEyebrow: "Pre-Visit Brief intake",
     pageTitle: "One question at a time",
-    pageIntro:
-      "Type or speak in Telugu, Hindi or English, add previous prescriptions or reports, review, and a one-page brief is prepared for your doctor. Demo only — do not enter real patient details.",
+    pageIntro: "Demo only — do not enter real patient details.",
     questionOf: (c, t) => `Question ${c} of ${t}`,
     progressLabel: "Intake progress",
     questions: {
@@ -170,8 +169,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
   te: {
     pageEyebrow: "డాక్టర్‌ను కలిసే ముందు సమాచారం",
     pageTitle: "ఒకసారి ఒక ప్రశ్న",
-    pageIntro:
-      "తెలుగు, హిందీ లేదా ఇంగ్లీషులో రాయండి లేదా మాట్లాడండి, పాత ప్రిస్క్రిప్షన్లు లేదా నివేదికలు జోడించండి, సమీక్షించండి — మీ వైద్యుడి కోసం ఒక పేజీ సారాంశం తయారవుతుంది. ఇది డెమో మాత్రమే — నిజమైన రోగి వివరాలు నమోదు చేయవద్దు.",
+    pageIntro: "డెమో మాత్రమే — నిజమైన రోగి వివరాలు నమోదు చేయవద్దు.",
     questionOf: (c, t) => `ప్రశ్న ${c} / ${t}`,
     progressLabel: "సమాచార సేకరణ పురోగతి",
     questions: {
@@ -271,8 +269,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
   hi: {
     pageEyebrow: "डॉक्टर से मिलने से पहले का सारांश — जानकारी",
     pageTitle: "एक बार में एक सवाल",
-    pageIntro:
-      "तेलुगु, हिन्दी या अंग्रेज़ी में लिखें या बोलें, पुराने प्रिस्क्रिप्शन या रिपोर्ट जोड़ें, समीक्षा करें — आपके डॉक्टर के लिए एक पृष्ठ का सारांश तैयार होगा। यह केवल डेमो है — असली मरीज़ की जानकारी न डालें।",
+    pageIntro: "केवल डेमो — असली मरीज़ की जानकारी न डालें।",
     questionOf: (c, t) => `सवाल ${c} / ${t}`,
     progressLabel: "जानकारी की प्रगति",
     questions: {

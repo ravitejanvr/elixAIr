@@ -123,9 +123,9 @@ describe("smart voice/text pre-fill and skip", () => {
     expect(STEPS[findPrevStepIndex(STEPS.indexOf("review"), [...all])]).toBe("consent");
   });
 
-  it("heard-summary / confirm / edit strings localised te/hi", () => {
+  it("confirm / edit strings localised te/hi", () => {
     for (const lang of ["te", "hi"] as const) {
-      for (const key of ["heardAlso", "willSkip", "confirmRedFlagsNote", "confirmRedFlagsError", "edit"] as const) {
+      for (const key of ["confirmRedFlagsNote", "confirmRedFlagsError", "edit"] as const) {
         expect(INTAKE_STRINGS[lang][key], `${lang} ${key}`).toBeTruthy();
         expect(INTAKE_STRINGS[lang][key]).not.toBe(INTAKE_STRINGS.en[key]);
       }

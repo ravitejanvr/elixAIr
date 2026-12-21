@@ -11,9 +11,12 @@
  * meta-orchestrator falling back from ddx-engine to LLM-only DDX).
  *
  * All five edge functions now share this isServiceRoleToken() guard, which
- * checks direct equality against the deployed key first — reliable
- * regardless of key format — before falling back to the JWT-decode
- * heuristic. This test isn't a live edge-function test (no Deno/network
+ * checks direct equality against the deployed key — reliable regardless
+ * of key format (a JWT-shaped key still matches by equality when the
+ * caller sends the exact key). Emergency containment 2026-12-21 removed
+ * the JWT-decode fallback: it trusted an UNSIGNED payload.role claim, so
+ * anyone could forge a "service_role" token. This test isn't a live
+ * edge-function test (no Deno/network
  * available here) — it exercises the exact guard all five import.
  */
 import { describe, it, expect } from "vitest";
@@ -25,11 +28,13 @@ describe("isServiceRoleToken guard shared by ddx-engine and friends", () => {
     expect(isServiceRoleToken(nonJwtKey, nonJwtKey)).toBe(true);
   });
 
-  it("still recognizes a legacy JWT-shaped service-role key via payload.role", () => {
+  it("rejects a forged JWT claiming service_role that is not the configured key", () => {
     const payload = { role: "service_role", iss: "supabase" };
     const jwt = `eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify(payload))}.signature`;
-    // Deliberately different from the configured key, to isolate the JWT-decode fallback path.
-    expect(isServiceRoleToken(jwt, "some-other-configured-service-role-key")).toBe(true);
+    // Unsigned claims must never be trusted; only exact key equality counts.
+    expect(isServiceRoleToken(jwt, "some-other-configured-service-role-key")).toBe(false);
+    // But a JWT-shaped configured key sent verbatim still matches.
+    expect(isServiceRoleToken(jwt, jwt)).toBe(true);
   });
 
   it("rejects a real user JWT that isn't the service-role key", () => {

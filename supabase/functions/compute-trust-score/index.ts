@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { requireAuth } from "../_shared/auth_guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -37,6 +38,9 @@ function classifyEmailDomain(email: string): { type: string; score: number } {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const __guard = await requireAuth(req, corsHeaders, { roles: ['platform_admin'] });
+  if (!__guard.ok) return __guard.response;
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;

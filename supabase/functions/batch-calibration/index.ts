@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAuth } from "../_shared/auth_guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,6 +20,9 @@ const corsHeaders = {
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const __guard = await requireAuth(req, corsHeaders, { allowCronSecret: true, roles: ['platform_admin'] });
+  if (!__guard.ok) return __guard.response;
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;

@@ -39,8 +39,7 @@ const CookieConsentBanner = () => {
                   <p className="text-sm font-semibold text-foreground mb-1">Privacy & Permissions</p>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     We use essential cookies for site functionality and request permissions to enhance clinical features.
-                    No PHI is ever stored in cookies. Compliant with <strong>HIPAA</strong>, <strong>DPDP Act 2023</strong>,
-                    <strong> UK GDPR</strong>, and <strong>EU AI Act</strong>.
+                    No PHI is stored in cookies. Formal DPDP/GDPR compliance assessment is in development.
                   </p>
                 </div>
               </div>

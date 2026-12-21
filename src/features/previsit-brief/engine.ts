@@ -1,0 +1,37 @@
+import type {IntakeInput,PreVisitBrief,RedFlag,CodedTerm,InteractionResult} from "./types";
+// Deterministic must-not-miss (assistive only, doctor decides)
+const RULES:{re:RegExp;flag:RedFlag}[]=[
+{re:/chest pain|ఛాతీ నొప్పి|सीने में दर्द/i,flag:{code:"RF-CHEST-PAIN",label:"Chest pain — rule out ACS",action:"ECG, vitals, escalate per protocol"}},
+{re:/breath|shortness|శ్వాస|साँस/i,flag:{code:"RF-BREATHLESS",label:"Breathing difficulty",action:"SpO2, respiratory exam, urgent review"}},
+{re:/weakness|slurred|face droop|పక్షవాతం|लकवा/i,flag:{code:"RF-STROKE",label:"Possible stroke symptoms",action:"FAST assessment, immediate escalation"}},
+{re:/suicid|self.harm|ఆత్మహత్య|आत्महत्या/i,flag:{code:"RF-SELF-HARM",label:"Self-harm risk disclosed",action:"Safety assessment, do not leave alone"}},
+{re:/bleed|blood vomit|రక్తం|खून/i,flag:{code:"RF-BLEED",label:"Bleeding reported",action:"Assess severity/source urgently"}},
+{re:/pregnan.*(pain|bleed)|గర్భం/i,flag:{code:"RF-PREG",label:"Pregnancy with pain/bleeding",action:"Urgent obstetric review"}},
+];
+// SNOMED hook: local fixture only; production must call terminology-service
+const SNOMED:Record<string,string>={fever:"386661006",cough:"49727002","chest pain":"29857009",headache:"25064002","stomach pain":"21522001",diabetes:"73211009",hypertension:"38341003",asthma:"195967001"};
+export const codeTerm=(text:string):CodedTerm=>{const c=SNOMED[text.toLowerCase().trim()];return{text,system:"SNOMED CT",code:c??null,status:c?"coded":"uncoded"}};
+export function detectRedFlags(i:IntakeInput):RedFlag[]{const hay=[i.chiefComplaint,...i.symptoms,i.freeText??"",i.voiceTranscript??""].join(" ");return RULES.filter(r=>r.re.test(hay)).map(r=>r.flag)}
+// Local known-pair check + loud failure if checker unavailable. Never silent clean.
+const KNOWN:[string,string,string][]=[["warfarin","aspirin","Increased bleeding risk"],["metformin","contrast","Lactic acidosis risk — review"],["ssri","tramadol","Serotonin syndrome risk"]];
+export async function checkInteractions(meds:{name:string}[],checker?:()=>Promise<InteractionResult>):Promise<InteractionResult>{
+ if(meds.length<2)return{status:"not_applicable",flags:[]};
+ if(checker){try{return await checker()}catch(e){return{status:"unavailable",flags:[],error:`Interaction check unavailable: ${e instanceof Error?e.message:"error"} — NOT checked, manual review required`}}}
+ const names=meds.map(m=>m.name.toLowerCase());const flags=KNOWN.filter(([a,b])=>names.some(n=>n.includes(a))&&names.some(n=>n.includes(b))).map(([a,b,d])=>({drug_a:a,drug_b:b,severity:"moderate",description:d}));
+ return{status:"ok",flags};
+}
+export async function buildBrief(i:IntakeInput,checker?:()=>Promise<InteractionResult>):Promise<PreVisitBrief>{
+ const redFlags=detectRedFlags(i);const interaction=await checkInteractions(i.medications,checker);
+ const now=new Date().toISOString();
+ return{id:`pvb-${Date.now()}`,createdAt:now,patientRef:i.patientRef,language:i.language,
+ summary:`${i.chiefComplaint}${i.duration?` (${i.duration})`:""}${i.severity?`, severity ${i.severity}/5`:""}. Meds: ${i.medications.map(m=>m.name).join(", ")||"none stated"}. Allergies: ${i.allergies.join(", ")||"none stated"}.`,
+ symptoms:i.symptoms.map(codeTerm),medications:i.medications,allergies:i.allergies,conditions:i.conditions,redFlags,interaction,
+ requiresManualReview:redFlags.length>0||interaction.status==="unavailable"||interaction.flags.length>0,
+ signOff:{status:"pending"},audit:[{event:"brief_created",at:now,detail:`lang=${i.language} redFlags=${redFlags.length} interaction=${interaction.status}`}]};
+}
+export function signOff(b:PreVisitBrief,doctorRef:string,overrideReason?:string):PreVisitBrief{
+ if(b.requiresManualReview&&!overrideReason?.trim())throw new Error("Override reason required when red flags / interaction issues present");
+ const at=new Date().toISOString();const status=overrideReason?"overridden":"signed";
+ return{...b,signOff:{status,doctorRef,overrideReason,signedAt:at},audit:[...b.audit,{event:status,at,detail:`doctor=${doctorRef}${overrideReason?` reason=${overrideReason}`:""}`}]};
+}
+export const DEMO_INTAKE:IntakeInput={patientRef:"SYNTHETIC-001",language:"te",chiefComplaint:"Fever and cough",symptoms:["Fever","Cough"],duration:"3 days",severity:3,medications:[{name:"Paracetamol",dose:"500mg"},{name:"Warfarin"},{name:"Aspirin"}],allergies:["Penicillin"],conditions:["Diabetes"],freeText:"Synthetic demo only"};

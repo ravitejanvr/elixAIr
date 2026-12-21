@@ -8,7 +8,7 @@ const items = [
   { icon: Lock, text: "Your data is encrypted end-to-end" },
   { icon: ShieldCheck, text: "Only your doctor can access your records" },
   { icon: Eye, text: "AI assists your doctor — it does not make decisions" },
-  { icon: Globe, text: "Compliant with HIPAA, GDPR & India DPDP" },
+  { icon: Globe, text: "Privacy-conscious design; compliance programme in development" },
 ];
 
 export default function PatientTrustBanner({ compact }: PatientTrustBannerProps) {

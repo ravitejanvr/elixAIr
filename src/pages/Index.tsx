@@ -65,7 +65,7 @@ const safetyItems = [
   { icon: UserCheck, title: "Clinician-in-the-Loop by Default", desc: "Nothing is finalised without the doctor's explicit review and approval." },
   { icon: HeartPulse, title: "Automated Safety Checks", desc: "Drug interactions, allergy conflicts, and diagnostic inconsistencies flagged automatically." },
   { icon: Eye, title: "Explainable Outputs", desc: "Every output includes confidence indicators and source reasoning for clinician review." },
-  { icon: Lock, title: "Compliant Data Handling", desc: "End-to-end encryption, role-based access, and compliance with HIPAA, GDPR & India DPDP 2023." },
+  { icon: Lock, title: "Compliant Data Handling", desc: "Encryption in transit and at rest, role-based access, and audit logging. Formal HIPAA/GDPR/DPDP compliance assessment in development." },
   { icon: BookOpen, title: "Guideline-Linked Suggestions", desc: "Clinical recommendations supported by guideline references where applicable." },
 ];
 

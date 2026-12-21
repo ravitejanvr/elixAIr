@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAuth } from "../_shared/auth_guard.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -9,6 +10,9 @@ const corsHeaders = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
+
+  const __guard = await requireAuth(req, corsHeaders, { allowCronSecret: true, roles: ['platform_admin'] });
+  if (!__guard.ok) return __guard.response;
     return new Response(null, { headers: corsHeaders });
   }
 

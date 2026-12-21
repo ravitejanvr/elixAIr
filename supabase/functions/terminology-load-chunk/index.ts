@@ -12,12 +12,16 @@
 // adds logging + a hard precondition check before descriptions/relationships.
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
+import { requireAuth } from "../_shared/auth_guard.ts";
 import postgres from "npm:postgres@3.4.4";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+
+  const __guard = await requireAuth(req, corsHeaders, { allowCronSecret: true, roles: ['platform_admin'] });
+  if (!__guard.ok) return __guard.response;
 };
 
 const BATCH = 5000;

@@ -168,7 +168,12 @@ You MUST call the extract_previsit_brief function with the extracted fields.`;
       console.log("previsit-brief-extract: dropped unverified fields", { visit_id: visit.id, dropped_fields });
     }
 
-    // One extraction per visit — set the marker only after a successful parse.
+    // Marker set after successful parse (live behaviour retained).
+    // TODO(containment): claim atomically BEFORE the LLM call
+    // (.update(...).eq("id",visit.id).is("previsit_extracted_at",null).select())
+    // and clear on failure — current check-then-set allows concurrent
+    // replays to each trigger a paid LLM call. Also add visit_token expiry
+    // check + per-token/IP rate limit; neither exists in live schema yet.
     await supabase
       .from("patient_visits")
       .update({ previsit_extracted_at: new Date().toISOString() })
@@ -185,7 +190,7 @@ You MUST call the extract_previsit_brief function with the extracted fields.`;
     });
   } catch (e) {
     console.error("previsit-brief-extract error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+    return new Response(JSON.stringify({ error: "Extraction failed. Please retry or tell the clinic desk." }), { // containment: do not leak internal error text
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

@@ -5,14 +5,14 @@ const securityFeatures = [
   { icon: Database, text: "No patient data stored in demo flows" },
   { icon: Lock, text: "Enterprise-grade encryption at rest & in transit" },
   { icon: Server, text: "Mumbai DC — India data residency available" },
-  { icon: ShieldCheck, text: "DPDP / GDPR compliant consent management" },
+  { icon: ShieldCheck, text: "Consent management (DPDP/GDPR alignment in development)" },
   { icon: FileCheck, text: "Enterprise: Signed DPA available on request" },
 ];
 
 const badges = [
   { icon: Lock, label: "TLS 1.3 Secured" },
-  { icon: Globe, label: "DPDP Compliant", flag: "🇮🇳" },
-  { icon: Globe, label: "UK GDPR Ready", flag: "🇬🇧" },
+  { icon: Globe, label: "DPDP Alignment in Development", flag: "🇮🇳" },
+  { icon: Globe, label: "UK GDPR Alignment in Development", flag: "🇬🇧" },
   { icon: ShieldCheck, label: "MCI Guidelines Followed", flag: "🩺" },
 ];
 

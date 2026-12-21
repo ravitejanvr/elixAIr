@@ -78,7 +78,7 @@ function generateClinicScenario(article: Article): { title: string; scenario: st
   const scenarios: Record<string, { title: string; scenario: string }> = {
     "Clinical AI & Decision Support": {
       title: "How This Applies in a Private Clinic",
-      scenario: `A physician in a busy outpatient clinic records a 10-minute patient consultation. The AI documentation system transcribes and structures the conversation into SOAP notes, flags potential drug interactions from the patient's medication history, and surfaces relevant clinical guidelines — all within seconds of the consultation ending. The physician reviews, edits if needed, and confirms. Documentation time drops from 15 minutes to under 2 minutes per patient.`,
+      scenario: `A physician in a busy outpatient clinic records a 10-minute patient consultation. The AI documentation system transcribes and structures the conversation into SOAP notes, flags potential drug interactions from the patient's medication history, and surfaces relevant clinical guidelines — The physician reviews, edits if needed, and confirms. (Illustrative scenario — time savings are being measured in doctor testing, not yet proven.)`,
     },
     "Patient Safety & Clinical Governance": {
       title: "Real-World Safety in Clinical Practice",
@@ -86,11 +86,11 @@ function generateClinicScenario(article: Article): { title: string; scenario: st
     },
     "Healthcare Operations & Workflow": {
       title: "Streamlining Daily Clinic Operations",
-      scenario: `A front desk staff member registers a walk-in patient using a QR code-based intake form. The patient's vitals are recorded digitally, and the system automatically assigns a queue token. The doctor sees a pre-populated clinical context before the consultation begins — chief complaint, vitals, and relevant medical history — reducing intake-to-consultation time by 60%.`,
+      scenario: `A front desk staff member registers a walk-in patient using a QR code-based intake form. The patient's vitals are recorded digitally, and the system automatically assigns a queue token. The doctor sees a pre-populated clinical context before the consultation begins — chief complaint, vitals, and relevant medical history — so intake starts structured rather than from scratch. (Illustrative scenario.)`,
     },
     "Digital Health & Interoperability": {
       title: "Connecting Clinical Data Seamlessly",
-      scenario: `A multi-specialty clinic uses a FHIR-ready data structure that allows lab results, prescription records, and consultation notes to flow between departments without manual re-entry. When a patient returns for a follow-up, the treating physician instantly sees the complete visit timeline — previous diagnoses, test results, and treatment outcomes — enabling more informed clinical decisions.`,
+      scenario: `A multi-specialty clinic uses a structured data model that allows lab results, prescription records, and consultation notes to flow between departments without manual re-entry. When a patient returns for a follow-up, the treating physician instantly sees the complete visit timeline — previous diagnoses, test results, and treatment outcomes — enabling more informed clinical decisions.`,
     },
     "Research & Evidence": {
       title: "Evidence-Informed Clinical Practice",

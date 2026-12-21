@@ -115,6 +115,6 @@ export const PRODUCT_JSONLD = {
   applicationCategory: "HealthApplication",
   operatingSystem: "Web",
   url: "https://elixair.uk",
-  description: "AI clinical reasoning workspace for probabilistic diagnosis support",
+  description: "Pre-visit brief and medication-safety support for Indian primary care; assistive drafts with doctor sign-off",
   offers: { "@type": "Offer", price: "0", priceCurrency: "GBP", availability: "https://schema.org/ComingSoon" },
 };

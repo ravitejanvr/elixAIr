@@ -69,7 +69,7 @@ const serviceData: ServiceData[] = [
       { title: "Legacy Connectors", description: "Custom adapters for older systems (HL7v2, DICOM, proprietary formats) ensure nothing is left behind in your digital transformation.", icon: Link2 },
       { title: "Unified Dashboard", description: "A single pane of glass showing patient data from every source — accessible to authorised clinicians in real time.", icon: Database },
     ],
-    benefits: ["Eliminate duplicate data entry across systems", "Real-time data from labs, imaging, and pharmacy", "Reduce medical errors from information gaps", "Standards-compliant (HL7 FHIR, DICOM)", "Future-proof architecture for new integrations"],
+    benefits: ["Eliminate duplicate data entry across systems", "Real-time data from labs, imaging, and pharmacy", "Reduce medical errors from information gaps", "Standards alignment on roadmap (HL7 FHIR)", "Future-proof architecture for new integrations"],
     useCases: [
       { title: "Multi-Hospital Networks", description: "Share patient records, lab results, and imaging across facilities in real time — enabling seamless care transitions." },
       { title: "Wearable Integration", description: "Stream data from patient wearables and home monitoring devices directly into the clinical record." },
@@ -92,7 +92,7 @@ const serviceData: ServiceData[] = [
     useCases: [
       { title: "Regulatory Audits", description: "Automated evidence collection and report generation for regulatory audits — reducing preparation time from weeks to hours." },
       { title: "Data Breach Prevention", description: "Proactive monitoring detects and blocks suspicious access patterns before data exposure occurs." },
-      { title: "Cross-Border Data", description: "Ensure compliant data handling when sharing patient information across jurisdictions with different privacy laws." },
+      { title: "Cross-Border Data", description: "Support careful data handling when sharing patient information across jurisdictions with different privacy laws." },
     ],
   },
   {
@@ -302,7 +302,7 @@ const ServiceDetail = () => {
                 { val: "70%", label: "Time Saved" },
                 { val: "99%", label: "Accuracy" },
                 { val: "24/7", label: "Monitoring" },
-                { val: "100%", label: "Compliant" },
+                { val: "In development", label: "Compliance assessment" },
               ].map((stat, i) => (
                 <motion.div
                   key={stat.label}

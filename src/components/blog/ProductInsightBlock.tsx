@@ -30,7 +30,7 @@ const INSIGHTS_BY_CATEGORY: Record<string, ProductInsight> = {
   },
   "Digital Health & Interoperability": {
     heading: "How DATAelixAIr Enables Connectivity",
-    body: "Built on a modular, FHIR-aligned data architecture, DATAelixAIr ensures clinical data flows seamlessly between departments and systems without manual re-entry.",
+    body: "DATAelixAIr structures intake with clinical terminology coding (SNOMED CT where available). FHIR/ABDM interoperability is on the roadmap, not yet live.",
     featureName: "Universal EHR Architecture",
     featurePath: "/vision",
   },

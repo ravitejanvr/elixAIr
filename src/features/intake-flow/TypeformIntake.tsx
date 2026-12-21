@@ -19,6 +19,9 @@ import {
   type Suggestion, type SuggestionStep, type TypeaheadResult,
 } from "./typeahead";
 import type { SpecialityId } from "../speciality-config/config";
+import {
+  detectProtocolSymptoms, prefillFollowups, visibleFollowups, historyLines,
+} from "./protocols";
 
 // Exact Typeform feel, native implementation (patient data stays in-app):
 // full-screen, one question centred, large type, numbered question with
@@ -180,6 +183,12 @@ export default function TypeformIntake({
   // but editable at review. Red flags are pre-filled, never skipped.
   const [prefilledSteps, setPrefilledSteps] = useState<StepId[]>([]);
   const [redFlagConfirmPending, setRedFlagConfirmPending] = useState(false);
+  // Doctor-style follow-ups: symptoms mapped internally from the complaint
+  // (patient never picks a category), asked one at a time with branching.
+  const [followSkipped, setFollowSkipped] = useState<string[]>([]);
+  const [followIdx, setFollowIdx] = useState(0);
+  const followQuestions = visibleFollowups(a.detectedSymptoms, a.followupAnswers, followSkipped);
+  const followQ = followQuestions[Math.min(followIdx, Math.max(0, followQuestions.length - 1))];
   const recogRef = useRef<{ stop: () => void } | null>(null);
   const advanceTimer = useRef<number | undefined>(undefined);
   const step: StepId = steps[Math.min(stepIdx, steps.length - 1)];
@@ -198,26 +207,38 @@ export default function TypeformIntake({
       else setBrief(built);
       return;
     }
+    if (step === "followups") {
+      if (followQ && !a.followupAnswers[followQ.key]) { setError(t.chooseOne); return; }
+      if (followIdx < followQuestions.length - 1) { setDirection(1); setFollowIdx(followIdx + 1); return; }
+    }
     let filled = prefilledSteps;
     if (step === "chiefComplaint") {
+      const detected = detectProtocolSymptoms(complaintText);
+      const fp = prefillFollowups(complaintText, detected);
+      const remaining = visibleFollowups(detected, fp.answers, fp.skippedKeys);
+      setFollowSkipped(fp.skippedKeys);
+      setFollowIdx(0);
+      setA((p) => ({ ...p, detectedSymptoms: detected,
+        followupAnswers: { ...fp.answers, ...p.followupAnswers } }));
       // Smart pre-fill: answers already given in voice/text fill later steps.
       const result = extractPrefill(complaintText, a);
       if (Object.keys(result.patch).length) setA((p) => ({ ...p, ...result.patch }));
-      filled = result.filledSteps;
+      filled = remaining.length ? result.filledSteps : [...result.filledSteps, "followups" as StepId];
       setPrefilledSteps(filled);
       setRedFlagConfirmPending(result.redFlags.length > 0);
     }
     setDirection(1);
     setStepIdx((i) => findNextStepIndex(i, filled, steps));
-  }, [step, a, complaintText, prefilledSteps, redFlagConfirmPending, t, patientRef, onComplete, config, steps]);
+  }, [step, a, complaintText, prefilledSteps, redFlagConfirmPending, t, patientRef, onComplete, config, steps, followQ, followIdx, followQuestions.length]);
 
   const back = useCallback(() => {
     window.clearTimeout(advanceTimer.current);
     setError("");
     if (brief) { setBrief(null); return; }
     setDirection(-1);
+    if (step === "followups" && followIdx > 0) { setFollowIdx(followIdx - 1); return; }
     setStepIdx((i) => findPrevStepIndex(i, prefilledSteps, steps));
-  }, [brief, prefilledSteps, steps]);
+  }, [brief, prefilledSteps, steps, step, followIdx]);
 
   const chooseLanguage = (id: Language) => {
     set({ language: id });
@@ -332,7 +353,8 @@ export default function TypeformIntake({
               </span>
               <div className="min-w-0 flex-1">
                 <h1 className="text-2xl font-normal leading-snug sm:text-[32px] sm:leading-[1.3]">
-                  {step === "speciality" ? config.specialityQuestion[a.language] : t.questions[step]}
+                  {step === "speciality" ? config.specialityQuestion[a.language]
+                    : step === "followups" && followQ ? followQ.text[a.language] : t.questions[step]}
                 </h1>
                 {step === "speciality" && config.focusAreas.length > 0 && (
                   <p className="mt-3 text-sm text-muted-foreground">{config.focusAreas.join(" · ")}</p>
@@ -369,6 +391,30 @@ export default function TypeformIntake({
                       </button>
                       {a.voiceTranscript && <p className="text-sm text-muted-foreground">{t.heard(a.voiceTranscript)}</p>}
                       {voiceNote && <p className="text-sm text-muted-foreground">{voiceNote}</p>}
+                    </div>
+                  )}
+
+                  {step === "followups" && followQ && (
+                    <div className="max-w-lg space-y-2">
+                      <p className="pb-1 text-sm text-muted-foreground">
+                        {followQ.symptomLabel[a.language]} · {followIdx + 1}/{followQuestions.length}
+                        {followQ.confirmRequired ? " · " + t.confirmRedFlagsNote : ""}
+                      </p>
+                      {followQ.options.map((opt, i) => {
+                        const current = (a.followupAnswers[followQ.key] ?? "").split(",").filter(Boolean);
+                        const selected = current.includes(opt.value);
+                        return (
+                          <Choice key={opt.value} letter={LETTERS[i]} label={opt.label[a.language]}
+                            selected={selected}
+                            onClick={() => {
+                              const nextVals = followQ.multi
+                                ? selected ? current.filter((v) => v !== opt.value) : [...current, opt.value]
+                                : [opt.value];
+                              set({ followupAnswers: { ...a.followupAnswers, [followQ.key]: nextVals.join(",") } });
+                              setError("");
+                            }} />
+                        );
+                      })}
                     </div>
                   )}
 
@@ -454,6 +500,9 @@ export default function TypeformIntake({
                     <dl className="space-y-3 text-base">
                       {([
                         ["chiefComplaint", t.reviewLabels.complaint, a.chiefComplaint || a.voiceTranscript],
+                        ["followups", t.reviewLabels.followups,
+                          historyLines(a.detectedSymptoms, a.followupAnswers)
+                            .map((h) => `${h.symptom}: ${h.answer}`).join("; ") || "—"],
                         ["durationSeverity", t.reviewLabels.durationSeverity, `${a.duration} · ${a.severity}/5`],
                         ["redFlags", t.reviewLabels.redFlags, a.redFlagChecks.map((r) => t.redFlags[r]).join(", ")],
                         ["symptoms", t.reviewLabels.symptoms, a.symptoms || "—"],

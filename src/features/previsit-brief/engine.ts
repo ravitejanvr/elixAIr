@@ -1,6 +1,6 @@
 import type {DoctorSignature,IntakeInput,PreVisitBrief,RedFlag,CodedTerm,InteractionResult} from "./types";
 import {BRIEF_STRINGS} from "./i18n";
-import {checkInteractionsLocal} from "./interactions";
+import {checkInteractionsLocal, resolveDrug} from "./interactions";
 import {stabiliseText} from "../intake-flow/stabilise";
 // Deterministic must-not-miss (assistive only, doctor decides)
 const RULES:{re:RegExp;flag:RedFlag}[]=[
@@ -50,7 +50,7 @@ export async function buildBrief(i:IntakeInput,checker?:()=>Promise<InteractionR
  const now=new Date().toISOString();
  return{id:`pvb-${Date.now()}`,createdAt:now,patientRef:i.patientRef,language:i.language,
  summary:(()=>{const t=BRIEF_STRINGS[i.language].summary;return `${i.chiefComplaint}${i.duration?` (${i.duration})`:""}${i.severity?`, ${t.severity} ${i.severity}/5`:""}. ${t.meds}: ${i.medications.map(m=>m.name).join(", ")||t.noneStated}. ${t.allergies}: ${i.allergies.join(", ")||t.noneStated}.`})(),
- symptoms:i.symptoms.map(codeTerm),unmapped,lowConfidence,negatedSymptoms:stab.negatedSymptoms.map(e=>e.label),medications:i.medications,allergies:i.allergies,conditions:i.conditions,redFlags,interaction,
+ symptoms:i.symptoms.map(codeTerm),history:i.history??[],unmapped,lowConfidence,negatedSymptoms:stab.negatedSymptoms.map(e=>e.label),medications:i.medications,allergies:i.allergies,conditions:i.conditions,redFlags,interaction,
  requiresManualReview:redFlags.length>0||interaction.status==="unavailable"||interaction.flags.length>0,
  signOff:{status:"pending"},audit:[{event:"brief_created",at:now,detail:`lang=${i.language} redFlags=${redFlags.length} interaction=${interaction.status} unmapped=${unmapped.length} lowConf=${lowConfidence.length} coded=${i.symptoms.map(codeTerm).map(t=>`${t.text}:${t.system}:${t.code??"uncoded"}`).join(",")}`}]};
 }
@@ -69,3 +69,28 @@ export function signOff(b:PreVisitBrief,doctor:string|SignOffOptions,overrideRea
  return{...b,signOff:{status,doctorRef:opts.doctorRef,doctorName:opts.doctorName.trim(),signature,certificate,overrideReason,signedAt:at},audit:[...b.audit,{event:status,at,detail:`doctor=${opts.doctorName.trim()} (${opts.doctorRef}) signature=${signature.method}${signature.styleId?` style=${signature.styleId}`:""} initials=${signature.initials} certificate=${certificate.id}${overrideReason?` reason=${overrideReason}`:""}`}]};
 }
 export const DEMO_INTAKE:IntakeInput={patientRef:"SYNTHETIC-001",language:"te",chiefComplaint:"Fever and cough",symptoms:["Fever","Cough"],duration:"3 days",severity:3,medications:[{name:"Paracetamol",dose:"500mg"},{name:"Warfarin"},{name:"Aspirin"}],allergies:["Penicillin"],conditions:["Diabetes"],freeText:"Synthetic demo only"};
+
+/** Post-prescription gate: check a NEW prescription against current
+ *  medicines and recorded allergies before it is finalised. Loud failure
+ *  (status unavailable) is preserved from the local checker. */
+export function checkNewPrescription(
+  brief: Pick<PreVisitBrief, "medications" | "allergies">,
+  newMedications: { name: string }[],
+): InteractionResult {
+  const allergyFlags = newMedications.flatMap((m) =>
+    brief.allergies
+      .filter((a) => a.trim() && m.name.toLowerCase().includes(a.trim().toLowerCase()))
+      .map((a) => ({
+        drug_a: m.name, drug_b: a, severity: "major",
+        description: `New prescription matches recorded allergy: ${a}. Do not prescribe without senior review.`,
+      })));
+  const combined = checkInteractionsLocal([...brief.medications, ...newMedications]);
+  // Only flags involving at least one new medicine belong to this gate;
+  // pre-existing pairs were already shown in the pre-visit check.
+  const newNames = new Set(newMedications.flatMap((m) =>
+    [m.name.toLowerCase(), ...(resolveDrug(m.name) ?? [])]));
+  const flags = combined.flags.filter((f) =>
+    [...newNames].some((n) => f.drug_a.toLowerCase().includes(n) || f.drug_b.toLowerCase().includes(n)
+      || n.includes(f.drug_a.toLowerCase()) || n.includes(f.drug_b.toLowerCase())));
+  return { ...combined, flags: [...allergyFlags, ...flags] };
+}

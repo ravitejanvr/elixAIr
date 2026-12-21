@@ -1,16 +1,17 @@
 import type { IntakeInput, Language, Medication } from "../previsit-brief/types";
 import { INTAKE_STRINGS } from "./i18n";
+import { historyLines } from "./protocols";
 
 // Native Typeform-like intake: one question at a time, clinical branching,
 // patient data stays in this app (no third-party form service).
 
 export type StepId =
-  | "language" | "chiefComplaint" | "durationSeverity" | "redFlags"
+  | "language" | "chiefComplaint" | "followups" | "durationSeverity" | "redFlags"
   | "symptoms" | "medications" | "allergies" | "conditions" | "speciality"
   | "uploads" | "consent" | "review";
 
 export const STEPS: StepId[] = [
-  "language", "chiefComplaint", "durationSeverity", "redFlags",
+  "language", "chiefComplaint", "followups", "durationSeverity", "redFlags",
   "symptoms", "medications", "allergies", "conditions", "speciality",
   "uploads", "consent", "review",
 ];
@@ -30,6 +31,9 @@ export interface IntakeAnswers {
   conditions: string;
   /** Answer to the speciality-preset question (see speciality-config). */
   specialityDetails: string;
+  /** Canonical symptom IDs mapped internally from the complaint (no picker). */
+  detectedSymptoms: string[];
+  followupAnswers: Record<string, string>;
   uploads: UploadMeta[];
   consent: boolean;
 }
@@ -37,7 +41,7 @@ export interface IntakeAnswers {
 export const EMPTY_ANSWERS: IntakeAnswers = {
   language: "en", chiefComplaint: "", voiceTranscript: "", duration: "",
   severity: null, redFlagChecks: [], symptoms: "", medications: "",
-  allergies: "", conditions: "", specialityDetails: "", uploads: [], consent: false,
+  allergies: "", conditions: "", specialityDetails: "", detectedSymptoms: [], followupAnswers: {}, uploads: [], consent: false,
 };
 
 // Language-neutral IDs: selections survive a language switch, labels come
@@ -148,6 +152,7 @@ export function toIntakeInput(a: IntakeAnswers, patientRef = "INTAKE-DEMO", spec
       "Consent given for brief preparation (intake flow).",
     ].filter(Boolean).join(" "),
     voiceTranscript: a.voiceTranscript.trim() || undefined,
+    history: historyLines(a.detectedSymptoms, a.followupAnswers),
   };
 }
 

@@ -1,4 +1,5 @@
 import type {IntakeInput,PreVisitBrief,RedFlag,CodedTerm,InteractionResult} from "./types";
+import {BRIEF_STRINGS} from "./i18n";
 // Deterministic must-not-miss (assistive only, doctor decides)
 const RULES:{re:RegExp;flag:RedFlag}[]=[
 {re:/chest pain|ఛాతీ నొప్పి|सीने में दर्द/i,flag:{code:"RF-CHEST-PAIN",label:"Chest pain — rule out ACS",action:"ECG, vitals, escalate per protocol"}},
@@ -24,7 +25,7 @@ export async function buildBrief(i:IntakeInput,checker?:()=>Promise<InteractionR
  const redFlags=detectRedFlags(i);const interaction=await checkInteractions(i.medications,checker);
  const now=new Date().toISOString();
  return{id:`pvb-${Date.now()}`,createdAt:now,patientRef:i.patientRef,language:i.language,
- summary:`${i.chiefComplaint}${i.duration?` (${i.duration})`:""}${i.severity?`, severity ${i.severity}/5`:""}. Meds: ${i.medications.map(m=>m.name).join(", ")||"none stated"}. Allergies: ${i.allergies.join(", ")||"none stated"}.`,
+ summary:(()=>{const t=BRIEF_STRINGS[i.language].summary;return `${i.chiefComplaint}${i.duration?` (${i.duration})`:""}${i.severity?`, ${t.severity} ${i.severity}/5`:""}. ${t.meds}: ${i.medications.map(m=>m.name).join(", ")||t.noneStated}. ${t.allergies}: ${i.allergies.join(", ")||t.noneStated}.`})(),
  symptoms:i.symptoms.map(codeTerm),medications:i.medications,allergies:i.allergies,conditions:i.conditions,redFlags,interaction,
  requiresManualReview:redFlags.length>0||interaction.status==="unavailable"||interaction.flags.length>0,
  signOff:{status:"pending"},audit:[{event:"brief_created",at:now,detail:`lang=${i.language} redFlags=${redFlags.length} interaction=${interaction.status}`}]};

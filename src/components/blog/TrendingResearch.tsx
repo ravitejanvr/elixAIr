@@ -12,7 +12,7 @@ export default function TrendingResearch({ items }: Props) {
       <div className="container mx-auto px-4">
         <div className="flex items-center gap-2 mb-6">
           <TrendingUp className="h-5 w-5 text-primary" />
-          <h2 className="font-display text-xl font-bold text-foreground">Trending Research</h2>
+          <h2 className="font-display text-xl font-bold text-foreground">External Research We Are Reading</h2>
         </div>
         <div className="grid md:grid-cols-3 gap-4">
           {items.map((item, i) => (

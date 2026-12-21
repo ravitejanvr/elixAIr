@@ -2,18 +2,18 @@ import { motion } from "framer-motion";
 import { ShieldCheck, Lock, Globe, FileCheck, Server, Database } from "lucide-react";
 
 const securityFeatures = [
-  { icon: Database, text: "No patient data stored in demo flows" },
-  { icon: Lock, text: "Enterprise-grade encryption at rest & in transit" },
-  { icon: Server, text: "Mumbai DC — India data residency available" },
-  { icon: ShieldCheck, text: "Consent management (DPDP/GDPR alignment in development)" },
-  { icon: FileCheck, text: "Enterprise: Signed DPA available on request" },
+  { icon: Database, text: "Demo brief uses synthetic data only" },
+  { icon: Lock, text: "Role-based access and audit logging" },
+  { icon: Server, text: "Data-residency options to be confirmed per pilot" },
+  { icon: ShieldCheck, text: "DPDP/GDPR compliance assessment in development" },
+  { icon: FileCheck, text: "No compliance certification is claimed yet" },
 ];
 
 const badges = [
-  { icon: Lock, label: "TLS 1.3 Secured" },
+  { icon: Lock, label: "Doctor Sign-Off Required" },
   { icon: Globe, label: "DPDP Alignment in Development", flag: "🇮🇳" },
   { icon: Globe, label: "UK GDPR Alignment in Development", flag: "🇬🇧" },
-  { icon: ShieldCheck, label: "MCI Guidelines Followed", flag: "🩺" },
+  { icon: ShieldCheck, label: "Assistive, Not Autonomous", flag: "🩺" },
 ];
 
 const TrustSection = () => (
@@ -23,10 +23,10 @@ const TrustSection = () => (
         <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
           <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3.5">Data & Privacy</p>
           <h2 className="font-display text-[clamp(2rem,3.5vw,3rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
-            Enterprise-Grade <em className="not-italic text-primary">Security & Trust</em>
+            Security & Privacy, <em className="not-italic text-primary">Stated Plainly</em>
           </h2>
           <p className="mt-5 text-muted-foreground font-light leading-relaxed max-w-xl mx-auto">
-            Your data security is our top priority. We adhere to the strictest healthcare data protection standards across India and the UK.
+            We state our current position plainly: controls are being built and assessed, and we do not claim certifications we do not hold.
           </p>
         </motion.div>
       </div>
@@ -53,7 +53,7 @@ const TrustSection = () => (
 
         {/* Compliance badges */}
         <div className="space-y-4">
-          <p className="text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground mb-2">Compliance Badges</p>
+          <p className="text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground mb-2">Current Position</p>
           <div className="grid grid-cols-2 gap-3">
             {badges.map((badge, i) => (
               <motion.div
@@ -71,29 +71,6 @@ const TrustSection = () => (
             ))}
           </div>
 
-          {/* Live stats */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="teal-muted-bg border teal-muted-border rounded-2xl p-5 mt-4"
-          >
-            <p className="text-xs font-semibold text-primary mb-2">Live Platform Stats</p>
-            <div className="flex justify-around">
-              <div className="text-center">
-                <p className="font-display text-2xl font-extrabold text-foreground">14+</p>
-                <p className="text-[0.65rem] text-muted-foreground">Clinics Live</p>
-              </div>
-              <div className="text-center">
-                <p className="font-display text-2xl font-extrabold text-foreground">2,847</p>
-                <p className="text-[0.65rem] text-muted-foreground">Notes Generated</p>
-              </div>
-              <div className="text-center">
-                <p className="font-display text-2xl font-extrabold text-foreground">45s</p>
-                <p className="text-[0.65rem] text-muted-foreground">Avg. Note Time</p>
-              </div>
-            </div>
-          </motion.div>
         </div>
       </div>
     </div>

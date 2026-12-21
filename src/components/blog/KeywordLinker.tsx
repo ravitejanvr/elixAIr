@@ -3,26 +3,26 @@ import { ReactNode } from "react";
 
 /** Maps clinical keywords to internal platform pages */
 const KEYWORD_LINKS: Record<string, { label: string; path: string }> = {
-  "ai documentation": { label: "AI Documentation", path: "/clinical" },
-  "clinical documentation": { label: "Clinical Documentation", path: "/clinical" },
+  "ai documentation": { label: "Pre-Visit Brief", path: "/previsit-demo" },
+  "clinical documentation": { label: "Clinical Documentation", path: "/#product" },
   "clinical decision support": { label: "Clinical Decision Support", path: "/vision" },
   "ai decision support": { label: "AI Decision Support", path: "/vision" },
   "patient safety": { label: "Patient Safety", path: "/vision" },
   "drug interaction": { label: "Drug Interaction Detection", path: "/vision" },
   "drug interactions": { label: "Drug Interaction Detection", path: "/vision" },
-  "clinical workflow": { label: "Clinical Workflow", path: "/clinical" },
+  "clinical workflow": { label: "Clinical Workflow", path: "/#product" },
   "clinical governance": { label: "Clinical Governance", path: "/vision" },
-  "soap notes": { label: "SOAP Notes", path: "/clinical" },
-  "ai copilot": { label: "AI Copilot", path: "/vision" },
-  "prescription": { label: "Prescription Management", path: "/clinical" },
+  "soap notes": { label: "Pre-Visit Brief", path: "/previsit-demo" },
+  "ai copilot": { label: "Assistive Brief", path: "/vision" },
+  "prescription": { label: "Medication Safety", path: "/#security" },
   "interoperability": { label: "Interoperability", path: "/vision" },
   "workflow automation": { label: "Workflow Automation", path: "/vision" },
-  "medical records": { label: "Medical Records", path: "/clinical" },
-  "clinical notes": { label: "Clinical Notes", path: "/clinical" },
+  "medical records": { label: "Medical Records", path: "/#product" },
+  "clinical notes": { label: "Clinical Notes", path: "/#product" },
   "clinical safety": { label: "Clinical Safety", path: "/vision" },
-  "guardrail engine": { label: "Guardrail Engine", path: "/vision" },
+  "guardrail engine": { label: "Medication-Safety Checks", path: "/#security" },
   "trust layer": { label: "Trust Layer", path: "/vision" },
-  "clinical workspace": { label: "Clinical Workspace", path: "/clinical" },
+  "clinical workspace": { label: "Clinical Workspace", path: "/#product" },
 };
 
 /**

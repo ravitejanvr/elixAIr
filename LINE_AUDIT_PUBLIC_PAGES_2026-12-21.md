@@ -1,0 +1,5 @@
+# Line-by-line public pages audit — 2026-12-21
+Pages: /, /vision, /blog, /blog/:slug, /privacy, /terms, /contact, /previsit-demo, /pre-visit-brief, /patient-intake, /register, /visit-journey, /visit-status, /report-preview, 404, redirects, Navbar/Footer/Trust/SEO/index.html/sitemap/robots/llms.txt. Live elixair.uk compared (cache lag pre-merge noted).
+Fixed: contact form silently discarding messages -> honest mailto; fabricated TrustSection stats (14+ clinics, 2847 notes) deleted; false Privacy (no PHI, Stripe/Razorpay/Plausible, residency) rewritten; Terms contradictions; Tamil JSON-LD removed; footer LinkedIn admin URL; broken logo.png; fake price offer; index.html meta; sitemap/robots/noindex hygiene; silent submit errors patient pages; fabricated wait times; ReportPreview synthetic banner; blog FHIR/immutable/outcomes claims; protected CTAs; duplicate heading; TrustBar claims.
+Tests: 280 passed, 4 skipped.
+Remaining: lawyer review Privacy/Terms + governing law confirm; LinkedIn public URL verify; contact backend; blog external accuracy/DOI verify; thin article pages; X handle/email verify; dead TrustSection/HeroDashboard delete decision.

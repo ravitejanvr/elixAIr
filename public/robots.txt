@@ -1,16 +1,19 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
 User-agent: *
 Allow: /
+# Patient links, sign-in and demo report pages are not for indexing.
+Disallow: /patient-intake
+Disallow: /pre-visit-brief
+Disallow: /register
+Disallow: /visit-journey/
+Disallow: /visit-status/
+Disallow: /report-preview
+Disallow: /auth
+Disallow: /onboard
+Disallow: /reset-password
+Disallow: /dashboard
+Disallow: /clinical
+Disallow: /patients
+Disallow: /platform-admin
+Disallow: /admin/
 
 Sitemap: https://elixair.uk/sitemap.xml

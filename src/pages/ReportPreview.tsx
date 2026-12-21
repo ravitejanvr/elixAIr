@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Printer, Download, Loader2, Globe } from "lucide-react";
 import ConsultationReport, { type ReportData } from "@/components/ConsultationReport";
@@ -7,19 +7,19 @@ import { useReportTranslation, type ReportLanguage } from "@/hooks/useReportTran
 import SEO from "@/components/SEO";
 
 const DEMO_DATA: ReportData = {
-  clinicName: "Sai Krishna Multi-Speciality Clinic",
-  doctorName: "Dr. Priya Sharma",
+  clinicName: "Sample Multi-Speciality Clinic (Demo)",
+  doctorName: "Dr. Priya Sharma (sample)",
   doctorDesignation: "MBBS, MD (General Medicine)",
-  doctorLicense: "AP-12345",
-  clinicLocation: "Plot 24, Road No 12, Banjara Hills, Hyderabad – 500034",
-  clinicPhone: "+91 40 2335 4567",
-  clinicEmail: "contact@saikrishnaclinic.in",
+  doctorLicense: "DEMO-0000",
+  clinicLocation: "Demo clinic, Hyderabad",
+  clinicPhone: "+91 40 0000 0000",
+  clinicEmail: "clinic@example.in",
 
   patientName: "Rajesh Kumar",
   patientAge: 45,
   patientGender: "Male",
-  patientPhone: "+91 98765 43210",
-  patientId: "PAT-2024-00234",
+  patientPhone: "+91 90000 00000",
+  patientId: "PAT-DEMO-001",
   visitToken: 14,
   visitType: "Walk-in",
 
@@ -48,7 +48,7 @@ const DEMO_DATA: ReportData = {
     "1. Start Tab. Amlodipine 5mg OD morning\n2. Tab. Paracetamol 500mg SOS for headache (max 3/day)\n3. Tab. Pantoprazole 40mg OD before breakfast\n4. Tab. Cetirizine 10mg HS for 5 days\n5. Home BP monitoring — record twice daily\n6. Investigate for secondary causes of hypertension\n7. Dietary counselling — low salt, DASH diet\n8. Review in 1 week with reports",
 
   prescriptions: [
-    { drug_name: "Amlodipine", dosage: "5mg", frequency: "OD (morning)", duration: "30 days", route: "Oral", instructions: "Take on empty stomach" },
+    { drug_name: "Amlodipine", dosage: "5mg", frequency: "OD (morning)", duration: "30 days", route: "Oral", instructions: "Once daily in the morning" },
     { drug_name: "Paracetamol", dosage: "500mg", frequency: "SOS", duration: "5 days", route: "Oral", instructions: "Max 3 tablets per day. Take after food." },
     { drug_name: "Pantoprazole", dosage: "40mg", frequency: "OD (before breakfast)", duration: "14 days", route: "Oral", instructions: "Swallow whole, 30 min before first meal" },
     { drug_name: "Cetirizine", dosage: "10mg", frequency: "HS (bedtime)", duration: "5 days", route: "Oral", instructions: "May cause drowsiness" },
@@ -79,10 +79,10 @@ const DEMO_DATA: ReportData = {
   followUpInstructions:
     "Review in 1 week with BP log and all lab reports. Bring previous medical records if available. Fasting required for blood sugar and lipid profile tests.",
 
-  signatureText: "Dr. Priya Sharma",
+  signatureText: "Dr. Priya Sharma (sample)",
   consultationDate: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
   consultationTime: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-  consultationId: "DEMO-RPT-2024-001",
+  consultationId: "DEMO-RPT-001",
 };
 
 const LANG_OPTIONS: { key: ReportLanguage; label: string; nativeLabel: string }[] = [
@@ -92,7 +92,6 @@ const LANG_OPTIONS: { key: ReportLanguage; label: string; nativeLabel: string }[
 ];
 
 export default function ReportPreview() {
-  const navigate = useNavigate();
   const reportRef = useRef<HTMLDivElement>(null);
   const { language, setLanguage, translating, getTranslatedFields } = useReportTranslation();
 
@@ -146,7 +145,7 @@ export default function ReportPreview() {
       }
 
       const langSuffix = language !== "english" ? `_${language}` : "";
-      pdf.save(`DATAelixAIr_Report_${DEMO_DATA.patientName.replace(/\s/g, "_")}${langSuffix}.pdf`);
+      pdf.save(`DATAelixAIr_Sample_Report_Demo${langSuffix}.pdf`);
     } catch (err) {
       console.error("PDF generation failed:", err);
     }
@@ -154,13 +153,15 @@ export default function ReportPreview() {
 
   return (
     <>
-      <SEO title="Consultation Report — DATAelixAIr" description="AI-generated clinical consultation report" />
+      <SEO title="Sample Consultation Report (Demo) — DATAelixAIr" description="A synthetic sample consultation report showing the DATAelixAIr report format. Not a real patient record." noindex />
 
       {/* Action bar */}
       <div className="print:hidden sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border px-4 py-3">
         <div className="max-w-[210mm] mx-auto flex items-center justify-between gap-3 flex-wrap">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
-            <ArrowLeft className="h-4 w-4 mr-1" /> Back
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/">
+              <ArrowLeft className="h-4 w-4 mr-1" /> Home
+            </Link>
           </Button>
 
           {/* Language Toggle (12) */}
@@ -191,6 +192,15 @@ export default function ReportPreview() {
             </Button>
           </div>
         </div>
+      </div>
+
+      {/* Demo notice */}
+      <div className="print:hidden bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900 px-4 py-3">
+        <p className="max-w-[210mm] mx-auto text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+          <strong>Sample report with synthetic data.</strong> The patient, clinic and
+          clinician shown are fictional, and the diagnosis and prescriptions are
+          illustrative only — not medical advice and not for clinical use.
+        </p>
       </div>
 
       {/* Report */}

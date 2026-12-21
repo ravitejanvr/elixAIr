@@ -7,8 +7,10 @@ import CookieConsentBanner from "./CookieConsentBanner";
 const Layout = ({ children }: { children: ReactNode }) => (
   <div className="min-h-screen flex flex-col">
     <Navbar />
-    <TrustBar />
-    <main className="flex-1 pt-16">{children}</main>
+    <div className="pt-[68px]">
+      <TrustBar />
+    </div>
+    <main className="flex-1">{children}</main>
     <Footer />
     <CookieConsentBanner />
   </div>

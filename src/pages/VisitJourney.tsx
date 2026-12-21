@@ -1,28 +1,28 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
 import {
   CheckCircle, Clock, Stethoscope, Activity, FlaskConical,
-  Pill, CreditCard, FileText, Loader2, Download, Languages
+  Pill, CreditCard, FileText, Loader2
 } from "lucide-react";
 import brainLogo from "@/assets/brain-logo-nobg.png";
 
-const JOURNEY_STAGES = [
-  { key: "registered", label: "Visit Registered", icon: CheckCircle },
-  { key: "arrived", label: "Arrived", icon: CheckCircle },
-  { key: "triage", label: "Triage / Vitals", icon: Activity },
-  { key: "vitals", label: "Vitals Recorded", icon: Activity },
-  { key: "doctor", label: "Doctor Consultation", icon: Stethoscope },
-  { key: "consultation_complete", label: "Consultation Complete", icon: FileText },
-  { key: "lab", label: "Lab Tests", icon: FlaskConical },
-  { key: "pharmacy", label: "Pharmacy", icon: Pill },
-  { key: "billing", label: "Billing", icon: CreditCard },
-  { key: "complete", label: "Visit Complete", icon: CheckCircle },
+type Lang = "en" | "hi" | "te" | "ur";
+
+const JOURNEY_STAGES: { key: string; icon: typeof CheckCircle; label: Record<Lang, string> }[] = [
+  { key: "registered", icon: CheckCircle, label: { en: "Visit registered", hi: "विज़िट पंजीकृत", te: "సందర్శన నమోదైంది", ur: "دورہ درج ہو گیا" } },
+  { key: "arrived", icon: CheckCircle, label: { en: "Arrived", hi: "पहुँच गए", te: "చేరుకున్నారు", ur: "پہنچ گئے" } },
+  { key: "triage", icon: Activity, label: { en: "Initial assessment", hi: "प्रारंभिक जाँच", te: "ప్రారంభ పరిశీలన", ur: "ابتدائی جانچ" } },
+  { key: "vitals", icon: Activity, label: { en: "Vitals recorded", hi: "वाइटल्स दर्ज", te: "వైటల్స్ నమోదయ్యాయి", ur: "وائٹلز درج ہو گئے" } },
+  { key: "doctor", icon: Stethoscope, label: { en: "Doctor consultation", hi: "डॉक्टर से परामर्श", te: "వైద్యుడి సంప్రదింపు", ur: "ڈاکٹر سے مشورہ" } },
+  { key: "consultation_complete", icon: FileText, label: { en: "Consultation complete", hi: "परामर्श पूर्ण", te: "సంప్రదింపు పూర్తయింది", ur: "مشورہ مکمل" } },
+  { key: "lab", icon: FlaskConical, label: { en: "Lab tests", hi: "लैब परीक्षण", te: "ల్యాబ్ పరీక్షలు", ur: "لیب ٹیسٹ" } },
+  { key: "pharmacy", icon: Pill, label: { en: "Pharmacy", hi: "फार्मेसी", te: "ఫార్మసీ", ur: "فارمیسی" } },
+  { key: "billing", icon: CreditCard, label: { en: "Billing", hi: "बिलिंग", te: "బిల్లింగ్", ur: "بلنگ" } },
+  { key: "complete", icon: CheckCircle, label: { en: "Visit complete", hi: "विज़िट पूर्ण", te: "సందర్శన పూర్తయింది", ur: "دورہ مکمل" } },
 ];
 
 const STATUS_ORDER = JOURNEY_STAGES.map(s => s.key);
@@ -41,7 +41,8 @@ export default function VisitJourney() {
   const { visitId } = useParams<{ visitId: string }>();
   const [visit, setVisit] = useState<VisitData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [language, setLanguage] = useState<"en" | "hi" | "te" | "ur">("en");
+  const [language, setLanguage] = useState<Lang>("en");
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (!visitId) return;
@@ -59,6 +60,13 @@ export default function VisitJourney() {
       .eq("id", visitId)
       .maybeSingle();
 
+    if (error) {
+      // Keep polling; a transient failure is not "visit not found".
+      setLoadError(true);
+      setLoading(false);
+      return;
+    }
+    setLoadError(false);
     if (data) {
       // Fetch clinic name
       let clinicName = "";
@@ -75,21 +83,25 @@ export default function VisitJourney() {
       }
 
       setVisit({
-        ...data,
+        id: data.id,
+        status: data.status,
+        token_number: data.token_number,
+        check_in_time: data.check_in_time,
+        chief_complaint: data.chief_complaint,
         clinic: { name: clinicName },
         patient: { name: patientName },
-      } as any);
+      });
     }
     setLoading(false);
   };
 
   const currentIndex = visit ? STATUS_ORDER.indexOf(visit.status) : -1;
 
-  const labels: Record<string, Record<string, string>> = {
-    en: { title: "Visit Progress", token: "Token", estimated: "Estimated wait", minutes: "minutes" },
-    hi: { title: "विज़िट की प्रगति", token: "टोकन", estimated: "अनुमानित प्रतीक्षा", minutes: "मिनट" },
-    te: { title: "సందర్శన పురోగతి", token: "టోకెన్", estimated: "అంచనా వేచి ఉండండి", minutes: "నిమిషాలు" },
-    ur: { title: "دورے کی پیشرفت", token: "ٹوکن", estimated: "تخمینی انتظار", minutes: "منٹ" },
+  const labels: Record<Lang, Record<string, string>> = {
+    en: { title: "Visit progress", token: "Token", inProgress: "In progress…", waitNote: "Waiting times vary. Reception can give you the latest estimate — this page updates automatically." },
+    hi: { title: "विज़िट की प्रगति", token: "टोकन", inProgress: "जारी है…", waitNote: "प्रतीक्षा समय बदल सकता है। ताज़ा जानकारी के लिए रिसेप्शन से पूछें — यह पेज अपने आप अपडेट होता है।" },
+    te: { title: "సందర్శన పురోగతి", token: "టోకెన్", inProgress: "జరుగుతోంది…", waitNote: "వేచి ఉండే సమయం మారవచ్చు. తాజా సమాచారం కోసం రిసెప్షన్‌ను అడగండి — ఈ పేజీ స్వయంచాలకంగా నవీకరించబడుతుంది." },
+    ur: { title: "دورے کی پیشرفت", token: "ٹوکن", inProgress: "جاری ہے…", waitNote: "انتظار کا وقت بدل سکتا ہے۔ تازہ معلومات کے لیے استقبالیہ سے پوچھیں — یہ صفحہ خود بخود اپ ڈیٹ ہوتا ہے۔" },
   };
 
   const t = labels[language] || labels.en;
@@ -104,15 +116,20 @@ export default function VisitJourney() {
 
   if (!visit) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Visit not found</p>
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <SEO title="Visit Progress — DATAelixAIr" description="Track your clinic visit." noindex />
+        <p className="text-muted-foreground text-center text-sm">
+          {loadError
+            ? "We could not load your visit just now. This page will keep trying — or please ask reception."
+            : "Visit not found. Please check the link, or ask reception for help."}
+        </p>
       </div>
     );
   }
 
   return (
     <>
-      <SEO title="Visit Progress — DATAelixAIr" description="Track your clinic visit in real-time" />
+      <SEO title="Visit Progress — DATAelixAIr" description="Track your clinic visit." noindex />
       <div className="min-h-screen bg-background pb-20">
         {/* Header */}
         <div className="bg-card border-b border-border px-4 py-4">
@@ -148,9 +165,6 @@ export default function VisitJourney() {
                   <p className="text-3xl font-black text-primary">{visit.token_number}</p>
                 </div>
               )}
-              {visit.chief_complaint && (
-                <Badge variant="outline" className="mt-2 text-xs">{visit.chief_complaint}</Badge>
-              )}
             </CardContent>
           </Card>
 
@@ -159,9 +173,8 @@ export default function VisitJourney() {
             <h2 className="text-sm font-semibold text-foreground mb-4">{t.title}</h2>
             <div className="space-y-0">
               {JOURNEY_STAGES.map((stage, idx) => {
-                const isDone = idx <= currentIndex;
-                const isActive = idx === currentIndex;
-                const isPending = idx > currentIndex;
+                const isDone = idx < currentIndex || visit.status === "complete";
+                const isActive = idx === currentIndex && visit.status !== "complete";
                 const Icon = stage.icon;
 
                 return (
@@ -177,7 +190,7 @@ export default function VisitJourney() {
                           "bg-muted border-border"
                         }`}
                       >
-                        {isDone && !isActive ? (
+                        {isDone ? (
                           <CheckCircle className="h-4 w-4 text-primary-foreground" />
                         ) : isActive ? (
                           <Clock className="h-4 w-4 text-primary" />
@@ -193,10 +206,10 @@ export default function VisitJourney() {
                     {/* Label */}
                     <div className="pt-1.5">
                       <p className={`text-sm font-medium ${isDone || isActive ? "text-foreground" : "text-muted-foreground"}`}>
-                        {stage.label}
+                        {stage.label[language]}
                       </p>
                       {isActive && (
-                        <p className="text-[10px] text-primary font-medium mt-0.5">In progress…</p>
+                        <p className="text-[10px] text-primary font-medium mt-0.5">{t.inProgress}</p>
                       )}
                     </div>
                   </div>
@@ -205,19 +218,14 @@ export default function VisitJourney() {
             </div>
           </div>
 
-          {/* Estimated Wait */}
-          {currentIndex >= 0 && currentIndex < 4 && (
-            <Card>
-              <CardContent className="p-4 text-center">
-                <p className="text-[10px] text-muted-foreground uppercase">{t.estimated}</p>
-                <p className="text-2xl font-bold text-foreground">{Math.max(5, (4 - currentIndex) * 10)} {t.minutes}</p>
-              </CardContent>
-            </Card>
+          {/* Waiting note — no invented estimate */}
+          {visit.status !== "complete" && (
+            <p className="text-xs text-muted-foreground text-center leading-relaxed">{t.waitNote}</p>
           )}
 
           {/* Visit time */}
           <p className="text-[10px] text-muted-foreground text-center">
-            Check-in: {new Date(visit.check_in_time).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+            Checked in at {new Date(visit.check_in_time).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
           </p>
         </div>
       </div>

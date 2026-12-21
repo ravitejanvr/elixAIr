@@ -1,5 +1,5 @@
-import { useState, useMemo, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import SEO from "@/components/SEO";
 import {
   CheckCircle2, Loader2, AlertTriangle, Search, X, User,
-  Phone, Calendar, Stethoscope, ChevronRight,
+  Phone, Stethoscope, ChevronRight, Plus,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -16,8 +16,8 @@ import { motion, AnimatePresence } from "framer-motion";
 const SYMPTOM_DICTIONARY = [
   "Fever", "Cough", "Headache", "Stomach Pain", "Back Pain", "Skin Problem",
   "Breathing Difficulty", "Cold", "Body Pain", "Chest Pain", "Nausea", "Vomiting",
-  "Diarrhea", "Dizziness", "Fatigue", "Joint Pain", "Skin Rash", "Sore Throat",
-  "Ear Pain", "Eye Pain", "Urinary Issues", "Anxiety", "Insomnia", "Weight Loss",
+  "Diarrhoea", "Dizziness", "Fatigue", "Joint Pain", "Skin Rash", "Sore Throat",
+  "Ear Pain", "Eye Pain", "Urinary Problems", "Anxiety", "Insomnia", "Weight Loss",
   "Swelling", "Palpitations", "Numbness", "Constipation", "Blurred Vision",
   "Leg Pain", "Neck Pain", "Toothache", "Sneezing", "Runny Nose",
 ];
@@ -58,7 +58,8 @@ export default function QRVisitRegistration() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [tokenNumber, setTokenNumber] = useState<number | null>(null);
-  const [visitToken, setVisitToken] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [triageWarning, setTriageWarning] = useState(false);
   const [clinicName, setClinicName] = useState("");
 
   // Basic info
@@ -78,11 +79,11 @@ export default function QRVisitRegistration() {
   const [allergySearch, setAllergySearch] = useState("");
 
   // Load clinic name once
-  useState(() => {
+  useEffect(() => {
     if (!clinicId) return;
     supabase.from("clinics").select("name").eq("id", clinicId).single()
       .then(({ data }) => { if (data) setClinicName(data.name); });
-  });
+  }, [clinicId]);
 
   const filteredSuggestions = useMemo(() => {
     if (symptomSearch.length < 2) return [];
@@ -112,8 +113,10 @@ export default function QRVisitRegistration() {
 
   const chiefComplaint = selectedSymptoms.join(", ");
 
+  const ageNumber = Number(age);
+  const phoneDigits = phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
   const canProceed: Record<number, boolean> = {
-    0: name.trim().length >= 2 && age.trim().length > 0 && !!gender && phone.trim().length >= 10,
+    0: name.trim().length >= 2 && age.trim().length > 0 && ageNumber >= 0 && ageNumber <= 120 && !!gender && phoneDigits.length === 10,
     1: selectedSymptoms.length > 0,
     2: true, // optional step
     3: true,
@@ -125,6 +128,7 @@ export default function QRVisitRegistration() {
   const handleSubmit = async () => {
     if (!clinicId) return;
     setSubmitting(true);
+    setSubmitError(null);
 
     try {
       // 1. Register patient (handles returning patient detection)
@@ -155,7 +159,7 @@ export default function QRVisitRegistration() {
       if (visitError) throw new Error(visitError.message);
 
       // 3. Record triage data
-      await supabase.functions.invoke("record-triage", {
+      const { error: triageError } = await supabase.functions.invoke("record-triage", {
         body: {
           visit_id: visitData.visit_id,
           patient_id: patientId,
@@ -170,11 +174,17 @@ export default function QRVisitRegistration() {
         },
       });
 
+      if (triageError) {
+        // The visit exists, but the symptom details did not save — say so
+        // instead of showing an unqualified success.
+        console.error("QR triage recording error:", triageError);
+        setTriageWarning(true);
+      }
       setTokenNumber(visitData.token_number);
-      setVisitToken(visitData.visit_token);
       setSubmitted(true);
-    } catch (e: any) {
+    } catch (e) {
       console.error("QR registration error:", e);
+      setSubmitError("We could not complete your registration. Please check your connection and try again, or ask reception for help.");
     } finally {
       setSubmitting(false);
     }
@@ -184,12 +194,14 @@ export default function QRVisitRegistration() {
   if (!clinicId) {
     return (
       <div className="min-h-[100dvh] bg-background flex items-center justify-center p-4">
+        <SEO title="Quick Registration | DATAelixAIr" description="Register your clinic visit." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
             <AlertTriangle className="h-10 w-10 text-destructive mx-auto" />
-            <h2 className="text-lg font-semibold text-foreground">Invalid QR Code</h2>
+            <h2 className="text-lg font-semibold text-foreground">Invalid QR code</h2>
             <p className="text-sm text-muted-foreground">
-              This link is invalid. Please scan the QR code at the clinic reception.
+              This link is invalid. Please scan the QR code at the clinic reception,
+              or ask reception for help.
             </p>
           </CardContent>
         </Card>
@@ -201,23 +213,29 @@ export default function QRVisitRegistration() {
   if (submitted) {
     return (
       <div className="min-h-[100dvh] bg-background flex items-center justify-center p-4">
-        <SEO title="Registered | DATAelixAIr" description="Visit registration complete." />
+        <SEO title="Registered | DATAelixAIr" description="Visit registration complete." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-4">
             <CheckCircle2 className="h-14 w-14 text-primary mx-auto" />
-            <h2 className="text-xl font-semibold text-foreground">You're Registered!</h2>
-            {tokenNumber && (
+            <h2 className="text-xl font-semibold text-foreground">You are registered</h2>
+            {tokenNumber !== null && tokenNumber !== undefined && (
               <div className="my-4">
-                <p className="text-sm text-muted-foreground mb-1">Your Token Number</p>
+                <p className="text-sm text-muted-foreground mb-1">Your token number</p>
                 <div className="inline-flex items-center justify-center w-24 h-24 rounded-2xl bg-primary/10 border-2 border-primary">
                   <span className="text-4xl font-bold text-primary">{tokenNumber}</span>
                 </div>
               </div>
             )}
             <p className="text-sm text-muted-foreground">
+              {clinicName && <>Welcome to <strong>{clinicName}</strong>. </>}
               Please wait for your number to be called.
-              {clinicName && <> Welcome to <strong>{clinicName}</strong>.</>}
             </p>
+            {triageWarning && (
+              <p role="alert" className="text-sm text-destructive">
+                Your visit is registered, but your symptom details did not save.
+                Please tell reception what you came in for.
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">You may close this page.</p>
           </CardContent>
         </Card>
@@ -227,7 +245,7 @@ export default function QRVisitRegistration() {
 
   return (
     <div className="min-h-[100dvh] bg-background flex flex-col">
-      <SEO title="Quick Registration | DATAelixAIr" description="Register your clinic visit quickly." />
+      <SEO title="Quick Registration | DATAelixAIr" description="Register your clinic visit." noindex />
 
       {/* Header */}
       <div className="sticky top-0 z-10 bg-card border-b border-border px-4 py-3">
@@ -265,10 +283,14 @@ export default function QRVisitRegistration() {
               <motion.div key="step0" {...SLIDE} className="space-y-5">
                 <div>
                   <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                    <User className="h-5 w-5 text-primary" /> Your Details
+                    <User className="h-5 w-5 text-primary" /> Your details
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Basic information for your visit
+                    Basic information for your visit.
+                  </p>
+                  <p className="text-xs text-destructive/90 mt-2 leading-relaxed">
+                    If this is an emergency, call 112 or go to the nearest hospital —
+                    do not wait to finish this form.
                   </p>
                 </div>
 
@@ -282,6 +304,7 @@ export default function QRVisitRegistration() {
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Enter your name"
                       className="h-12 text-base"
+                      autoComplete="name"
                       autoFocus
                     />
                   </div>
@@ -332,13 +355,23 @@ export default function QRVisitRegistration() {
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="10-digit phone number"
+                      placeholder="10-digit mobile number"
                       className="h-12 text-base"
+                      autoComplete="tel"
+                      inputMode="tel"
                       maxLength={15}
                     />
                   </div>
                 </div>
               </motion.div>
+            )}
+
+            {step === 0 && (
+              <p className="text-[11px] text-muted-foreground leading-relaxed mt-4">
+                By registering, you agree that the clinic may use these details to
+                manage your visit and prepare your care. See our{" "}
+                <Link to="/privacy" className="text-primary underline">Privacy Policy</Link>.
+              </p>
             )}
 
             {/* Step 1: Symptoms */}
@@ -382,6 +415,14 @@ export default function QRVisitRegistration() {
                     placeholder="Search more symptoms..."
                     className="pl-9 h-12 text-base"
                   />
+                  {symptomSearch.trim().length >= 2 && !selectedSymptoms.includes(symptomSearch.trim()) && (
+                    <button
+                      onClick={() => { toggleSymptom(symptomSearch.trim()); setSymptomSearch(""); }}
+                      className="mt-2 flex items-center gap-1 text-sm font-medium text-primary"
+                    >
+                      <Plus className="h-4 w-4" /> Add: {symptomSearch.trim()}
+                    </button>
+                  )}
                   {filteredSuggestions.length > 0 && (
                     <div className="absolute z-10 mt-1 w-full bg-card border border-border rounded-lg shadow-lg overflow-hidden">
                       {filteredSuggestions.map((s) => (
@@ -418,7 +459,7 @@ export default function QRVisitRegistration() {
                 {/* Duration */}
                 <div>
                   <label className="text-sm font-medium text-foreground mb-2 block">
-                    How long have you had these symptoms?
+                    How long have you had these symptoms? (optional)
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {DURATION_OPTS.map((d) => (
@@ -447,7 +488,7 @@ export default function QRVisitRegistration() {
                     Additional Information
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Optional — helps your doctor prepare
+                    Optional — this helps your doctor prepare.
                   </p>
                 </div>
 
@@ -485,9 +526,17 @@ export default function QRVisitRegistration() {
                     <Input
                       value={allergySearch}
                       onChange={(e) => setAllergySearch(e.target.value)}
-                      placeholder="Type allergy name..."
+                      placeholder="Type allergy name, then tap Add…"
                       className="h-11"
                     />
+                    {allergySearch.trim().length >= 2 && !allergies.includes(allergySearch.trim()) && (
+                      <button
+                        onClick={() => { setAllergies((prev) => [...prev, allergySearch.trim()]); setAllergySearch(""); }}
+                        className="mt-2 flex items-center gap-1 text-sm font-medium text-primary"
+                      >
+                        <Plus className="h-4 w-4" /> Add: {allergySearch.trim()}
+                      </button>
+                    )}
                     {filteredAllergens.length > 0 && (
                       <div className="absolute z-10 mt-1 w-full bg-card border border-border rounded-lg shadow-lg overflow-hidden">
                         {filteredAllergens.map((a) => (
@@ -528,20 +577,20 @@ export default function QRVisitRegistration() {
               <motion.div key="step3" {...SLIDE} className="space-y-5">
                 <div>
                   <h2 className="text-lg font-semibold text-foreground">
-                    Confirm Your Details
+                    Confirm your details
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Review before submitting
+                    Please review before submitting.
                   </p>
                 </div>
 
                 <Card>
                   <CardContent className="p-4 space-y-3">
                     <ReviewRow label="Name" value={name} />
-                    <ReviewRow label="Age / Gender" value={`${age} / ${gender}`} />
+                    <ReviewRow label="Age / gender" value={`${age} / ${gender}`} />
                     <ReviewRow label="Phone" value={phone} />
                     <div className="border-t border-border my-2" />
-                    <ReviewRow label="Chief Complaint" value={chiefComplaint} highlight />
+                    <ReviewRow label="Reason for visit" value={chiefComplaint} highlight />
                     {duration && <ReviewRow label="Duration" value={duration} />}
                     {conditions.length > 0 && (
                       <ReviewRow label="Conditions" value={conditions.join(", ")} />
@@ -551,6 +600,9 @@ export default function QRVisitRegistration() {
                     )}
                   </CardContent>
                 </Card>
+                {submitError && (
+                  <p role="alert" className="text-sm text-destructive leading-relaxed">{submitError}</p>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

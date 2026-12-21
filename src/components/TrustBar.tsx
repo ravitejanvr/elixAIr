@@ -1,10 +1,10 @@
-import { Lock, ShieldCheck, Globe, FileCheck } from "lucide-react";
+import { FileText, ShieldCheck, Globe, AlertTriangle } from "lucide-react";
 
 const items = [
-  { icon: Lock, label: "TLS 1.3 Encrypted" },
-  { icon: ShieldCheck, label: "Minimal Necessary Data" },
-  { icon: Globe, label: "Healthcare-Aligned Security" },
-  { icon: FileCheck, label: "Clinic-Controlled Data" },
+  { icon: FileText, label: "Pre-Visit Brief + Medication Safety" },
+  { icon: ShieldCheck, label: "Assistive — Doctor Signs Off" },
+  { icon: Globe, label: "Telugu / Hindi / English Intake" },
+  { icon: AlertTriangle, label: "Not for Emergency Use" },
 ];
 
 const TrustBar = () => (

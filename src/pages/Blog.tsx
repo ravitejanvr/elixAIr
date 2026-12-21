@@ -51,7 +51,7 @@ const Blog = () => {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: "Research & Insights — DATAelixAIr",
-    description: "Clinical research and evidence relevant to healthcare documentation and decision support.",
+    description: "Curated external research relevant to pre-visit intake, medication safety and clinical AI governance.",
     publisher: { "@type": "Organization", name: "elixAIr" },
   };
 
@@ -59,9 +59,9 @@ const Blog = () => {
     <div>
       <SEO
         title="Research & Insights — DATAelixAIr™ by elixAIr"
-        description="Clinical research and evidence relevant to healthcare documentation, decision support, and patient safety."
+        description="Curated external research on pre-visit intake, medication safety and clinical AI governance. Summaries link to the original sources."
+        jsonLd={jsonLd}
       />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* Hero */}
       <section className="pt-32 pb-14 bg-background">
@@ -70,6 +70,11 @@ const Blog = () => {
             <h1 className="font-display text-[clamp(2.2rem,4vw,3.5rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
               Research &amp; <em className="not-italic text-primary">Insights</em>
             </h1>
+            <p className="mt-4 text-muted-foreground font-light leading-relaxed">
+              Curated external research relevant to pre-visit intake, medication safety and clinical AI governance.
+              These are third-party publications, not DATAelixAIr studies, and are not medical advice. Cards marked
+              external open the original source.
+            </p>
           </motion.div>
         </div>
       </section>

@@ -6,31 +6,35 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import SEO from "@/components/SEO";
 import PatientTrustBanner from "@/components/PatientTrustBanner";
-import { CheckCircle2, Clock, Loader2, AlertTriangle, Users } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, AlertTriangle } from "lucide-react";
 import { VISIT_STATUS_CONFIG } from "@/layers/workflow/api";
 
 const PATIENT_STEPS = [
-  { key: "registered", label: "Checked In", icon: "📋" },
-  { key: "triage", label: "Initial Assessment", icon: "🩺" },
-  { key: "vitals", label: "Vitals Recorded", icon: "❤️" },
-  { key: "doctor", label: "With Doctor", icon: "👨‍⚕️" },
-  { key: "complete", label: "Visit Complete", icon: "✅" },
+  { key: "registered", label: "Checked in", icon: "📋" },
+  { key: "triage", label: "Initial assessment", icon: "🩺" },
+  { key: "vitals", label: "Vitals recorded", icon: "❤️" },
+  { key: "doctor", label: "With the doctor", icon: "👨‍⚕️" },
+  { key: "after", label: "After consultation (tests, pharmacy or billing)", icon: "🧾" },
+  { key: "complete", label: "Visit complete", icon: "✅" },
 ];
 
-// Average minutes per status (clinic-configurable in future)
-const AVG_DURATION_MINS: Record<string, number> = {
-  registered: 5,
-  triage: 5,
-  vitals: 5,
-  doctor: 15,
-  lab: 10,
-  pharmacy: 5,
-  billing: 5,
+// Labels for statuses the shared config does not name yet.
+const STATUS_LABEL_FALLBACK: Record<string, string> = {
+  consultation_complete: "Consultation complete",
 };
+
+interface VisitStatusData {
+  id: string;
+  status: string;
+  token_number: number | null;
+  check_in_time: string;
+  clinic_id: string;
+  patients: { name: string } | null;
+}
 
 export default function VisitStatus() {
   const { visitId } = useParams<{ visitId: string }>();
-  const [visit, setVisit] = useState<any>(null);
+  const [visit, setVisit] = useState<VisitStatusData | null>(null);
   const [queuePosition, setQueuePosition] = useState<number | null>(null);
   const [estimatedWait, setEstimatedWait] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +42,7 @@ export default function VisitStatus() {
 
   useEffect(() => {
     if (!visitId) {
-      setError("Invalid visit link");
+      setError("This visit link is invalid. Please ask reception for help.");
       setLoading(false);
       return;
     }
@@ -61,12 +65,12 @@ export default function VisitStatus() {
       .maybeSingle();
     
     if (fetchError || !data) {
-      setError("Visit not found or link expired");
+      setError("We could not find this visit, or the link has expired. Please ask reception for help.");
       setLoading(false);
       return;
     }
     
-    setVisit(data);
+    setVisit(data as VisitStatusData);
     
     // Calculate queue position
     const { data: queueData } = await supabase
@@ -93,10 +97,11 @@ export default function VisitStatus() {
       triage: 1,
       vitals: 2,
       doctor: 3,
-      lab: 3,
-      pharmacy: 3,
-      billing: 3,
-      complete: 4,
+      consultation_complete: 4,
+      lab: 4,
+      pharmacy: 4,
+      billing: 4,
+      complete: 5,
     };
     return mapping[status] ?? 0;
   };
@@ -117,8 +122,9 @@ export default function VisitStatus() {
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
+            <SEO title="Your Visit Status | DATAelixAIr" description="Track your clinic visit." noindex />
             <AlertTriangle className="h-10 w-10 text-destructive mx-auto" />
-            <h2 className="text-lg font-semibold text-foreground">Unable to Load</h2>
+            <h2 className="text-lg font-semibold text-foreground">Unable to load</h2>
             <p className="text-sm text-muted-foreground">{error}</p>
           </CardContent>
         </Card>
@@ -126,34 +132,36 @@ export default function VisitStatus() {
     );
   }
 
+  if (!visit) return null;
   const isComplete = visit.status === "complete";
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title="Your Visit Status | DATAelixAIr" description="Track your clinic visit in real-time" />
+      <SEO title="Your Visit Status | DATAelixAIr" description="Track your clinic visit." noindex />
       
       {/* Header */}
       <div className="bg-card border-b border-border px-4 py-4">
         <div className="max-w-md mx-auto">
-          <h1 className="text-lg font-bold text-foreground">Your Visit Status</h1>
+          <h1 className="text-lg font-bold text-foreground">Your visit status</h1>
           <p className="text-xs text-muted-foreground">
-            {(visit.patients as any)?.name || "Patient"} · Token #{visit.token_number || "–"}
+            {visit.patients?.name || "Patient"}
+            {visit.token_number ? ` · Token #${visit.token_number}` : ""}
           </p>
         </div>
       </div>
 
       <div className="max-w-md mx-auto p-4 space-y-4">
         {/* Queue Position Card */}
-        {!isComplete && (
+        {currentStep < 3 && (
           <Card className="border-primary/20 bg-primary/[0.03]">
             <CardContent className="py-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Queue Position</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Queue position</p>
                   <p className="text-3xl font-bold text-primary">{queuePosition}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Est. Wait</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Approx. wait</p>
                   <p className="text-2xl font-bold text-foreground">
                     {estimatedWait && estimatedWait < 60 
                       ? `${estimatedWait} min` 
@@ -166,7 +174,7 @@ export default function VisitStatus() {
               </div>
               <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                 <Clock className="h-3 w-3" />
-                <span>Check-in: {new Date(visit.check_in_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>Checked in at {new Date(visit.check_in_time).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}. Waiting times vary — reception can give you the latest estimate.</span>
               </div>
             </CardContent>
           </Card>
@@ -176,9 +184,9 @@ export default function VisitStatus() {
         <Card>
           <CardContent className="py-4">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-semibold text-foreground">Visit Progress</p>
+              <p className="text-xs font-semibold text-foreground">Visit progress</p>
               <Badge variant={isComplete ? "default" : "outline"} className={isComplete ? "bg-emerald-500" : ""}>
-                {VISIT_STATUS_CONFIG[visit.status]?.label || visit.status}
+                {VISIT_STATUS_CONFIG[visit.status]?.label || STATUS_LABEL_FALLBACK[visit.status] || "In progress"}
               </Badge>
             </div>
             <Progress value={progressPercent} className="h-2 mb-4" />
@@ -216,9 +224,11 @@ export default function VisitStatus() {
           <Card className="border-emerald-500/30 bg-emerald-500/5">
             <CardContent className="py-6 text-center">
               <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto mb-3" />
-              <h2 className="text-lg font-semibold text-foreground">Visit Complete</h2>
+              <h2 className="text-lg font-semibold text-foreground">Visit complete</h2>
               <p className="text-sm text-muted-foreground mt-1">
-                Thank you for visiting. Your report will be sent to you shortly.
+                Thank you for visiting. Your clinic will share your report and any
+                next steps with you — please ask reception if you have not received
+                them.
               </p>
             </CardContent>
           </Card>

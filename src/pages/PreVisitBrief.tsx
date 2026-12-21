@@ -12,7 +12,7 @@
  * demo-grade outside en/hi/te/ta with no real translation behind it.
  */
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -94,7 +94,8 @@ export default function PreVisitBrief() {
         await submitBrief(extractedFields, data.dropped_fields ?? [], data.visit_id);
       }
     } catch (e) {
-      setErrorMessage(e instanceof Error ? e.message : "Something went wrong");
+      console.error("Pre-visit brief error:", e);
+      setErrorMessage("We could not prepare your brief just now. Please try again, or tell reception when you arrive.");
       setStep("error");
     }
   };
@@ -133,7 +134,8 @@ export default function PreVisitBrief() {
 
       setStep("done");
     } catch (e) {
-      setErrorMessage(e instanceof Error ? e.message : "Something went wrong");
+      console.error("Pre-visit brief error:", e);
+      setErrorMessage("We could not prepare your brief just now. Please try again, or tell reception when you arrive.");
       setStep("error");
     }
   };
@@ -142,11 +144,12 @@ export default function PreVisitBrief() {
   if (visitValid === false) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <SEO title="Pre-Visit Brief | DATAelixAIr" description="Tell us what is bringing you in today." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
             <AlertTriangle className="h-10 w-10 text-destructive mx-auto" />
-            <h2 className="text-lg font-semibold text-foreground">Invalid Link</h2>
-            <p className="text-sm text-muted-foreground">This intake link is invalid or expired. Ask reception for a new link.</p>
+            <h2 className="text-lg font-semibold text-foreground">Invalid link</h2>
+            <p className="text-sm text-muted-foreground">This intake link is invalid or has expired. Please ask reception for a new link.</p>
           </CardContent>
         </Card>
       </div>
@@ -166,11 +169,11 @@ export default function PreVisitBrief() {
   if (step === "done") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <SEO title="Pre-Visit Brief Complete | DATAelixAIr" description="Your pre-visit brief has been submitted." />
+        <SEO title="Pre-Visit Brief Complete | DATAelixAIr" description="Your pre-visit brief has been submitted." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
             <CheckCircle2 className="h-14 w-14 text-primary mx-auto" />
-            <h2 className="text-xl font-semibold text-foreground">Thank You!</h2>
+            <h2 className="text-xl font-semibold text-foreground">Thank you!</h2>
             <p className="text-sm text-muted-foreground">Your pre-visit brief has been prepared for your doctor.</p>
             <p className="text-xs text-muted-foreground">You may close this page.</p>
           </CardContent>
@@ -181,14 +184,21 @@ export default function PreVisitBrief() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <SEO title="Pre-Visit Brief | DATAelixAIr" description="Tell us what's bringing you in today." />
+      <SEO title="Pre-Visit Brief | DATAelixAIr" description="Tell us what is bringing you in today." noindex />
       <Card className="max-w-md w-full">
         <CardContent className="pt-6 pb-6 space-y-4">
           {step === "intake" && (
             <>
               <h2 className="text-lg font-semibold text-foreground">What brings you in today?</h2>
               <p className="text-sm text-muted-foreground">
-                Describe what you're experiencing in your own words. Your doctor will see exactly what you wrote.
+                Describe what you are experiencing in your own words, including any
+                medicines you take and allergies you know of. Your words are saved as
+                written and summarised into a brief for your doctor to review — the
+                summary does not replace what you wrote.
+              </p>
+              <p className="text-xs text-destructive/90 leading-relaxed">
+                If this is an emergency, call 112 or go to the nearest hospital — do
+                not wait to finish this form.
               </p>
               <Textarea
                 value={rawText}
@@ -200,17 +210,24 @@ export default function PreVisitBrief() {
               <Button className="w-full" disabled={!rawText.trim()} onClick={handleExtract}>
                 Continue
               </Button>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Your clinic's care team will see this information. See our{" "}
+                <Link to="/privacy" className="text-primary underline">Privacy Policy</Link>.
+              </p>
             </>
           )}
 
           {step === "followup" && (
             <>
-              <h2 className="text-lg font-semibold text-foreground">A couple more questions</h2>
-              <p className="text-sm text-muted-foreground">These help your doctor prepare — feel free to skip any.</p>
+              <h2 className="text-lg font-semibold text-foreground">
+                {followUpQuestions.length === 1 ? "One more question" : "A few more questions"}
+              </h2>
+              <p className="text-sm text-muted-foreground">These help your doctor prepare — feel free to skip any of them.</p>
               {followUpQuestions.map((q) => (
                 <div key={q.field} className="space-y-1">
-                  <label className="text-sm font-medium text-foreground">{q.suggested_questions?.[0]}</label>
+                  <label htmlFor={`followup-${q.field}`} className="text-sm font-medium text-foreground">{q.suggested_questions?.[0]}</label>
                   <Textarea
+                    id={`followup-${q.field}`}
                     value={followUpAnswers[q.field] ?? ""}
                     onChange={(e) => setFollowUpAnswers(prev => ({ ...prev, [q.field]: e.target.value }))}
                     rows={2}
@@ -220,6 +237,7 @@ export default function PreVisitBrief() {
               ))}
               <Button
                 className="w-full"
+                disabled={!visitId}
                 onClick={() => visitId && submitBrief(fields, droppedFields, visitId)}
               >
                 Submit
@@ -236,9 +254,9 @@ export default function PreVisitBrief() {
           {step === "error" && (
             <>
               <AlertTriangle className="h-10 w-10 text-destructive mx-auto" />
-              <p className="text-sm text-destructive text-center">{errorMessage}</p>
+              <p role="alert" className="text-sm text-destructive text-center">{errorMessage}</p>
               <Button className="w-full" variant="outline" onClick={() => setStep("intake")}>
-                Try Again
+                Try again
               </Button>
             </>
           )}

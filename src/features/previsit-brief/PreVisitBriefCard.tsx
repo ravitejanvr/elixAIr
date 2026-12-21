@@ -8,8 +8,16 @@ import { Label } from "@/components/ui/label";
 import type { PreVisitBrief } from "./types";
 import { signOff } from "./engine";
 import { BRIEF_STRINGS } from "./i18n";
+import type { BriefSectionId } from "../speciality-config/config";
 
-export default function PreVisitBriefCard({ brief: initial }: { brief: PreVisitBrief }) {
+export default function PreVisitBriefCard({ brief: initial, sections }: {
+  brief: PreVisitBrief;
+  /** Speciality-config brief sections. Safety sections (red flags,
+   *  interaction, sign-off) always render regardless of config. */
+  sections?: BriefSectionId[];
+}) {
+  const show = (id: BriefSectionId) =>
+    !sections || sections.includes(id) || id === "redFlags" || id === "interaction" || id === "signOff";
   const [brief, setBrief] = useState(initial);
   const [reason, setReason] = useState("");
   const [err, setErr] = useState("");
@@ -30,7 +38,7 @@ export default function PreVisitBriefCard({ brief: initial }: { brief: PreVisitB
             <Badge variant={flagged ? "destructive" : "secondary"}>{flagged ? t.doctorReviewRequired : t.readyForReview}</Badge>
           </div>
         </div>
-        <p className="text-sm leading-relaxed text-muted-foreground">{brief.summary}</p>
+        {show("summary") && <p className="text-sm leading-relaxed text-muted-foreground">{brief.summary}</p>}
       </CardHeader>
 
       <CardContent className="space-y-5">
@@ -41,7 +49,7 @@ export default function PreVisitBriefCard({ brief: initial }: { brief: PreVisitB
           </div>
         ))}
 
-        <section aria-label={t.symptoms}>
+        {show("symptoms") && <section aria-label={t.symptoms}>
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Stethoscope className="h-4 w-4 text-primary" /> {t.symptoms}</h3>
           <div className="flex flex-wrap gap-2">
             {brief.symptoms.map((s) => (
@@ -50,21 +58,21 @@ export default function PreVisitBriefCard({ brief: initial }: { brief: PreVisitB
               </Badge>
             ))}
           </div>
-        </section>
+        </section>}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <section aria-label={t.medications} className="rounded-xl border border-border bg-background p-4">
+        {(show("medications") || show("allergiesConditions")) && <div className="grid gap-4 sm:grid-cols-2">
+          {show("medications") && <section aria-label={t.medications} className="rounded-xl border border-border bg-background p-4">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Pill className="h-4 w-4 text-primary" /> {t.medications}</h3>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
               {brief.medications.length ? brief.medications.map((m) => <li key={m.name}>{m.name}{m.dose ? ` ${m.dose}` : ""}{m.frequency ? ` · ${m.frequency}` : ""}</li>) : <li>{t.noneRecordedConfirm}</li>}
             </ul>
-          </section>
-          <section aria-label={t.allergiesConditions} className="rounded-xl border border-border bg-background p-4">
+          </section>}
+          {show("allergiesConditions") && <section aria-label={t.allergiesConditions} className="rounded-xl border border-border bg-background p-4">
             <h3 className="mb-2 text-sm font-semibold">{t.allergiesConditions}</h3>
             <p className="text-sm text-muted-foreground">{t.allergies}: {brief.allergies.join(", ") || t.noneRecordedConfirmShort}</p>
             <p className="mt-1 text-sm text-muted-foreground">{t.conditions}: {brief.conditions.join(", ") || t.noneRecorded}</p>
-          </section>
-        </div>
+          </section>}
+        </div>}
 
         <section aria-label={t.interactionCheck} className={`rounded-xl border p-4 text-sm ${brief.interaction.status === "unavailable" || brief.interaction.flags.length ? "border-destructive/30 bg-destructive/10" : "border-border bg-background"}`}>
           <h3 className="mb-1 flex items-center gap-2 font-semibold">
@@ -102,12 +110,12 @@ export default function PreVisitBriefCard({ brief: initial }: { brief: PreVisitB
           </p>
         )}
 
-        <details className="rounded-xl border border-border bg-background p-4 text-sm">
+        {show("audit") && <details className="rounded-xl border border-border bg-background p-4 text-sm">
           <summary className="cursor-pointer font-semibold">{t.auditLedger}</summary>
           <ul className="mt-3 space-y-1 font-mono text-xs text-muted-foreground">
             {brief.audit.map((a, i) => <li key={i}>{a.at} · {t.auditEvents[a.event] ?? a.event} · {a.detail}</li>)}
           </ul>
-        </details>
+        </details>}
       </CardContent>
     </Card>
   );

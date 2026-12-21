@@ -8,6 +8,12 @@ const RULES:{re:RegExp;flag:RedFlag}[]=[
 {re:/suicid|self.harm|ఆత్మహత్య|आत्महत्या/i,flag:{code:"RF-SELF-HARM",label:"Self-harm risk disclosed",action:"Safety assessment, do not leave alone"}},
 {re:/bleed|blood vomit|రక్తం|खून/i,flag:{code:"RF-BLEED",label:"Bleeding reported",action:"Assess severity/source urgently"}},
 {re:/pregnan.*(pain|bleed)|గర్భం/i,flag:{code:"RF-PREG",label:"Pregnancy with pain/bleeding",action:"Urgent obstetric review"}},
+{re:/low blood sugar|hypoglyc|షుగర్ తగ్గ|शुगर कम/i,flag:{code:"RF-HYPOGLYCAEMIA",label:"Low blood sugar episode reported",action:"Check glucose, review diabetes medicines urgently"}},
+{re:/foot (wound|ulcer)|పాదాల గాయం|पैर का घाव/i,flag:{code:"RF-FOOT-ULCER",label:"Foot wound/ulcer in diabetes context",action:"Examine foot, assess infection and circulation"}},
+{re:/faint|palpitation|మూర్ఛపోవడం|बेहोशी/i,flag:{code:"RF-SYNCOPE",label:"Fainting or palpitations reported",action:"ECG, BP lying/standing, urgent cardiac review"}},
+{re:/baby.*fever|child.*fever|poor feeding|పిల్లలకు జ్వరం|बच्चे को बुखार/i,flag:{code:"RF-CHILD-FEVER",label:"Child fever with poor feeding",action:"Assess hydration and danger signs urgently"}},
+{re:/reduced (baby|fetal) movement|baby movements reduced|బిడ్డ కదలికలు తగ్గ|बच्चे की हलचल कम/i,flag:{code:"RF-FETAL-MOVEMENT",label:"Reduced fetal movements",action:"Urgent obstetric assessment today"}},
+{re:/severe headache|vision changes|తీవ్రమైన తలనొప్పి|तेज़ सिर दर्द/i,flag:{code:"RF-HEADACHE-VISION",label:"Severe headache / vision changes",action:"Check BP, urgent review (pre-eclampsia if pregnant)"}},
 ];
 // SNOMED hook: local fixture only; production must call terminology-service
 const SNOMED:Record<string,string>={fever:"386661006",cough:"49727002","chest pain":"29857009",headache:"25064002","stomach pain":"21522001",diabetes:"73211009",hypertension:"38341003",asthma:"195967001"};

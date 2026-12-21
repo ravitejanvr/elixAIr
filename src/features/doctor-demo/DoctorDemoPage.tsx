@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import SEO from "@/components/SEO";
 import { browserVisitStore, createVisitToken, visitLink } from "../visit-qr/visitToken";
 import { editBrief, loadDemoCases, signOff, type DemoCase } from "./demoCases";
+import { Link } from "react-router-dom";
+import { SPECIALITY_PRESETS, effectiveStoredConfig, sectionEnabled } from "../speciality-config/config";
 
 // Perfect-demo surface for a doctor: queue (red-flag first) → one-screen
 // brief → source transcript/uploads → edit/sign-off → print. Synthetic
@@ -28,6 +30,8 @@ export default function DoctorDemoPage() {
   const [showQr, setShowQr] = useState(false);
   const [qrRef, setQrRef] = useState("SYNTHETIC-104");
   const [qr, setQr] = useState<{ link: string; exp: number } | null>(null);
+  const [config] = useState(effectiveStoredConfig);
+  const showSection = (id: Parameters<typeof sectionEnabled>[1]) => sectionEnabled(config, id);
 
   const load = useCallback(async () => {
     setCases(null); setError("");
@@ -58,9 +62,10 @@ export default function DoctorDemoPage() {
       <header className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Doctor demo — waiting briefs</h1>
-          <p className="text-sm text-muted-foreground">{CLINIC.doctorName} · {CLINIC.clinicName} · synthetic cases only, assistive — doctor decides</p>
+          <p className="text-sm text-muted-foreground">{config.doctorName} · {config.clinicName} · {SPECIALITY_PRESETS[config.speciality].label} preset · synthetic cases only, assistive — doctor decides</p>
         </div>
         <div className="flex gap-2">
+          <Button asChild variant="outline"><Link to="/customise-demo">Customise speciality</Link></Button>
           <Button variant="outline" onClick={() => setShowQr((s) => !s)}><QrCode className="mr-2 h-4 w-4" /> New patient QR</Button>
           <Button variant="ghost" onClick={load}><RefreshCw className="mr-2 h-4 w-4" /> Reset demo</Button>
         </div>
@@ -135,24 +140,24 @@ export default function DoctorDemoPage() {
               {selected.brief.interaction.status === "unavailable" && (
                 <p role="alert" className="mt-3 rounded-lg bg-destructive/10 p-3 text-sm">Interaction check NOT done — manual review required.</p>)}
 
-              <p className="mt-4 leading-relaxed">{selected.brief.summary}</p>
+              {showSection("summary") && <p className="mt-4 leading-relaxed">{selected.brief.summary}</p>}
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border p-3"><h3 className="text-sm font-semibold">Symptoms</h3>
+              {(showSection("symptoms") || showSection("medications") || showSection("allergiesConditions")) && <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                {showSection("symptoms") && <div className="rounded-lg border p-3"><h3 className="text-sm font-semibold">Symptoms</h3>
                   <div className="mt-2 flex flex-wrap gap-1">{selected.brief.symptoms.map((s) =>
-                    <Badge key={s.text} variant="outline">{s.text}{s.code ? ` · ${s.code}` : ""}</Badge>)}</div></div>
-                <div className="rounded-lg border p-3"><h3 className="text-sm font-semibold">Medications</h3>
+                    <Badge key={s.text} variant="outline">{s.text}{s.code ? ` · ${s.code}` : ""}</Badge>)}</div></div>}
+                {showSection("medications") && <div className="rounded-lg border p-3"><h3 className="text-sm font-semibold">Medications</h3>
                   <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">{selected.brief.medications.length
                     ? selected.brief.medications.map((m) => <li key={m.name}>{m.name}{m.dose ? ` ${m.dose}` : ""}{m.frequency ? ` · ${m.frequency}` : ""}</li>)
-                    : <li>None recorded — confirm</li>}</ul></div>
-                <div className="rounded-lg border p-3"><h3 className="text-sm font-semibold">Allergies / conditions</h3>
+                    : <li>None recorded — confirm</li>}</ul></div>}
+                {showSection("allergiesConditions") && <div className="rounded-lg border p-3"><h3 className="text-sm font-semibold">Allergies / conditions</h3>
                   <p className="mt-1 text-sm text-muted-foreground">Allergies: {selected.brief.allergies.join(", ") || "none recorded — confirm"}</p>
-                  <p className="text-sm text-muted-foreground">Conditions: {selected.brief.conditions.join(", ") || "none recorded"}</p></div>
-              </div>
+                  <p className="text-sm text-muted-foreground">Conditions: {selected.brief.conditions.join(", ") || "none recorded"}</p></div>}
+              </div>}
 
-              <ol className="mt-4 space-y-1 border-l-2 border-border pl-4 text-sm text-muted-foreground" aria-label="Timeline">
+              {showSection("timeline") && <ol className="mt-4 space-y-1 border-l-2 border-border pl-4 text-sm text-muted-foreground" aria-label="Timeline">
                 {selected.timeline.map((t) => <li key={t.at + t.event}><span className="font-mono text-xs">{t.at}</span> · {t.event}</li>)}
-              </ol>
+              </ol>}
 
               <div className="no-print mt-5 border-t pt-4">
                 {selected.brief.signOff.status !== "pending"
@@ -175,8 +180,8 @@ export default function DoctorDemoPage() {
                           <Button variant="outline" onClick={() => { setSummaryDraft(selected.brief.summary); setMedsDraft(selected.brief.medications.map((m) => m.name).join(", ")); setEditing(true); }}>
                             <Pencil className="mr-2 h-4 w-4" /> Edit brief</Button>
                         </div></div>}
-                <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer font-semibold">Audit trail</summary>
-                  <ul className="mt-1 space-y-1 font-mono">{selected.brief.audit.map((a, i) => <li key={i}>{a.at} · {a.event} · {a.detail}</li>)}</ul></details>
+                {showSection("audit") && <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer font-semibold">Audit trail</summary>
+                  <ul className="mt-1 space-y-1 font-mono">{selected.brief.audit.map((a, i) => <li key={i}>{a.at} · {a.event} · {a.detail}</li>)}</ul></details>}
               </div>
             </article>
           )}

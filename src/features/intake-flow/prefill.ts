@@ -32,17 +32,18 @@ export interface PrefillResult {
   summary: PrefillSummaryItem[];
 }
 
-/** Next step index after `from`, skipping pre-filled skippable steps. */
-export function findNextStepIndex(from: number, filled: StepId[]): number {
-  let i = Math.min(from + 1, STEPS.length - 1);
-  while (i < STEPS.length - 1 && filled.includes(STEPS[i]) && !NEVER_SKIP.includes(STEPS[i])) i++;
+/** Next step index after `from`, skipping pre-filled skippable steps.
+ *  `steps` is the config-enabled step list (defaults to all steps). */
+export function findNextStepIndex(from: number, filled: StepId[], steps: StepId[] = STEPS): number {
+  let i = Math.min(from + 1, steps.length - 1);
+  while (i < steps.length - 1 && filled.includes(steps[i]) && !NEVER_SKIP.includes(steps[i])) i++;
   return i;
 }
 
 /** Previous step index before `from`, skipping pre-filled skippable steps. */
-export function findPrevStepIndex(from: number, filled: StepId[]): number {
+export function findPrevStepIndex(from: number, filled: StepId[], steps: StepId[] = STEPS): number {
   let i = Math.max(from - 1, 0);
-  while (i > 0 && filled.includes(STEPS[i]) && !NEVER_SKIP.includes(STEPS[i])) i--;
+  while (i > 0 && filled.includes(steps[i]) && !NEVER_SKIP.includes(steps[i])) i--;
   return i;
 }
 
@@ -251,6 +252,12 @@ const RED_FLAG_PHRASES: [Exclude<RedFlagId, "none">, string[]][] = [
   ["weaknessSlurred", ["slurred speech", "speech slurred", "face drooping", "one-sided weakness", "weakness on one side", "మాట తడబడ", "बोलने में लड़खड़ाहट"]],
   ["bleeding", ["bleeding", "blood loss", "రక్తస్రావం", "रक्तस्राव", "खून बह"]],
   ["selfHarm", ["self-harm", "self harm", "kill myself", "suicidal", "ఆత్మహాని", "आत्महानि", "खुद को मार"]],
+  ["lowBloodSugar", ["low blood sugar", "hypoglycaemia", "hypoglycemia", "sugar dropped", "షుగర్ తగ్గ", "शुगर कम"]],
+  ["footWoundUlcer", ["foot wound", "foot ulcer", "wound on foot", "పాదాల గాయం", "पैर का घाव"]],
+  ["faintingPalpitations", ["fainted", "fainting", "palpitations", "heart racing", "మూర్ఛపోయాను", "बेहोश"]],
+  ["infantFeverPoorFeeding", ["baby has fever", "child has fever", "not feeding", "poor feeding", "పిల్లలకు జ్వరం", "बच्चे को बुखार"]],
+  ["reducedFetalMovement", ["baby movements reduced", "reduced baby movements", "baby not moving", "బిడ్డ కదలికలు తగ్గ", "बच्चे की हलचल कम"]],
+  ["severeHeadacheVision", ["severe headache", "vision changes", "blurred vision", "తీవ్రమైన తలనొప్పి", "तेज़ सिर दर्द"]],
 ];
 
 function extractRedFlags(clauses: string[], text: string): RedFlagId[] {

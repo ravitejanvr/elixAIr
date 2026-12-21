@@ -4,6 +4,7 @@ import { AlertTriangle } from "lucide-react";
 import TypeformIntake from "./TypeformIntake";
 import type { Language } from "../previsit-brief/types";
 import { browserVisitStore } from "../visit-qr/visitToken";
+import { decodeConfigParam } from "../speciality-config/config";
 
 // Full-screen Typeform-feel intake, minimal chrome.
 // - No ?visit= token: synthetic/local demo, brief shown on screen.
@@ -16,6 +17,9 @@ export default function IntakeFlowPage() {
   const [language, setLanguage] = useState<Language>("en");
   const [params] = useSearchParams();
   const token = params.get("visit");
+  // ?config= carries the exact speciality/clinic/doctor config (admin preview
+  // link); otherwise TypeformIntake uses the saved demo config / GP preset.
+  const config = decodeConfigParam(params.get("config")) ?? undefined;
   const opened = useMemo(
     () => (token ? browserVisitStore().open(token) : null),
     [token],
@@ -43,6 +47,7 @@ export default function IntakeFlowPage() {
     const payload = opened.payload;
     return (
       <TypeformIntake
+        config={config}
         language={language}
         onLanguageChange={setLanguage}
         patientRef={payload.patientRef}
@@ -54,5 +59,5 @@ export default function IntakeFlowPage() {
     );
   }
 
-  return <TypeformIntake language={language} onLanguageChange={setLanguage} />;
+  return <TypeformIntake config={config} language={language} onLanguageChange={setLanguage} />;
 }

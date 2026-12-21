@@ -111,12 +111,15 @@ describe("smart voice/text pre-fill and skip", () => {
   it("navigation skips filled steps but never uploads/consent/review/redFlags", () => {
     const all = ["durationSeverity", "symptoms", "medications", "allergies", "conditions",
       "uploads", "consent", "review", "redFlags"] as const;
-    // after redFlags, everything skippable is filled → lands on uploads
-    expect(STEPS[findNextStepIndex(STEPS.indexOf("redFlags"), [...all])]).toBe("uploads");
+    // after redFlags, everything skippable is filled → lands on the
+    // speciality question (never pre-filled), then uploads
+    expect(STEPS[findNextStepIndex(STEPS.indexOf("redFlags"), [...all])]).toBe("speciality");
+    expect(STEPS[findNextStepIndex(STEPS.indexOf("speciality"), [...all])]).toBe("uploads");
     expect(STEPS[findNextStepIndex(STEPS.indexOf("uploads"), [...all])]).toBe("consent");
     expect(STEPS[findNextStepIndex(STEPS.indexOf("consent"), [...all])]).toBe("review");
-    // back from uploads skips filled steps, lands on redFlags for confirmation/edit
-    expect(STEPS[findPrevStepIndex(STEPS.indexOf("uploads"), [...all])]).toBe("redFlags");
+    // back from uploads lands on speciality, then skips filled steps to redFlags
+    expect(STEPS[findPrevStepIndex(STEPS.indexOf("uploads"), [...all])]).toBe("speciality");
+    expect(STEPS[findPrevStepIndex(STEPS.indexOf("speciality"), [...all])]).toBe("redFlags");
     expect(STEPS[findPrevStepIndex(STEPS.indexOf("review"), [...all])]).toBe("consent");
   });
 

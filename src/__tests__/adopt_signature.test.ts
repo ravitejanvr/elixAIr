@@ -5,9 +5,8 @@ import { SIGNATURE_STYLES, deriveInitials } from "../features/previsit-brief/Sig
 import { BRIEF_STRINGS } from "../features/previsit-brief/i18n";
 
 describe("modern adopt-signature sign-off", () => {
-  it("offers multiple handwriting styles and derives initials", () => {
-    expect(SIGNATURE_STYLES.length).toBeGreaterThanOrEqual(5);
-    expect(new Set(SIGNATURE_STYLES.map((s) => s.fontFamily)).size).toBe(SIGNATURE_STYLES.length);
+  it("one adopted signature only, derives initials", () => {
+    expect(SIGNATURE_STYLES.length).toBe(1);
     expect(deriveInitials("Dr Asha Rao")).toBe("AR");
     expect(deriveInitials("Dr Demo (synthetic)")).toBe("D");
   });
@@ -28,12 +27,16 @@ describe("modern adopt-signature sign-off", () => {
     expect(() => signOff(brief, { doctorRef: "d", doctorName: "Dr X", signature: { method: "style", value: "Dr X" } })).toThrow();
   });
 
-  it("UI has choose-style/draw/type, initials, preview, Adopt and Sign, certificate", () => {
+  it("UI is simple acknowledgement/name/signature/date, demo shows en/te/hi", () => {
     const pad = fs.readFileSync("src/features/previsit-brief/SignaturePad.tsx", "utf8");
-    for (const needle of ["SIGNATURE_STYLES", "deriveInitials", "onPointerDown", 'method: "typed"', "SigningCertificateDetails", "adoptNote"])
+    for (const needle of ["acknowledgement", "doctorLabel", "nameLabel", "signatureLabel", "dateLabel"])
       expect(pad).toContain(needle);
-    expect(fs.readFileSync("src/features/previsit-brief/PreVisitBriefCard.tsx", "utf8")).toContain("adoptAndSign");
-    expect(fs.readFileSync("src/features/doctor-demo/DoctorDemoPage.tsx", "utf8")).toContain("Adopt and Sign");
+    for (const banned of ["onPointerDown", "Choose style", "radiogroup"])
+      expect(pad).not.toContain(banned);
+    const demo = fs.readFileSync("src/features/previsit-brief/PreVisitDemo.tsx", "utf8");
+    for (const needle of ['"en"', '"te"', '"hi"', "English", "తెలుగు", "हिन्दी"]) expect(demo).toContain(needle);
+    expect(BRIEF_STRINGS.te.acknowledgement).toContain("సంతకం");
+    expect(BRIEF_STRINGS.te.doctorLabel).toBe("వైద్యుడు");
     for (const lang of ["en", "te", "hi"] as const) {
       expect(BRIEF_STRINGS[lang].adoptAndSign.length).toBeGreaterThan(3);
       expect(BRIEF_STRINGS[lang].certificate.length).toBeGreaterThan(3);

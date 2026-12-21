@@ -44,11 +44,10 @@ describe("UI cleanup + named doctor digital sign-off", () => {
     expect(() => signOff(brief, { doctorRef: "d", doctorName: "Dr X", signature: { method: "typed", value: " " } })).toThrow();
   });
 
-  it("signature pad offers draw and type in brief and doctor demo", () => {
+  it("one simple adopted signature in brief and doctor demo", () => {
     const pad = fs.readFileSync("src/features/previsit-brief/SignaturePad.tsx", "utf8");
-    expect(pad).toContain("onPointerDown");
-    expect(pad).toContain("toDataURL");
-    expect(pad).toContain('method: "typed"');
+    expect(pad).toContain("acknowledgement");
+    expect(pad).not.toContain("onPointerDown");
     expect(fs.readFileSync("src/features/previsit-brief/PreVisitBriefCard.tsx", "utf8")).toContain("SignaturePad");
     expect(fs.readFileSync("src/features/doctor-demo/DoctorDemoPage.tsx", "utf8")).toContain("SignaturePad");
   });

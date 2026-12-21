@@ -185,8 +185,8 @@ export default function DoctorDemoPage() {
                         }} />
                         {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
                         <div className="flex flex-wrap gap-2">
-                          <Button onClick={() => { if (!signature) { setActionError("Choose a style, draw, or type your signature before adopting."); return; } try { update({ ...selected, brief: signOff(selected.brief, { doctorRef: CLINIC.doctorId, doctorName: config.doctorName, signature }, reason || undefined) }); setSignature(null); setActionError(""); } catch { setActionError("Add a review reason before signing off a flagged brief."); } }}>
-                            <CheckCircle2 className="mr-2 h-4 w-4" /> Adopt and Sign — {config.doctorName}</Button>
+                          <Button onClick={() => { if (!signature) { setActionError("Enter your name to sign."); return; } try { update({ ...selected, brief: signOff(selected.brief, { doctorRef: CLINIC.doctorId, doctorName: config.doctorName, signature }, reason || undefined) }); setSignature(null); setActionError(""); } catch { setActionError("Add a review reason before signing off a flagged brief."); } }}>
+                            <CheckCircle2 className="mr-2 h-4 w-4" /> Sign — {config.doctorName}</Button>
                           <Button variant="outline" onClick={() => { setSummaryDraft(selected.brief.summary); setMedsDraft(selected.brief.medications.map((m) => m.name).join(", ")); setEditing(true); }}>
                             <Pencil className="mr-2 h-4 w-4" /> Edit brief</Button>
                         </div></div>}

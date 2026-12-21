@@ -508,8 +508,8 @@ const Index = () => {
       </section>
 
       {/* ═══ 8. EARLY ACCESS / PILOT ═══ */}
-      <section id="pilot" className="py-24 bg-card border-y border-border scroll-mt-20">
-        <div className="container mx-auto px-4 text-center max-w-2xl">
+      <section id="pilot" className="page-hero scroll-mt-20 border-y border-border bg-card py-24">
+        <div className="modern-card container mx-auto max-w-3xl px-6 py-14 text-center sm:px-12">
           <motion.div initial="hidden" whileInView="visible" variants={sectionIn} viewport={{ once: true }}>
             <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3">Early Access</p>
             <h2 className="font-display text-[clamp(1.8rem,3.5vw,2.8rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">

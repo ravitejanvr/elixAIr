@@ -8,8 +8,8 @@ const Footer = () => {
 
   return (
     <footer className="bg-dark border-t border-border/10">
-      <div className="container mx-auto px-4 py-10">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-5 mb-6">
+      <div className="container mx-auto px-4 py-14">
+        <div className="flex flex-col md:flex-row justify-between items-start gap-8 mb-10">
           <Link to="/" className="flex items-center gap-1.5 font-display font-extrabold text-xl">
             <img src={brainLogo} alt="DATAelixAIr" className="h-7 w-7 object-contain -mr-0.5" />
             <span>
@@ -32,7 +32,7 @@ const Footer = () => {
               { label: "Privacy Policy", to: "/privacy" },
               { label: "Terms of Use", to: "/terms" },
             ].map((l) => (
-              <Link key={l.label} to={l.to} className="text-xs text-dark-muted hover:text-primary transition-colors">
+              <Link key={l.label} to={l.to} className="text-sm text-dark-muted hover:text-primary transition-colors">
                 {l.label}
               </Link>
             ))}

@@ -176,7 +176,7 @@ export default function Auth() {
   return (
     <>
       <SEO title="Sign In — DATAelixAIr" description="Sign in to your Clinical Writing & Workflow Workspace." />
-      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+      <div className="page-hero min-h-screen flex items-center justify-center bg-background px-4 py-10">
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="max-w-md w-full">
           <div className="text-center mb-7">
             <div className="flex items-center justify-center gap-3 mb-3">

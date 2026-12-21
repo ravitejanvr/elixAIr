@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import SEO, { ORG_JSONLD } from "@/components/SEO";
+import { User, Mail, MapPin, Handshake, Languages, Send } from "lucide-react";
 
 const CONTACT_EMAIL = "raviteja.nvr@elixair.uk";
 
@@ -68,13 +69,13 @@ const Contact = () => {
     });
   };
 
-  const contactRows: { icon: string; label: string; value: string; href?: string }[] = [
-    { icon: "👤", label: "Lead Product Manager", value: "Raviteja Natukula, MBA — Global Healthcare Management" },
-    { icon: "📧", label: "Email", value: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
-    { icon: "🇬🇧", label: "UK", value: "+44 7471 522177", href: "tel:+447471522177" },
-    { icon: "🇮🇳", label: "India", value: "+91 9985 937007", href: "tel:+919985937007" },
-    { icon: "🤝", label: "Open To", value: "Clinic pilots, partners, investors and advisors" },
-    { icon: "🗣️", label: "Languages", value: "English, Hindi and Telugu" },
+  const contactRows: { icon: React.ReactNode; label: string; value: string; href?: string }[] = [
+    { icon: <User className="h-5 w-5" />, label: "Lead Product Manager", value: "Raviteja Natukula, MBA — Global Healthcare Management" },
+    { icon: <Mail className="h-5 w-5" />, label: "Email", value: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
+    { icon: <MapPin className="h-5 w-5" />, label: "UK", value: "+44 7471 522177", href: "tel:+447471522177" },
+    { icon: <MapPin className="h-5 w-5" />, label: "India", value: "+91 9985 937007", href: "tel:+919985937007" },
+    { icon: <Handshake className="h-5 w-5" />, label: "Open To", value: "Clinic pilots, partners, investors and advisors" },
+    { icon: <Languages className="h-5 w-5" />, label: "Languages", value: "English, Hindi and Telugu" },
   ];
 
   return (
@@ -82,7 +83,7 @@ const Contact = () => {
       <SEO title="Contact Us — DATAelixAIr™ by elixAIr" description="Talk to elixAIr about a DATAelixAIr™ pilot: pre-visit brief and medication-safety support for Indian primary care clinics, with doctor sign-off." />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(contactJsonLd) }} />
 
-      <section className="bg-dark pt-32 pb-24">
+      <section className="bg-dark page-hero pt-32 pb-24">
         <div className="container mx-auto px-4">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
             <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary-light mb-3.5">Get in Touch</p>
@@ -126,7 +127,7 @@ const Contact = () => {
             <motion.div initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
               {submitted ? (
                 <div className="text-center p-10 teal-muted-bg border teal-muted-border rounded-[20px]">
-                  <div className="text-4xl mb-3">✉️</div>
+                  <Send className="mx-auto mb-3 h-10 w-10 text-primary" />
                   <h3 className="font-display text-xl font-bold text-dark-foreground">Almost there</h3>
                   <p className="text-sm text-dark-muted mt-2">
                     Your email app should have opened with your message ready — please
@@ -138,7 +139,7 @@ const Contact = () => {
                   </p>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-3xl border border-dark-foreground/10 bg-dark-foreground/[0.03] p-6 shadow-2xl backdrop-blur sm:p-8">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="flex flex-col gap-2">
                       <label htmlFor="contact-first-name" className={labelClass}>First Name</label>

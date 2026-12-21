@@ -79,7 +79,7 @@ const Security = () => (
       description="How DATAelixAIr handles patient safety and data governance for the pre-visit brief: doctor sign-off, loud failure, access controls, audit logging, and compliance assessment in development."
     />
 
-    <section className="pt-32 pb-16 bg-background">
+    <section className="page-hero pt-32 pb-16 bg-background">
       <div className="container mx-auto px-4">
         <motion.div initial="hidden" animate="visible" className="max-w-2xl mx-auto text-center">
           <motion.p variants={fadeUp} custom={0} className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3.5">

@@ -115,3 +115,22 @@ describe("intake i18n: Telugu/Hindi translate everything", () => {
     }
   });
 });
+
+describe("typeform exact feel", () => {
+  it("OK / press-Enter / choose hints localised", () => {
+    for (const lang of ["te", "hi"] as const) {
+      expect(INTAKE_STRINGS[lang].pressEnter).not.toBe(INTAKE_STRINGS.en.pressEnter);
+      expect(INTAKE_STRINGS[lang].chooseOne).not.toBe(INTAKE_STRINGS.en.chooseOne);
+      expect(INTAKE_STRINGS[lang].chooseMany).not.toBe(INTAKE_STRINGS.en.chooseMany);
+      expect(INTAKE_STRINGS[lang].ok).toBe("OK");
+    }
+  });
+  it("full-screen numbered question, letter choices, chevrons, transitions", async () => {
+    const fs = await import("fs");
+    const src = fs.readFileSync("src/features/intake-flow/TypeformIntake.tsx", "utf8");
+    for (const marker of ["min-h-[100dvh]", "animate-typeform-in", "ChevronUp", "ChevronDown",
+      "pressEnter", "LETTERS", "border-b-2", "autoFocus", "role=\"progressbar\""]) {
+      expect(src, marker).toContain(marker);
+    }
+  });
+});

@@ -1,34 +1,53 @@
-import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, Mic, Square, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
-import { Textarea } from "@/components/ui/textarea";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, ChevronUp, FileUp, Mic, Square, X } from "lucide-react";
 import { buildBrief } from "../previsit-brief/engine";
 import type { Language, PreVisitBrief } from "../previsit-brief/types";
 import PreVisitBriefCard from "../previsit-brief/PreVisitBriefCard";
 import {
   EMPTY_ANSWERS, RED_FLAG_OPTIONS, STEPS, classifyUpload,
   toIntakeInput, validateStep, validateUpload,
-  type IntakeAnswers, type StepId,
+  type IntakeAnswers, type RedFlagId, type StepId,
 } from "./flow";
 import { INTAKE_STRINGS } from "./i18n";
 
-// One question at a time. Text + voice + uploads + consent + review → brief.
-// Demo/local: answers and file metadata stay in the browser; nothing is
-// uploaded to a server from this page. Production submission must go through
-// the visit-token functions with storage RLS, scanning and retention controls.
-// Selecting Telugu/Hindi re-renders every subsequent string from
-// INTAKE_STRINGS[language] — questions, buttons, validation, consent,
-// review and the brief banner; the brief card localises from brief.language.
+// Exact Typeform feel, native implementation (patient data stays in-app):
+// full-screen, one question centred, large type, numbered question with
+// arrow, letter-key choices, underline inputs, OK + "press Enter", slide
+// transitions, top progress bar, chevron navigation bottom-right.
+// Demo/local: answers/files stay in browser. Production must use visit-token
+// route with storage RLS, scanning, retention and DPDP consent records.
 const LANGS: { id: Language; label: string; speech: string }[] = [
   { id: "en", label: "English", speech: "en-IN" },
   { id: "te", label: "తెలుగు", speech: "te-IN" },
   { id: "hi", label: "हिन्दी", speech: "hi-IN" },
 ];
+const LETTERS = "ABCDEFG";
+
+const underline =
+  "w-full resize-none border-0 border-b-2 border-primary/40 bg-transparent pb-3 text-xl leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none sm:text-2xl";
+
+function Choice({
+  letter, label, selected, onClick, lang,
+}: { letter: string; label: string; selected: boolean; onClick: () => void; lang?: string }) {
+  return (
+    <button
+      type="button" lang={lang} onClick={onClick} aria-pressed={selected}
+      className={`group flex w-full items-center gap-3 rounded-md border px-3 py-3 text-left text-base transition-all duration-150 sm:text-lg ${
+        selected
+          ? "border-primary bg-primary/10 shadow-[inset_0_0_0_1px_hsl(var(--primary))]"
+          : "border-primary/40 bg-primary/[0.03] hover:bg-primary/10"
+      }`}
+    >
+      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border text-xs font-semibold ${
+        selected ? "border-primary bg-primary text-primary-foreground" : "border-primary/50 bg-background text-primary"
+      }`}>
+        {letter}
+      </span>
+      <span className="flex-1">{label}</span>
+      {selected && <Check className="h-5 w-5 shrink-0 text-primary" />}
+    </button>
+  );
+}
 
 export default function TypeformIntake({
   language,
@@ -38,30 +57,77 @@ export default function TypeformIntake({
   onLanguageChange?: (language: Language) => void;
 } = {}) {
   const [stepIdx, setStepIdx] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [a, setA] = useState<IntakeAnswers>({ ...EMPTY_ANSWERS, language: language ?? "en" });
   const [error, setError] = useState("");
   const [brief, setBrief] = useState<PreVisitBrief | null>(null);
   const [listening, setListening] = useState(false);
   const [voiceNote, setVoiceNote] = useState("");
   const recogRef = useRef<{ stop: () => void } | null>(null);
+  const advanceTimer = useRef<number | undefined>(undefined);
   const step: StepId = STEPS[stepIdx];
   const t = INTAKE_STRINGS[a.language];
   const set = (patch: Partial<IntakeAnswers>) => setA((p) => ({ ...p, ...patch }));
-  const chooseLanguage = (id: Language) => {
-    set({ language: id });
-    setError("");
-    setVoiceNote("");
-    onLanguageChange?.(id);
-  };
 
-  const next = async () => {
+  const next = useCallback(async () => {
     const err = validateStep(step, a);
     if (err) { setError(err); return; }
     setError("");
     if (step === "review") { setBrief(await buildBrief(toIntakeInput(a))); return; }
+    setDirection(1);
     setStepIdx((i) => Math.min(i + 1, STEPS.length - 1));
+  }, [step, a]);
+
+  const back = useCallback(() => {
+    window.clearTimeout(advanceTimer.current);
+    setError("");
+    if (brief) { setBrief(null); return; }
+    setDirection(-1);
+    setStepIdx((i) => Math.max(i - 1, 0));
+  }, [brief]);
+
+  const chooseLanguage = (id: Language) => {
+    set({ language: id });
+    setError(""); setVoiceNote("");
+    onLanguageChange?.(id);
+    // Typeform single-choice auto-advance
+    window.clearTimeout(advanceTimer.current);
+    advanceTimer.current = window.setTimeout(() => {
+      setDirection(1);
+      setStepIdx(1);
+    }, 300);
   };
-  const back = () => { setError(""); setStepIdx((i) => Math.max(i - 1, 0)); };
+
+  const toggleRedFlag = (opt: RedFlagId) =>
+    set({
+      redFlagChecks: opt === "none" && !a.redFlagChecks.includes(opt) ? [opt]
+        : a.redFlagChecks.includes(opt) ? a.redFlagChecks.filter((r) => r !== opt)
+        : [...a.redFlagChecks.filter((r) => r !== "none"), opt],
+    });
+
+  // Keyboard: Enter continues (Shift+Enter = newline in long text),
+  // letter keys pick choices, number keys pick severity.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (brief) return;
+      const target = e.target as HTMLElement | null;
+      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        void next();
+        return;
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      const letterIdx = LETTERS.indexOf(e.key.toUpperCase());
+      if (step === "language" && letterIdx >= 0 && letterIdx < LANGS.length) chooseLanguage(LANGS[letterIdx].id);
+      else if (step === "redFlags" && letterIdx >= 0 && letterIdx < RED_FLAG_OPTIONS.length) toggleRedFlag(RED_FLAG_OPTIONS[letterIdx]);
+      else if (step === "consent" && letterIdx === 0) set({ consent: !a.consent });
+      else if (step === "durationSeverity" && /^[1-5]$/.test(e.key)) set({ severity: Number(e.key) as IntakeAnswers["severity"] });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [next, step, a.consent, a.redFlagChecks, brief]);
 
   const toggleVoice = () => {
     if (listening) { recogRef.current?.stop(); setListening(false); return; }
@@ -97,133 +163,189 @@ export default function TypeformIntake({
     setError(""); set({ uploads });
   };
 
-  if (brief) return (
-    <div className="space-y-4" lang={a.language}>
-      <p className="flex items-center gap-2 text-sm"><CheckCircle2 className="h-4 w-4 text-primary" /> {t.briefPrepared}</p>
-      <PreVisitBriefCard brief={brief} />
-    </div>
-  );
+  const progress = brief ? 100 : ((stepIdx + 1) / STEPS.length) * 100;
 
   return (
-    <Card className="mx-auto w-full max-w-2xl shadow-card" lang={a.language}>
-      <CardContent className="space-y-6 p-6 sm:p-8"
-        onKeyDown={(e) => { if (e.key === "Enter" && step !== "chiefComplaint") { e.preventDefault(); void next(); } }}>
-        <div className="space-y-2">
-          <Progress value={((stepIdx + 1) / STEPS.length) * 100} aria-label={t.progressLabel} />
-          <p className="text-xs text-muted-foreground">{t.questionOf(stepIdx + 1, STEPS.length)}</p>
-        </div>
-        <h2 className="font-display text-2xl font-bold">{t.questions[step]}</h2>
+    <div className="relative flex min-h-[100dvh] flex-col bg-background text-foreground" lang={a.language}>
+      {/* progress bar, Typeform-style */}
+      <div className="fixed inset-x-0 top-0 z-20 h-1 bg-primary/15" role="progressbar"
+        aria-label={t.progressLabel} aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-full bg-primary transition-all duration-500 ease-out" style={{ width: `${progress}%` }} />
+      </div>
+      <header className="flex items-center justify-between px-5 pt-5 sm:px-8">
+        <span className="text-sm font-bold tracking-tight">DATAelixAIr</span>
+        <span className="text-xs text-muted-foreground">{t.questionOf(Math.min(stepIdx + 1, STEPS.length), STEPS.length)}</span>
+      </header>
 
-        {step === "language" && (
-          <div className="flex flex-wrap gap-3">
-            {LANGS.map((l) => (
-              <Button key={l.id} lang={l.id} variant={a.language === l.id ? "default" : "outline"} onClick={() => chooseLanguage(l.id)}>{l.label}</Button>
-            ))}
+      <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col justify-center px-6 py-16 sm:px-10">
+        {brief ? (
+          <div key="brief" className="space-y-5 motion-safe:animate-typeform-in">
+            <p className="flex items-center gap-2 text-lg"><Check className="h-5 w-5 text-primary" /> {t.briefPrepared}</p>
+            <PreVisitBriefCard brief={brief} />
           </div>
-        )}
+        ) : (
+          <div key={step} className={direction === 1 ? "motion-safe:animate-typeform-in" : "motion-safe:animate-typeform-in-back"}>
+            <div className="flex items-start gap-3">
+              <span className="mt-2 shrink-0 text-sm font-medium text-primary sm:mt-3">
+                {stepIdx + 1} <span aria-hidden>→</span>
+              </span>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-2xl font-normal leading-snug sm:text-[32px] sm:leading-[1.3]">
+                  {t.questions[step]}
+                </h1>
+                {step === "language" && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.pageIntro}</p>}
+                {(step === "language" || step === "consent") && (
+                  <p className="mt-2 text-sm text-muted-foreground">{t.chooseOne}</p>
+                )}
+                {step === "redFlags" && <p className="mt-2 text-sm text-muted-foreground">{t.chooseMany}</p>}
 
-        {step === "chiefComplaint" && (
-          <div className="space-y-3">
-            <Textarea autoFocus rows={4} value={a.chiefComplaint} placeholder={t.typePlaceholder}
-              onChange={(e) => set({ chiefComplaint: e.target.value })} aria-label={t.chiefComplaintLabel} />
-            <Button type="button" variant="outline" onClick={toggleVoice}>
-              {listening ? <Square className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}
-              {listening ? t.stop : t.speak}
-            </Button>
-            {a.voiceTranscript && <p className="text-sm text-muted-foreground">{t.heard(a.voiceTranscript)}</p>}
-            {voiceNote && <p className="text-sm text-muted-foreground">{voiceNote}</p>}
-          </div>
-        )}
+                <div className="mt-8">
+                  {step === "language" && (
+                    <div className="max-w-md space-y-2">
+                      {LANGS.map((l, i) => (
+                        <Choice key={l.id} letter={LETTERS[i]} label={l.label} lang={l.id}
+                          selected={a.language === l.id} onClick={() => chooseLanguage(l.id)} />
+                      ))}
+                    </div>
+                  )}
 
-        {step === "durationSeverity" && (
-          <div className="space-y-4">
-            <Input autoFocus value={a.duration} placeholder={t.durationPlaceholder} aria-label={t.durationLabel}
-              onChange={(e) => set({ duration: e.target.value })} />
-            <div className="flex items-center gap-2" role="radiogroup" aria-label={t.severityLabel}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Button key={n} variant={a.severity === n ? "default" : "outline"}
-                  onClick={() => set({ severity: n as IntakeAnswers["severity"] })}>{n}</Button>
-              ))}
-              <span className="text-xs text-muted-foreground">{t.severityHint}</span>
+                  {step === "chiefComplaint" && (
+                    <div className="space-y-4">
+                      <textarea autoFocus rows={2} value={a.chiefComplaint} placeholder={t.typePlaceholder}
+                        className={underline} aria-label={t.chiefComplaintLabel}
+                        onChange={(e) => set({ chiefComplaint: e.target.value })} />
+                      <button type="button" onClick={toggleVoice}
+                        className="inline-flex items-center gap-2 rounded-md border border-primary/40 bg-primary/[0.03] px-4 py-2 text-base text-primary transition hover:bg-primary/10">
+                        {listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                        {listening ? t.stop : t.speak}
+                      </button>
+                      {a.voiceTranscript && <p className="text-sm text-muted-foreground">{t.heard(a.voiceTranscript)}</p>}
+                      {voiceNote && <p className="text-sm text-muted-foreground">{voiceNote}</p>}
+                    </div>
+                  )}
+
+                  {step === "durationSeverity" && (
+                    <div className="space-y-10">
+                      <input autoFocus value={a.duration} placeholder={t.durationPlaceholder} aria-label={t.durationLabel}
+                        className={underline} onChange={(e) => set({ duration: e.target.value })} />
+                      <div>
+                        <div className="flex max-w-md gap-2" role="radiogroup" aria-label={t.severityLabel}>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <button key={n} type="button" aria-pressed={a.severity === n}
+                              onClick={() => set({ severity: n as IntakeAnswers["severity"] })}
+                              className={`flex h-12 flex-1 items-center justify-center rounded-md border text-lg transition ${
+                                a.severity === n
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-primary/40 bg-primary/[0.03] text-primary hover:bg-primary/10"
+                              }`}>
+                              {n}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="mt-2 text-sm text-muted-foreground">{t.severityHint}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {step === "redFlags" && (
+                    <div className="max-w-lg space-y-2">
+                      {RED_FLAG_OPTIONS.map((opt, i) => (
+                        <Choice key={opt} letter={LETTERS[i]} label={t.redFlags[opt]}
+                          selected={a.redFlagChecks.includes(opt)} onClick={() => toggleRedFlag(opt)} />
+                      ))}
+                      <p className="pt-3 text-sm text-muted-foreground">{t.emergencyNote}</p>
+                    </div>
+                  )}
+
+                  {(["symptoms", "medications", "allergies", "conditions"] as const).includes(step as "symptoms") && (
+                    <textarea autoFocus rows={2} aria-label={t.questions[step]} className={underline}
+                      placeholder={t.placeholders[step as keyof typeof t.placeholders]}
+                      value={a[step as "symptoms" | "medications" | "allergies" | "conditions"]}
+                      onChange={(e) => set({ [step]: e.target.value } as Partial<IntakeAnswers>)} />
+                  )}
+
+                  {step === "uploads" && (
+                    <div className="space-y-4">
+                      <label htmlFor="intake-files"
+                        className="flex max-w-lg cursor-pointer items-center gap-3 rounded-md border border-dashed border-primary/50 bg-primary/[0.03] px-4 py-6 text-base text-primary transition hover:bg-primary/10">
+                        <FileUp className="h-5 w-5 shrink-0" /> {t.addFiles}
+                      </label>
+                      <input id="intake-files" type="file" multiple accept=".pdf,image/jpeg,image/png,image/webp" className="hidden"
+                        onChange={(e) => onFiles(e.target.files)} />
+                      <ul className="max-w-lg space-y-2">
+                        {a.uploads.map((u) => (
+                          <li key={u.name} className="flex items-center justify-between rounded-md border border-primary/30 px-3 py-2 text-sm">
+                            <span>{u.name} · {t.uploadKinds[u.kind]} · {(u.size / 1024).toFixed(0)} KB</span>
+                            <button aria-label={t.removeFile(u.name)} onClick={() => set({ uploads: a.uploads.filter((x) => x.name !== u.name) })}>
+                              <X className="h-4 w-4" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="text-sm text-muted-foreground">{t.uploadDemoNote}</p>
+                    </div>
+                  )}
+
+                  {step === "consent" && (
+                    <div className="max-w-lg">
+                      <Choice letter="A" label={t.consent} selected={a.consent}
+                        onClick={() => set({ consent: !a.consent })} />
+                    </div>
+                  )}
+
+                  {step === "review" && (
+                    <dl className="space-y-3 text-base">
+                      {[
+                        [t.reviewLabels.complaint, a.chiefComplaint || a.voiceTranscript],
+                        [t.reviewLabels.durationSeverity, `${a.duration} · ${a.severity}/5`],
+                        [t.reviewLabels.redFlags, a.redFlagChecks.map((r) => t.redFlags[r]).join(", ")],
+                        [t.reviewLabels.symptoms, a.symptoms || "—"],
+                        [t.reviewLabels.medications, a.medications || t.noneStatedDoctorConfirm],
+                        [t.reviewLabels.allergies, a.allergies || t.noneStatedDoctorConfirm],
+                        [t.reviewLabels.conditions, a.conditions || "—"],
+                        [t.reviewLabels.documents, a.uploads.map((u) => u.name).join(", ") || t.none],
+                      ].map(([k, v]) => (
+                        <div key={k} className="flex gap-4 border-b border-border/60 pb-2">
+                          <dt className="w-40 shrink-0 font-medium">{k}</dt>
+                          <dd className="text-muted-foreground">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+
+                {error && (
+                  <p role="alert" className="mt-5 inline-block rounded bg-destructive/10 px-3 py-1.5 text-sm text-destructive">
+                    {error}
+                  </p>
+                )}
+
+                <div className="mt-10 flex items-center gap-3">
+                  <button type="button" onClick={() => void next()}
+                    className="inline-flex items-center gap-2 rounded-md bg-primary px-6 py-2.5 text-base font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 active:scale-[0.98]">
+                    {step === "review" ? t.prepareBrief : t.ok}
+                    {step !== "review" && <Check className="h-4 w-4" strokeWidth={3} />}
+                  </button>
+                  <span className="hidden text-xs text-muted-foreground sm:inline">{t.pressEnter}</span>
+                </div>
+              </div>
             </div>
           </div>
         )}
+      </main>
 
-        {step === "redFlags" && (
-          <div className="space-y-3">
-            {RED_FLAG_OPTIONS.map((opt) => (
-              <label key={opt} className="flex items-center gap-3 text-sm">
-                <Checkbox checked={a.redFlagChecks.includes(opt)}
-                  onCheckedChange={(c) => set({
-                    redFlagChecks: opt === "none" && c ? [opt]
-                      : c ? [...a.redFlagChecks.filter((r) => r !== "none"), opt]
-                      : a.redFlagChecks.filter((r) => r !== opt),
-                  })} />
-                {t.redFlags[opt]}
-              </label>
-            ))}
-            <p className="text-xs text-muted-foreground">{t.emergencyNote}</p>
-          </div>
-        )}
-
-        {(["symptoms", "medications", "allergies", "conditions"] as const).includes(step as "symptoms") && (
-          <Textarea autoFocus rows={3} aria-label={t.questions[step]}
-            placeholder={t.placeholders[step as keyof typeof t.placeholders]}
-            value={a[step as "symptoms" | "medications" | "allergies" | "conditions"]}
-            onChange={(e) => set({ [step]: e.target.value } as Partial<IntakeAnswers>)} />
-        )}
-
-        {step === "uploads" && (
-          <div className="space-y-3">
-            <Label htmlFor="intake-files" className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border p-4 text-sm">
-              <FileUp className="h-4 w-4 text-primary" /> {t.addFiles}
-            </Label>
-            <input id="intake-files" type="file" multiple accept=".pdf,image/jpeg,image/png,image/webp" className="hidden"
-              onChange={(e) => onFiles(e.target.files)} />
-            <ul className="space-y-2 text-sm">
-              {a.uploads.map((u) => (
-                <li key={u.name} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-                  <span>{u.name} · {t.uploadKinds[u.kind]} · {(u.size / 1024).toFixed(0)} KB</span>
-                  <button aria-label={t.removeFile(u.name)} onClick={() => set({ uploads: a.uploads.filter((x) => x.name !== u.name) })}>
-                    <X className="h-4 w-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-muted-foreground">{t.uploadDemoNote}</p>
-          </div>
-        )}
-
-        {step === "consent" && (
-          <label className="flex items-start gap-3 text-sm leading-relaxed">
-            <Checkbox checked={a.consent} onCheckedChange={(c) => set({ consent: c === true })} className="mt-1" />
-            <span>{t.consent}</span>
-          </label>
-        )}
-
-        {step === "review" && (
-          <dl className="space-y-2 text-sm">
-            {[
-              [t.reviewLabels.complaint, a.chiefComplaint || a.voiceTranscript],
-              [t.reviewLabels.durationSeverity, `${a.duration} · ${a.severity}/5`],
-              [t.reviewLabels.redFlags, a.redFlagChecks.map((r) => t.redFlags[r]).join(", ")],
-              [t.reviewLabels.symptoms, a.symptoms || "—"],
-              [t.reviewLabels.medications, a.medications || t.noneStatedDoctorConfirm],
-              [t.reviewLabels.allergies, a.allergies || t.noneStatedDoctorConfirm],
-              [t.reviewLabels.conditions, a.conditions || "—"],
-              [t.reviewLabels.documents, a.uploads.map((u) => u.name).join(", ") || t.none],
-            ].map(([k, v]) => (
-              <div key={k} className="flex gap-3"><dt className="w-36 shrink-0 font-semibold">{k}</dt><dd className="text-muted-foreground">{v}</dd></div>
-            ))}
-          </dl>
-        )}
-
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <div className="flex justify-between">
-          <Button variant="ghost" onClick={back} disabled={stepIdx === 0}><ArrowLeft className="mr-2 h-4 w-4" />{t.back}</Button>
-          <Button onClick={() => void next()}>{step === "review" ? t.prepareBrief : t.next}<ArrowRight className="ml-2 h-4 w-4" /></Button>
-        </div>
-      </CardContent>
-    </Card>
+      {/* Typeform chevron navigation, bottom-right */}
+      <nav className="fixed bottom-5 right-5 z-20 flex overflow-hidden rounded-md border border-border bg-background shadow-sm sm:bottom-8 sm:right-8"
+        aria-label={t.progressLabel}>
+        <button type="button" onClick={back} disabled={stepIdx === 0 && !brief} aria-label={t.back}
+          className="flex h-9 w-10 items-center justify-center text-primary transition hover:bg-primary/10 disabled:opacity-30">
+          <ChevronUp className="h-5 w-5" />
+        </button>
+        <button type="button" onClick={() => void next()} disabled={!!brief} aria-label={t.next}
+          className="flex h-9 w-10 items-center justify-center border-l border-border text-primary transition hover:bg-primary/10 disabled:opacity-30">
+          <ChevronDown className="h-5 w-5" />
+        </button>
+      </nav>
+    </div>
   );
 }

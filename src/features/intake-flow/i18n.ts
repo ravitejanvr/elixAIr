@@ -15,6 +15,10 @@ export interface IntakeStrings {
   progressLabel: string;
   questions: Record<StepId, string>;
   next: string;
+  ok: string;
+  pressEnter: string;
+  chooseOne: string;
+  chooseMany: string;
   back: string;
   prepareBrief: string;
   briefPrepared: string;
@@ -78,6 +82,10 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       review: "Review your answers",
     },
     next: "Continue",
+    ok: "OK",
+    pressEnter: "press Enter ↵",
+    chooseOne: "Choose one",
+    chooseMany: "Choose as many as you like",
     back: "Back",
     prepareBrief: "Prepare brief",
     briefPrepared: "Brief prepared for doctor review. Assistive draft only — not a diagnosis.",
@@ -161,6 +169,10 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       review: "మీ సమాధానాలను చూడండి",
     },
     next: "కొనసాగించు",
+    ok: "OK",
+    pressEnter: "Enter నొక్కండి ↵",
+    chooseOne: "ఒకటి ఎంచుకోండి",
+    chooseMany: "వర్తించేవన్నీ ఎంచుకోండి",
     back: "వెనుకకు",
     prepareBrief: "సారాంశం తయారుచేయండి",
     briefPrepared: "వైద్యుడి సమీక్ష కోసం సారాంశం తయారైంది. ఇది సహాయక ముసాయిదా మాత్రమే — రోగ నిర్ధారణ కాదు.",
@@ -244,6 +256,10 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       review: "अपने उत्तर देखें",
     },
     next: "जारी रखें",
+    ok: "OK",
+    pressEnter: "Enter दबाएँ ↵",
+    chooseOne: "एक चुनें",
+    chooseMany: "जितने लागू हों, चुनें",
     back: "पीछे",
     prepareBrief: "सारांश तैयार करें",
     briefPrepared: "डॉक्टर की समीक्षा के लिए सारांश तैयार है। यह केवल सहायक ड्राफ़्ट है — निदान नहीं।",

@@ -316,6 +316,24 @@ function matches(ingredient: string, term: string): boolean {
 
 export const CURATED_RULE_COUNT = RULES.length;
 
+const titleCase = (s: string) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
+/** Brand + generic names for intake typeahead, brands hinted with their
+ *  generic ingredient(s) so patients recognise their strip. */
+export function medicationVocabulary(): { name: string; hint?: string; aliases: string[] }[] {
+  const brands = Object.entries(BRANDS)
+    .filter(([name]) => name !== "ssri")
+    .map(([name, ingredients]) => ({
+      name: titleCase(name),
+      hint: ingredients.map(titleCase).join(" + "),
+      aliases: ingredients,
+    }));
+  const generics = [...KNOWN_GENERICS]
+    .filter((g) => g !== "contrast")
+    .map((g) => ({ name: titleCase(g), aliases: [] as string[] }));
+  return [...brands, ...generics].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /**
  * Local curated interaction check. Never returns a clean "ok" when a
  * medicine could not be recognised — that is NOT CHECKED (unavailable),

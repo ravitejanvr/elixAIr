@@ -10,6 +10,8 @@ import { browserVisitStore, createVisitToken, visitLink } from "../visit-qr/visi
 import { editBrief, loadDemoCases, signOff, type DemoCase } from "./demoCases";
 import { Link } from "react-router-dom";
 import { SPECIALITY_PRESETS, effectiveStoredConfig, sectionEnabled } from "../speciality-config/config";
+import SignaturePad, { SignatureDisplay } from "../previsit-brief/SignaturePad";
+import type { DoctorSignature } from "../previsit-brief/types";
 
 // Perfect-demo surface for a doctor: queue (red-flag first) → one-screen
 // brief → source transcript/uploads → edit/sign-off → print. Synthetic
@@ -27,6 +29,7 @@ export default function DoctorDemoPage() {
   const [medsDraft, setMedsDraft] = useState("");
   const [reason, setReason] = useState("");
   const [actionError, setActionError] = useState("");
+  const [signature, setSignature] = useState<DoctorSignature | null>(null);
   const [showQr, setShowQr] = useState(false);
   const [qrRef, setQrRef] = useState("SYNTHETIC-104");
   const [qr, setQr] = useState<{ link: string; exp: number } | null>(null);
@@ -103,7 +106,7 @@ export default function DoctorDemoPage() {
               ? <Card><CardContent className="pt-6 text-center text-sm text-muted-foreground">No briefs match. Clear search or generate a patient QR.</CardContent></Card>
               : <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
                   {visible.map((c) => (
-                    <button key={c.id} onClick={() => { setSelectedId(c.id); setEditing(false); setActionError(""); }}
+                    <button key={c.id} onClick={() => { setSelectedId(c.id); setEditing(false); setActionError(""); setSignature(null); }}
                       className={`min-w-[220px] rounded-xl border p-3 text-left lg:min-w-0 ${selected?.id === c.id ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold">{c.brief.patientRef}</span>
@@ -127,7 +130,7 @@ export default function DoctorDemoPage() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div><p className="text-xs uppercase tracking-wide text-primary">Pre-visit brief · synthetic</p>
                   <h2 className="text-xl font-bold">{selected.brief.patientRef} — {selected.title}</h2>
-                  <p className="text-sm text-muted-foreground">{selected.ageSex} · {selected.duration} · severity {selected.severity}/5 · language {selected.brief.language}</p></div>
+                  <p className="text-sm text-muted-foreground">{selected.ageSex} · {selected.duration} · severity {selected.severity}/5</p></div>
                 <Button variant="outline" size="sm" className="no-print" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" /> Print / PDF</Button>
               </div>
 
@@ -145,7 +148,7 @@ export default function DoctorDemoPage() {
               {(showSection("symptoms") || showSection("medications") || showSection("allergiesConditions")) && <div className="mt-4 grid gap-3 sm:grid-cols-3">
                 {showSection("symptoms") && <div className="rounded-lg border p-3"><h3 className="text-sm font-semibold">Symptoms</h3>
                   <div className="mt-2 flex flex-wrap gap-1">{selected.brief.symptoms.map((s) =>
-                    <Badge key={s.text} variant="outline">{s.text}{s.code ? ` · ${s.code}` : ""}</Badge>)}</div></div>}
+                    <Badge key={s.text} variant="outline">{s.text}</Badge>)}</div></div>}
                 {showSection("medications") && <div className="rounded-lg border p-3"><h3 className="text-sm font-semibold">Medications</h3>
                   <ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">{selected.brief.medications.length
                     ? selected.brief.medications.map((m) => <li key={m.name}>{m.name}{m.dose ? ` ${m.dose}` : ""}{m.frequency ? ` · ${m.frequency}` : ""}</li>)
@@ -161,9 +164,11 @@ export default function DoctorDemoPage() {
 
               <div className="no-print mt-5 border-t pt-4">
                 {selected.brief.signOff.status !== "pending"
-                  ? <p className="flex items-center gap-2 text-sm"><CheckCircle2 className="h-4 w-4 text-primary" />
-                      Signed off by {selected.brief.signOff.doctorRef}
+                  ? <div className="text-sm"><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" />
+                      Signed off by {selected.brief.signOff.doctorName ?? selected.brief.signOff.doctorRef}
+                      {selected.brief.signOff.signedAt ? ` · ${new Date(selected.brief.signOff.signedAt).toLocaleString()}` : ""}
                       {selected.brief.signOff.overrideReason ? ` · override: ${selected.brief.signOff.overrideReason}` : ""}</p>
+                      <SignatureDisplay signature={selected.brief.signOff.signature} /></div>
                   : editing
                     ? <div className="space-y-2">
                         <label className="block text-sm">Summary<textarea aria-label="Edit summary" className="mt-1 w-full rounded-md border bg-background p-2" rows={3} value={summaryDraft} onChange={(e) => setSummaryDraft(e.target.value)} /></label>
@@ -173,10 +178,15 @@ export default function DoctorDemoPage() {
                     : <div className="space-y-2">
                         {selected.brief.requiresManualReview && <label className="block text-sm">Override / review reason (required with alerts)
                           <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. ECG ordered, reviewed with patient" /></label>}
+                        <SignaturePad doctorName={config.doctorName} onChange={setSignature} labels={{
+                          signAs: `Digital signature — ${config.doctorName}`, draw: "Draw", type: "Type", clear: "Clear",
+                          typePlaceholder: "Type your signature",
+                          drawHint: "Draw with finger, stylus or mouse. Stored with the sign-off time in the audit trail.",
+                        }} />
                         {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
                         <div className="flex flex-wrap gap-2">
-                          <Button onClick={() => { try { update({ ...selected, brief: signOff(selected.brief, CLINIC.doctorId, reason || undefined) }); setActionError(""); } catch { setActionError("Add a review reason before signing off a flagged brief."); } }}>
-                            <CheckCircle2 className="mr-2 h-4 w-4" /> Doctor sign-off</Button>
+                          <Button onClick={() => { if (!signature) { setActionError("Please draw or type your signature before signing off."); return; } try { update({ ...selected, brief: signOff(selected.brief, { doctorRef: CLINIC.doctorId, doctorName: config.doctorName, signature }, reason || undefined) }); setSignature(null); setActionError(""); } catch { setActionError("Add a review reason before signing off a flagged brief."); } }}>
+                            <CheckCircle2 className="mr-2 h-4 w-4" /> Sign off — {config.doctorName}</Button>
                           <Button variant="outline" onClick={() => { setSummaryDraft(selected.brief.summary); setMedsDraft(selected.brief.medications.map((m) => m.name).join(", ")); setEditing(true); }}>
                             <Pencil className="mr-2 h-4 w-4" /> Edit brief</Button>
                         </div></div>}

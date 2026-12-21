@@ -99,7 +99,7 @@ export default function QrDemoPage() {
               <p className="text-sm font-medium">
                 {v.payload.patientRef} · submitted {v.usedAt ? new Date(v.usedAt).toLocaleString() : ""}
               </p>
-              <PreVisitBriefCard brief={v.brief} />
+              <PreVisitBriefCard brief={v.brief} doctor={{ id: v.payload.doctorId, name: v.payload.doctorName }} />
             </div>
           ))}
           <p className="text-xs text-muted-foreground">

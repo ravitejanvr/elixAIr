@@ -5,13 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { PreVisitBrief } from "./types";
+import type { DoctorIdentity, DoctorSignature, PreVisitBrief } from "./types";
 import { signOff } from "./engine";
 import { BRIEF_STRINGS } from "./i18n";
+import SignaturePad, { SignatureDisplay } from "./SignaturePad";
 import type { BriefSectionId } from "../speciality-config/config";
 
-export default function PreVisitBriefCard({ brief: initial, sections }: {
+export default function PreVisitBriefCard({ brief: initial, sections, doctor = { id: "doctor-demo-1", name: "Dr Demo (synthetic)" } }: {
   brief: PreVisitBrief;
+  /** Named doctor this brief is assigned to; only they sign it off. */
+  doctor?: DoctorIdentity;
   /** Speciality-config brief sections. Safety sections (red flags,
    *  interaction, sign-off) always render regardless of config. */
   sections?: BriefSectionId[];
@@ -21,6 +24,7 @@ export default function PreVisitBriefCard({ brief: initial, sections }: {
   const [brief, setBrief] = useState(initial);
   const [reason, setReason] = useState("");
   const [err, setErr] = useState("");
+  const [signature, setSignature] = useState<DoctorSignature | null>(null);
   const flagged = brief.redFlags.length > 0 || brief.interaction.flags.length > 0 || brief.requiresManualReview;
   const t = BRIEF_STRINGS[brief.language];
 
@@ -34,7 +38,6 @@ export default function PreVisitBriefCard({ brief: initial, sections }: {
             <CardTitle className="font-display text-2xl">{brief.patientRef}</CardTitle>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="outline">{t.intakeBadge}</Badge>
             <Badge variant={flagged ? "destructive" : "secondary"}>{flagged ? t.doctorReviewRequired : t.readyForReview}</Badge>
           </div>
         </div>
@@ -54,7 +57,7 @@ export default function PreVisitBriefCard({ brief: initial, sections }: {
           <div className="flex flex-wrap gap-2">
             {brief.symptoms.map((s) => (
               <Badge key={s.text} variant="outline" className="font-normal">
-                {s.text}{s.code ? ` · SNOMED ${s.code}` : ` · ${t.uncoded}`}
+                {s.text}
               </Badge>
             ))}
           </div>
@@ -96,18 +99,25 @@ export default function PreVisitBriefCard({ brief: initial, sections }: {
               <Label htmlFor="override-reason">{t.overrideReason} {flagged ? t.requiredFlags : t.optional}</Label>
               <Input id="override-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t.overridePlaceholder} />
             </div>
+            <SignaturePad doctorName={doctor.name} onChange={setSignature} labels={{
+              signAs: t.signAs(doctor.name), draw: t.drawSignature, type: t.typeSignature,
+              clear: t.clearSignature, typePlaceholder: t.typeSignaturePlaceholder, drawHint: t.drawSignatureHint,
+            }} />
             {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
-            <Button className="w-full sm:w-auto" onClick={() => { if (brief.requiresManualReview && !reason.trim()) { setErr(t.overrideRequiredError); return; } try { setBrief(signOff(brief, "doctor-demo", reason || undefined)); setErr(""); } catch { setErr(t.overrideRequiredError); } }}>
-              <ClipboardCheck className="mr-2 h-4 w-4" /> {t.doctorSignOff}
+            <Button className="w-full sm:w-auto" onClick={() => { if (brief.requiresManualReview && !reason.trim()) { setErr(t.overrideRequiredError); return; } if (!signature) { setErr(t.signatureRequiredError); return; } try { setBrief(signOff(brief, { doctorRef: doctor.id, doctorName: doctor.name, signature }, reason || undefined)); setErr(""); } catch { setErr(t.signatureRequiredError); } }}>
+              <ClipboardCheck className="mr-2 h-4 w-4" /> {t.doctorSignOff} — {doctor.name}
             </Button>
             <p className="text-xs text-muted-foreground">{t.assistiveNote}</p>
           </div>
         ) : (
-          <p className="flex items-center gap-2 border-t border-border pt-5 text-sm">
-            <CheckCircle2 className="h-4 w-4 text-primary" />
-            {t.signOffStatus[brief.signOff.status] ?? brief.signOff.status} — {brief.signOff.doctorRef} · {brief.signOff.signedAt}
-            {brief.signOff.overrideReason ? ` · ${t.overridePrefix}: ${brief.signOff.overrideReason}` : ""}
-          </p>
+          <div className="border-t border-border pt-5 text-sm">
+            <p className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-primary" />
+              {t.signedBy} {brief.signOff.doctorName ?? brief.signOff.doctorRef} · {brief.signOff.signedAt ? new Date(brief.signOff.signedAt).toLocaleString() : ""}
+              {brief.signOff.overrideReason ? ` · ${t.overridePrefix}: ${brief.signOff.overrideReason}` : ""}
+            </p>
+            <SignatureDisplay signature={brief.signOff.signature} />
+          </div>
         )}
 
         {show("audit") && <details className="rounded-xl border border-border bg-background p-4 text-sm">

@@ -234,7 +234,7 @@ export default function TypeformIntake({
         ) : brief ? (
           <div key="brief" className="space-y-5 motion-safe:animate-typeform-in">
             <p className="flex items-center gap-2 text-lg"><Check className="h-5 w-5 text-primary" /> {t.briefPrepared}</p>
-            <PreVisitBriefCard brief={brief} sections={config.briefSections} />
+            <PreVisitBriefCard brief={brief} sections={config.briefSections} doctor={{ id: "doctor-demo-1", name: config.doctorName }} />
           </div>
         ) : (
           <div key={step} className={direction === 1 ? "motion-safe:animate-typeform-in" : "motion-safe:animate-typeform-in-back"}>
@@ -249,7 +249,7 @@ export default function TypeformIntake({
                 {step === "speciality" && config.focusAreas.length > 0 && (
                   <p className="mt-3 text-sm text-muted-foreground">{config.focusAreas.join(" · ")}</p>
                 )}
-                {step === "language" && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.pageIntro}</p>}
+                {step === "language" && <p className="mt-3 text-xs text-muted-foreground">{t.pageIntro}</p>}
                 {(step === "language" || step === "consent") && (
                   <p className="mt-2 text-sm text-muted-foreground">{t.chooseOne}</p>
                 )}

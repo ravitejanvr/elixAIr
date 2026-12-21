@@ -7,11 +7,9 @@ import type { Language } from "./types";
 
 export interface BriefStrings {
   eyebrow: string;
-  intakeBadge: string;
   doctorReviewRequired: string;
   readyForReview: string;
   symptoms: string;
-  uncoded: string;
   medications: string;
   noneRecordedConfirm: string;
   allergiesConditions: string;
@@ -28,6 +26,14 @@ export interface BriefStrings {
   overridePlaceholder: string;
   overrideRequiredError: string;
   doctorSignOff: string;
+  signAs: (name: string) => string;
+  drawSignature: string;
+  typeSignature: string;
+  clearSignature: string;
+  typeSignaturePlaceholder: string;
+  drawSignatureHint: string;
+  signatureRequiredError: string;
+  signedBy: string;
   assistiveNote: string;
   signOffStatus: Record<string, string>;
   overridePrefix: string;
@@ -42,11 +48,9 @@ export interface BriefStrings {
 export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
   en: {
     eyebrow: "Pre-Visit Brief + Medication Safety",
-    intakeBadge: "English intake",
     doctorReviewRequired: "Doctor review required",
     readyForReview: "Ready for review",
     symptoms: "Symptoms",
-    uncoded: "uncoded",
     medications: "Medications",
     noneRecordedConfirm: "None recorded — confirm with patient",
     allergiesConditions: "Allergies & conditions",
@@ -65,6 +69,14 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     overridePlaceholder: "Why is it safe to proceed despite the flags?",
     overrideRequiredError: "Override reason required when red flags / interaction issues present",
     doctorSignOff: "Doctor sign-off",
+    signAs: (name) => `Digital signature — ${name}`,
+    drawSignature: "Draw",
+    typeSignature: "Type",
+    clearSignature: "Clear",
+    typeSignaturePlaceholder: "Type your signature",
+    drawSignatureHint: "Draw with finger, stylus or mouse. Stored with the sign-off time in the audit trail.",
+    signatureRequiredError: "Please draw or type your signature before signing off.",
+    signedBy: "Signed by",
     assistiveNote: "Assistive draft only — the doctor remains responsible for clinical decisions.",
     signOffStatus: { signed: "Signed", overridden: "Signed with override" },
     overridePrefix: "Override",
@@ -94,11 +106,9 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
   },
   te: {
     eyebrow: "డాక్టర్‌ను కలిసే ముందు సారాంశం + మందుల భద్రత",
-    intakeBadge: "తెలుగు సమాచారం",
     doctorReviewRequired: "వైద్యుడి సమీక్ష అవసరం",
     readyForReview: "సమీక్షకు సిద్ధం",
     symptoms: "లక్షణాలు",
-    uncoded: "కోడ్ లేదు",
     medications: "మందులు",
     noneRecordedConfirm: "ఏదీ నమోదు కాలేదు — రోగితో నిర్ధారించండి",
     allergiesConditions: "అలెర్జీలు & వ్యాధులు",
@@ -117,6 +127,14 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     overridePlaceholder: "హెచ్చరికలు ఉన్నప్పటికీ కొనసాగించడం ఎందుకు సురక్షితం?",
     overrideRequiredError: "హెచ్చరికలు / పరస్పర చర్య సమస్యలు ఉన్నప్పుడు అధిగమించడానికి కారణం అవసరం",
     doctorSignOff: "వైద్యుడి ఆమోదం",
+    signAs: (name) => `డిజిటల్ సంతకం — ${name}`,
+    drawSignature: "గీయండి",
+    typeSignature: "రాయండి",
+    clearSignature: "తుడిచేయండి",
+    typeSignaturePlaceholder: "మీ సంతకం రాయండి",
+    drawSignatureHint: "వేలు, స్టైలస్ లేదా మౌస్‌తో గీయండి. ఆమోద సమయంతో ఆడిట్‌లో నిల్వ అవుతుంది.",
+    signatureRequiredError: "ఆమోదించే ముందు దయచేసి సంతకం గీయండి లేదా రాయండి.",
+    signedBy: "సంతకం చేసినవారు",
     assistiveNote: "సహాయక ముసాయిదా మాత్రమే — వైద్య నిర్ణయాలకు వైద్యుడే బాధ్యత వహిస్తారు.",
     signOffStatus: { signed: "ఆమోదించారు", overridden: "అధిగమించి ఆమోదించారు" },
     overridePrefix: "అధిగమింపు",
@@ -146,11 +164,9 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
   },
   hi: {
     eyebrow: "डॉक्टर से मिलने से पहले का सारांश + दवा सुरक्षा",
-    intakeBadge: "हिन्दी जानकारी",
     doctorReviewRequired: "डॉक्टर की समीक्षा ज़रूरी",
     readyForReview: "समीक्षा के लिए तैयार",
     symptoms: "लक्षण",
-    uncoded: "कोड नहीं",
     medications: "दवाएँ",
     noneRecordedConfirm: "कुछ दर्ज नहीं — मरीज़ से पुष्टि करें",
     allergiesConditions: "एलर्जी और बीमारियाँ",
@@ -169,6 +185,14 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     overridePlaceholder: "चेतावनियों के बावजूद आगे बढ़ना क्यों सुरक्षित है?",
     overrideRequiredError: "चेतावनियाँ / आपसी प्रभाव की समस्या होने पर आगे बढ़ने का कारण ज़रूरी है",
     doctorSignOff: "डॉक्टर की स्वीकृति",
+    signAs: (name) => `डिजिटल हस्ताक्षर — ${name}`,
+    drawSignature: "बनाएँ",
+    typeSignature: "लिखें",
+    clearSignature: "मिटाएँ",
+    typeSignaturePlaceholder: "अपना हस्ताक्षर लिखें",
+    drawSignatureHint: "उँगली, स्टाइलस या माउस से हस्ताक्षर करें। स्वीकृति समय के साथ ऑडिट में दर्ज होगा।",
+    signatureRequiredError: "स्वीकृति से पहले कृपया हस्ताक्षर बनाएँ या लिखें।",
+    signedBy: "हस्ताक्षरकर्ता",
     assistiveNote: "केवल सहायक ड्राफ़्ट — चिकित्सकीय निर्णयों की ज़िम्मेदारी डॉक्टर की है।",
     signOffStatus: { signed: "स्वीकृत", overridden: "चेतावनी के बावजूद स्वीकृत" },
     overridePrefix: "आगे बढ़ने का कारण",

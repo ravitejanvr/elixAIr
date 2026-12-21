@@ -58,17 +58,24 @@ const Navbar = () => {
         {/* Desktop */}
         <div className="hidden md:flex items-center gap-9">
           {navLinks.map((link) => (
-            <button
+            <Link
               key={link.label}
-              onClick={() => handleNavClick(link)}
-              className={`text-sm font-medium tracking-wide transition-colors bg-transparent border-none cursor-pointer ${
+              to={link.path + link.hash}
+              onClick={(e) => {
+                if (link.hash && location.pathname === link.path) {
+                  e.preventDefault();
+                  handleNavClick(link);
+                }
+              }}
+              aria-current={location.pathname === link.path && !link.hash ? "page" : undefined}
+              className={`text-sm font-medium tracking-wide transition-colors ${
                 location.pathname === link.path && !link.hash
                   ? "text-primary"
                   : "text-muted-foreground hover:text-primary"
               }`}
             >
               {link.label}
-            </button>
+            </Link>
           ))}
         </div>
 
@@ -79,7 +86,7 @@ const Navbar = () => {
         </div>
 
         {/* Mobile */}
-        <button onClick={() => setOpen(!open)} className="md:hidden text-foreground">
+        <button onClick={() => setOpen(!open)} className="md:hidden text-foreground" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
           {open ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
@@ -94,13 +101,19 @@ const Navbar = () => {
           >
             <div className="flex flex-col p-6 gap-2">
               {navLinks.map((link) => (
-                <button
+                <Link
                   key={link.label}
-                  onClick={() => handleNavClick(link)}
-                  className="font-display text-2xl font-bold py-3 border-b border-border text-foreground hover:text-primary transition-colors bg-transparent w-full text-left cursor-pointer"
+                  to={link.path + link.hash}
+                  onClick={(e) => {
+                    if (link.hash && location.pathname === link.path) {
+                      e.preventDefault();
+                    }
+                    handleNavClick(link);
+                  }}
+                  className="font-display text-2xl font-bold py-3 border-b border-border text-foreground hover:text-primary transition-colors w-full text-left"
                 >
                   {link.label}
-                </button>
+                </Link>
               ))}
               <Button variant="default" className="mt-4" asChild>
                 <Link to="/onboard" onClick={() => setOpen(false)}>Request Pilot →</Link>

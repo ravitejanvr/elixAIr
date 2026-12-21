@@ -1,11 +1,11 @@
 import { motion } from "framer-motion";
-import { Mic, FileText, Pill, ClipboardList, ArrowRight } from "lucide-react";
+import { ClipboardCheck, FileText, Pill, UserCheck, ArrowRight } from "lucide-react";
 
 const steps = [
-  { icon: Mic, label: "Record Consultation", detail: "Voice capture during patient visit" },
-  { icon: FileText, label: "AI Clinical Notes", detail: "SOAP notes generated automatically" },
-  { icon: Pill, label: "Prescription Draft", detail: "Medications, dosage & interactions" },
-  { icon: ClipboardList, label: "Patient Summary", detail: "Shareable report for follow-up" },
+  { icon: ClipboardCheck, label: "Patient Intake", detail: "Telugu, Hindi or English, before the visit" },
+  { icon: Pill, label: "Medication-Safety Checks", detail: "Known interaction pairs and allergy conflicts" },
+  { icon: FileText, label: "Pre-Visit Brief", detail: "One-page draft for doctor review" },
+  { icon: UserCheck, label: "Doctor Sign-Off", detail: "Nothing is final without the doctor" },
 ];
 
 const HeroDashboard = () => (
@@ -21,7 +21,7 @@ const HeroDashboard = () => (
       <div className="px-6 pt-5 pb-2 flex items-center gap-2">
         <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
         <span className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
-          Consultation Workflow
+          Pre-Visit Workflow
         </span>
       </div>
 
@@ -59,11 +59,11 @@ const HeroDashboard = () => (
         className="mx-6 mb-6 teal-muted-bg border teal-muted-border rounded-xl px-5 py-3 flex items-center justify-between"
       >
         <p className="text-[0.65rem] text-muted-foreground">
-          <span className="font-semibold text-foreground">Structured draft for doctor review</span> — from voice to structured clinical output
+          <span className="font-semibold text-foreground">Draft brief for doctor review</span> — assistive, not autonomous
         </p>
         <div className="flex items-center gap-1.5">
           <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-          <span className="text-[0.6rem] font-medium text-primary">Live</span>
+          <span className="text-[0.6rem] font-medium text-primary">Draft</span>
         </div>
       </motion.div>
     </div>

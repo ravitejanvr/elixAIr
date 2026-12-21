@@ -57,11 +57,15 @@ const SEO = ({ title, description, canonical, ogType = "website", jsonLd, noinde
     setMeta("og:url", canonicalUrl, "property");
     setMeta("og:type", ogType, "property");
     setMeta("og:site_name", "DATAelixAIr™ by elixAIr", "property");
+    setMeta("og:image", `${PRODUCTION_DOMAIN}/og-image.png`, "property");
+    setMeta("og:image:alt", "DATAelixAIr — Pre-Visit Brief + Medication Safety", "property");
+    setMeta("og:locale", "en_IN", "property");
 
     // Twitter
     setMeta("twitter:title", title);
     setMeta("twitter:description", description);
     setMeta("twitter:card", "summary_large_image");
+    setMeta("twitter:image", `${PRODUCTION_DOMAIN}/og-image.png`);
 
     // Canonical link
     let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
@@ -85,7 +89,7 @@ const SEO = ({ title, description, canonical, ogType = "website", jsonLd, noinde
         document.head.appendChild(script);
       });
     }
-  }, [title, description, canonicalUrl, ogType, jsonLd]);
+  }, [title, description, canonicalUrl, ogType, jsonLd, noindex]);
 
   return null;
 };
@@ -94,7 +98,7 @@ export default SEO;
 
 /** Shared brand description for consistency */
 export const BRAND_DESCRIPTION =
-  "DATAelixAIr™ is an AI-powered clinical reasoning workspace developed by elixAIr, designed to assist healthcare professionals with structured, probabilistic decision-making.";
+  "DATAelixAIr™ is a pre-visit brief and medication-safety tool for Indian primary care: patient intake in Telugu, Hindi or English becomes a draft brief for doctor sign-off.";
 
 /** Organization JSON-LD */
 export const ORG_JSONLD = {
@@ -102,9 +106,9 @@ export const ORG_JSONLD = {
   "@type": "Organization",
   name: "elixAIr",
   url: "https://elixair.uk",
-  logo: "https://elixair.uk/logo.png",
-  description: "AI-powered clinical reasoning systems for healthcare professionals",
-  sameAs: ["https://www.linkedin.com/company/elixair-limited"],
+  logo: "https://elixair.uk/logo-icon.png",
+  description: "Pre-visit brief and medication-safety support for Indian primary care; assistive drafts with doctor sign-off",
+  sameAs: ["https://www.linkedin.com/company/107182001/"],
 };
 
 /** Product JSON-LD */
@@ -115,6 +119,5 @@ export const PRODUCT_JSONLD = {
   applicationCategory: "HealthApplication",
   operatingSystem: "Web",
   url: "https://elixair.uk",
-  description: "Pre-visit brief and medication-safety support for Indian primary care; assistive drafts with doctor sign-off",
-  offers: { "@type": "Offer", price: "0", priceCurrency: "GBP", availability: "https://schema.org/ComingSoon" },
+  description: "Pre-visit brief and medication-safety support for Indian primary care; assistive drafts with doctor sign-off. In pilot development; not for emergency use.",
 };

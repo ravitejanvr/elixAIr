@@ -13,7 +13,7 @@ const principles = [
   {
     icon: Brain,
     title: "Explainable by Default",
-    desc: "Outputs include reasoning and supporting context.",
+    desc: "Flags show what triggered them; uncertainty is labelled, not hidden.",
   },
   {
     icon: ShieldCheck,
@@ -27,8 +27,8 @@ const principles = [
   },
   {
     icon: Globe,
-    title: "Designed to Integrate",
-    desc: "Works with existing clinical systems.",
+    title: "Honest About Integration",
+    desc: "Interoperability (FHIR/ABDM) is on the roadmap, not yet live.",
   },
   {
     icon: Users,
@@ -38,13 +38,13 @@ const principles = [
   {
     icon: BookOpen,
     title: "Grounded in Evidence",
-    desc: "Aligned with clinical guidelines and literature.",
+    desc: "We cite evidence where we use it and do not claim guideline endorsement.",
   },
 ];
 
 const Vision = () => (
   <div>
-    <SEO title="Clinical Doctrine — DATAelixAIr™ by elixAIr" description="Systems should support how clinicians think, document, and decide. Our clinical doctrine defines how we build." />
+    <SEO title="Vision — DATAelixAIr™ Pre-Visit Brief + Medication Safety" description="Why DATAelixAIr starts with a pre-visit brief and medication-safety checks for Indian primary care: assistive drafts, doctor sign-off, no autonomous diagnosis." />
 
     <section className="pt-32 pb-16 bg-background">
       <div className="container mx-auto px-4">
@@ -57,7 +57,7 @@ const Vision = () => (
             <em className="not-italic text-primary">Grounded in Practice</em>
           </motion.h1>
           <motion.p variants={fadeUp} custom={2} className="mt-5 text-muted-foreground font-light leading-relaxed max-w-lg mx-auto">
-            Systems should support how clinicians think, document, and decide.
+            We are starting narrow: a pre-visit brief and medication-safety checks for Indian primary care, with the doctor in control.
           </motion.p>
         </motion.div>
       </div>
@@ -68,17 +68,17 @@ const Vision = () => (
       <div className="container mx-auto px-4">
         <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
           <div className="border border-primary/30 rounded-2xl p-8 bg-background">
-            <p className="text-xs font-mono font-bold text-primary uppercase tracking-widest mb-3">What Exists Today</p>
-            <h3 className="font-display text-lg font-bold text-foreground mb-3">Fragmented Documentation</h3>
+            <p className="text-xs font-mono font-bold text-primary uppercase tracking-widest mb-3">The Problem Today</p>
+            <h3 className="font-display text-lg font-bold text-foreground mb-3">Intake Starts From Zero</h3>
             <p className="text-sm text-muted-foreground font-light leading-relaxed">
-              Documentation is fragmented and disconnected from clinical reasoning.
+              Symptoms, medication lists and allergies are collected verbally in a short consultation, often across a language gap.
             </p>
           </div>
           <div className="border border-border rounded-2xl p-8 bg-background">
-            <p className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-widest mb-3">What We're Building</p>
-            <h3 className="font-display text-lg font-bold text-foreground mb-3">Unified Clinical Workspace</h3>
+            <p className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-widest mb-3">What We Are Building First</p>
+            <h3 className="font-display text-lg font-bold text-foreground mb-3">Pre-Visit Brief + Medication Safety</h3>
             <p className="text-sm text-muted-foreground font-light leading-relaxed">
-              A unified workspace where documentation and decisions happen together.
+              Patient intake in Telugu, Hindi or English becomes a one-page draft brief with red flags and interaction checks — for doctor sign-off, never autonomous diagnosis.
             </p>
           </div>
         </div>
@@ -126,10 +126,10 @@ const Vision = () => (
           </h2>
           <div className="space-y-4">
             {[
-              "Documentation happens during the consultation, not after.",
-              "Outputs are structured, reviewable, and immediately usable.",
-              "Reasoning is preserved, not lost.",
-              "Patient communication is generated alongside clinical notes.",
+              "Intake happens before the consultation, in the patient's language.",
+              "The brief is a draft until the doctor signs off.",
+              "If a safety check cannot run, it says so — never a silent all-clear.",
+              "Red flags escalate to urgent-care guidance; they are never reassured away.",
             ].map((line) => (
               <div key={line} className="flex items-start gap-3 border border-border rounded-xl p-4 bg-background">
                 <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
@@ -144,9 +144,9 @@ const Vision = () => (
     {/* CTA */}
     <section className="py-20 bg-background">
       <div className="container mx-auto px-4 text-center">
-        <h2 className="font-display text-2xl font-bold text-foreground">Work With Us on Real Clinical Workflows</h2>
+        <h2 className="font-display text-2xl font-bold text-foreground">Pilot With Synthetic Cases First</h2>
         <p className="mt-3 text-muted-foreground font-light max-w-md mx-auto">
-          We collaborate with a small number of clinics.
+          We are inviting a small number of clinics to test the brief with synthetic cases and measure safety and time before any live-patient use.
         </p>
         <div className="flex justify-center gap-4 mt-8">
           <Button variant="default" asChild>

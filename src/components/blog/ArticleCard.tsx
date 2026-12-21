@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function ArticleCard({ article, index }: Props) {
-  const meta = categoryMeta[article.category];
+  const meta = categoryMeta[article.category] ?? categoryMeta["Research & Evidence"];
   const Icon = meta.icon;
   const isExternal = !article.content && article.source_url;
   const linkTarget = isExternal ? article.source_url : `/blog/${article.slug}`;
@@ -48,7 +48,7 @@ export default function ArticleCard({ article, index }: Props) {
         </span>
         {article.source_name && (
           <span className="text-xs text-muted-foreground font-medium">
-            {article.source_name}
+            {article.source_name}{isExternal ? " · External ↗" : ""}
           </span>
         )}
       </div>

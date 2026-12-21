@@ -24,6 +24,7 @@ const Footer = () => {
             {[
               { label: "Home", to: "/" },
               { label: "Product", to: "/#product" },
+              { label: "Demo Brief", to: "/previsit-demo" },
               { label: "Vision", to: "/vision" },
               { label: "Research", to: "/blog" },
               { label: "Contact", to: "/contact" },
@@ -39,7 +40,7 @@ const Footer = () => {
             </button>
           </div>
           <div className="flex gap-4">
-            <a href="https://www.linkedin.com/company/107182001/admin/dashboard/" target="_blank" rel="noopener noreferrer" className="text-dark-muted hover:text-primary transition-colors" aria-label="LinkedIn">
+            <a href="https://www.linkedin.com/company/107182001/" target="_blank" rel="noopener noreferrer" className="text-dark-muted hover:text-primary transition-colors" aria-label="LinkedIn">
               <Linkedin size={18} />
             </a>
             <a href="https://x.com/dataelixair" target="_blank" rel="noopener noreferrer" className="text-dark-muted hover:text-primary transition-colors" aria-label="X">
@@ -52,7 +53,7 @@ const Footer = () => {
 
         <div className="border-t border-border/10 pt-5 text-center space-y-2">
           <p className="text-[0.65rem] text-dark-muted/90 leading-relaxed">
-            Not for emergency use. For registered healthcare professionals only.
+            Assistive tool for registered healthcare professionals. It does not diagnose or prescribe, and is not for emergency use. In pilot development — no live-patient pilot is running yet.
           </p>
           <p className="text-xs text-dark-muted/80">
             © {new Date().getFullYear()} DATAelixAIr™. All rights reserved. | <a href="mailto:raviteja.nvr@elixair.uk" className="hover:text-primary transition-colors">raviteja.nvr@elixair.uk</a>

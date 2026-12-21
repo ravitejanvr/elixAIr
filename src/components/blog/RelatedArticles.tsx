@@ -14,7 +14,7 @@ export default function RelatedArticles({ articles }: Props) {
       <h3 className="font-display text-sm font-bold text-foreground mb-4">Related Reading</h3>
       <div className="space-y-3">
         {articles.map((a) => {
-          const meta = categoryMeta[a.category];
+          const meta = categoryMeta[a.category] ?? categoryMeta["Research & Evidence"];
           const Icon = meta.icon;
           const isExternal = !a.content && a.source_url;
 

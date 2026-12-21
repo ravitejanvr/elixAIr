@@ -53,20 +53,20 @@ function safe(article: Article) {
 // Platform features for sidebar
 const PLATFORM_FEATURES = [
   {
-    name: "Clinical Documentation Workspace",
-    description: "AI-powered consultation recording and structured clinical note generation.",
+    name: "Pre-Visit Brief",
+    description: "Patient intake in Telugu, Hindi or English becomes a one-page draft brief.",
     icon: FileText,
-    path: "/clinical",
+    path: "/previsit-demo",
   },
   {
-    name: "Clinical Guardrail Engine",
-    description: "Real-time drug interaction detection, allergy alerts, and clinical risk signals.",
+    name: "Medication-Safety Checks",
+    description: "Known interaction pairs and allergy conflicts flagged for doctor review.",
     icon: ShieldCheck,
-    path: "/vision",
+    path: "/#security",
   },
   {
-    name: "AI Copilot",
-    description: "Evidence-based clinical suggestions integrated into consultation workflows.",
+    name: "Doctor Sign-Off",
+    description: "Assistive drafts only — the doctor reviews, edits and signs off.",
     icon: Lightbulb,
     path: "/vision",
   },
@@ -78,23 +78,23 @@ function generateClinicScenario(article: Article): { title: string; scenario: st
   const scenarios: Record<string, { title: string; scenario: string }> = {
     "Clinical AI & Decision Support": {
       title: "How This Applies in a Private Clinic",
-      scenario: `A physician in a busy outpatient clinic records a 10-minute patient consultation. The AI documentation system transcribes and structures the conversation into SOAP notes, flags potential drug interactions from the patient's medication history, and surfaces relevant clinical guidelines — The physician reviews, edits if needed, and confirms. (Illustrative scenario — time savings are being measured in doctor testing, not yet proven.)`,
+      scenario: `Illustrative scenario: before the visit, a patient shares symptoms, medications and allergies in their own language. The doctor opens a one-page draft brief with red flags and known interaction pairs flagged, then checks it against the patient. Time and safety effects are being measured in doctor testing and are not yet proven.`,
     },
     "Patient Safety & Clinical Governance": {
       title: "Real-World Safety in Clinical Practice",
-      scenario: `During a routine prescription, the system detects a potential contraindication between a newly prescribed medication and the patient's existing treatment plan. The clinician receives an immediate, evidence-backed alert with the specific interaction risk and alternative options. Every alert and clinician response is logged in an immutable audit trail, supporting clinical governance requirements without adding administrative burden.`,
+      scenario: `Illustrative scenario: a patient's medication list includes two medicines that form a known interaction pair. The brief flags the pair and the allergy history for the doctor to judge before prescribing. If a check cannot run, the brief says so rather than showing a silent all-clear.`,
     },
     "Healthcare Operations & Workflow": {
       title: "Streamlining Daily Clinic Operations",
-      scenario: `A front desk staff member registers a walk-in patient using a QR code-based intake form. The patient's vitals are recorded digitally, and the system automatically assigns a queue token. The doctor sees a pre-populated clinical context before the consultation begins — chief complaint, vitals, and relevant medical history — so intake starts structured rather than from scratch. (Illustrative scenario.)`,
+      scenario: `Illustrative scenario: a patient completes intake before arrival, so the doctor starts with symptoms, medications and allergies already structured instead of collecting them from scratch in a short consultation.`,
     },
     "Digital Health & Interoperability": {
       title: "Connecting Clinical Data Seamlessly",
-      scenario: `A multi-specialty clinic uses a structured data model that allows lab results, prescription records, and consultation notes to flow between departments without manual re-entry. When a patient returns for a follow-up, the treating physician instantly sees the complete visit timeline — previous diagnoses, test results, and treatment outcomes — enabling more informed clinical decisions.`,
+      scenario: `Illustrative scenario: intake is captured in a structured format rather than free text alone. FHIR/ABDM interoperability is on our roadmap and is not yet live, so no seamless exchange with other systems is claimed today.`,
     },
     "Research & Evidence": {
       title: "Evidence-Informed Clinical Practice",
-      scenario: `A physician managing a complex case reviews the AI-generated clinical summary, which includes relevant PubMed citations and guideline-backed treatment recommendations. Rather than spending time searching medical literature, the clinician gets curated evidence integrated directly into the consultation workflow — supporting better outcomes while maintaining clinical autonomy.`,
+      scenario: `Illustrative scenario: a doctor reads the external research linked here alongside the draft brief. DATAelixAIr does not present third-party papers as its own evidence, and the brief never replaces clinical judgement.`,
     },
   };
   return scenarios[cat] || scenarios["Clinical AI & Decision Support"];
@@ -120,7 +120,7 @@ function ArticleNotFound() {
           </Link>
         </Button>
         <Button asChild>
-          <Link to="/pilot-request">Request Pilot Access</Link>
+          <Link to="/onboard">Request Pilot Access</Link>
         </Button>
       </div>
     </div>
@@ -196,7 +196,7 @@ function ArticleDetailInner() {
     "@type": "Article",
     headline: s.title,
     description: s.summary,
-    author: { "@type": "Person", name: s.author },
+    author: { "@type": "Organization", name: s.author },
     datePublished: s.publish_date,
     publisher: { "@type": "Organization", name: "DATAelixAIr" },
     keywords: s.keywords.join(", "),
@@ -208,8 +208,7 @@ function ArticleDetailInner() {
 
   return (
     <div>
-      <SEO title={truncatedTitle} description={truncatedDescription} ogType="article" />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <SEO title={truncatedTitle} description={truncatedDescription} ogType="article" jsonLd={jsonLd} />
 
 
       {/* Header */}
@@ -268,7 +267,7 @@ function ArticleDetailInner() {
                     <div className="h-6 w-6 rounded-md bg-destructive/10 flex items-center justify-center">
                       <Stethoscope className="h-3.5 w-3.5 text-destructive" />
                     </div>
-                    <h2 className="font-display text-base font-bold text-foreground">The Problem</h2>
+                    <h2 className="font-display text-base font-bold text-foreground">Summary</h2>
                   </div>
                   <p className="text-[0.95rem] text-muted-foreground font-light leading-relaxed border-l-2 border-primary/30 pl-4">
                     <KeywordLinker text={s.summary} />
@@ -339,7 +338,7 @@ function ArticleDetailInner() {
                     <h2 className="font-display text-base font-bold text-foreground">Related Platform Capability</h2>
                   </div>
                   <p className="text-xs text-muted-foreground mb-3">
-                    Technology designed to address the challenges described in this research:
+                    How this relates to what we are building (assistive, doctor sign-off required):
                   </p>
                   <div className="space-y-2">
                     {capabilities.slice(0, 2).map((cap) => (
@@ -384,12 +383,12 @@ function ArticleDetailInner() {
               {/* Soft CTAs */}
               <div className="flex flex-wrap gap-3 mb-8">
                 <Button asChild>
-                  <Link to="/vision">
-                    Explore the Platform <ArrowRight size={14} className="ml-1" />
+                  <Link to="/previsit-demo">
+                    See the Demo Brief <ArrowRight size={14} className="ml-1" />
                   </Link>
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link to="/pilot-request">
+                  <Link to="/onboard">
                     Request Pilot Access <ArrowRight size={14} className="ml-1" />
                   </Link>
                 </Button>
@@ -464,10 +463,10 @@ function ArticleDetailInner() {
                     See how this applies to your clinic
                   </p>
                   <p className="text-[10px] text-muted-foreground mb-3 leading-relaxed">
-                    Join our pilot programme and experience AI-assisted clinical workflows firsthand.
+                    Pilots start with synthetic cases. No live-patient pilot is running yet.
                   </p>
                   <Button size="sm" className="w-full" asChild>
-                    <Link to="/pilot-request">
+                    <Link to="/onboard">
                       Request Pilot Access
                     </Link>
                   </Button>
@@ -490,21 +489,21 @@ function ArticleDetailInner() {
         <div className="container mx-auto px-4 max-w-3xl text-center">
           <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
             <h2 className="font-display text-xl font-bold text-foreground mb-2">
-              Ready to see AI-assisted clinical workflows in action?
+              See the pre-visit brief before you pilot it
             </h2>
             <p className="text-sm text-muted-foreground mb-6 max-w-lg mx-auto leading-relaxed">
-              DATAelixAIr is designed for private clinics looking to reduce documentation time,
-              improve patient safety, and modernise clinical operations. Join our pilot programme.
+              DATAelixAIr is a pre-visit brief and medication-safety tool for Indian primary care.
+              Pilot it with synthetic cases first and measure safety and time with your doctors.
             </p>
             <div className="flex justify-center gap-3">
               <Button asChild>
-                <Link to="/pilot-request">
+                <Link to="/onboard">
                   Request Pilot Access <ArrowRight size={14} className="ml-1" />
                 </Link>
               </Button>
               <Button variant="outline" asChild>
                 <Link to="/vision">
-                  Explore the Platform
+                  Our Vision
                 </Link>
               </Button>
             </div>

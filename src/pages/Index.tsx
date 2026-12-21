@@ -3,11 +3,10 @@ import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import {
-  Mic, FileText, Stethoscope, ShieldCheck, Lock, Globe, ArrowRight,
-  UserCheck, ClipboardCheck, Share2, PenLine, BrainCircuit, MessageSquare,
+  FileText, ShieldCheck, Lock, Globe, ArrowRight,
+  UserCheck, ClipboardCheck, PenLine, BrainCircuit, MessageSquare,
   AlertTriangle, Layers, Clock, HeartPulse, Eye, FlaskConical, Pill,
-  Users, CheckCircle2, XCircle, Sparkles, Activity, Receipt, Send,
-  Monitor, BookOpen
+  CheckCircle2, Sparkles, Activity
 } from "lucide-react";
 import SEO, { ORG_JSONLD, PRODUCT_JSONLD } from "@/components/SEO";
 
@@ -24,59 +23,59 @@ const sectionIn = {
 /* ─── Workflow Steps (Hero visual) ─── */
 const workflowSteps = [
   { icon: ClipboardCheck, label: "Patient Intake" },
-  { icon: PenLine, label: "Consultation" },
-  { icon: BrainCircuit, label: "Clinical Structuring" },
-  { icon: UserCheck, label: "Doctor Review" },
-  { icon: Share2, label: "Patient Output" },
+  { icon: Pill, label: "Medication List" },
+  { icon: ShieldCheck, label: "Safety Checks" },
+  { icon: FileText, label: "Pre-Visit Brief" },
+  { icon: UserCheck, label: "Doctor Sign-Off" },
 ];
 
 /* ─── Problems ─── */
 const problems = [
-  { icon: Clock, title: "Time Lost to Documentation", desc: "Doctors spend more time typing than treating. Notes, prescriptions, and reports consume every consultation." },
-  { icon: Layers, title: "Disconnected Systems", desc: "Intake, prescriptions, lab orders, and billing live in separate tools with no shared context." },
-  { icon: MessageSquare, title: "Poor Patient Understanding", desc: "Patients leave consultations without clarity on diagnosis, medications, or follow-up steps." },
+  { icon: Clock, title: "History Collected From Scratch", desc: "In a short consultation, symptoms, medications and allergies are often collected verbally, from scratch, every time." },
+  { icon: Layers, title: "Incomplete Medication Lists", desc: "Medicines from other doctors, pharmacies and home remedies are easy to miss — and missed medicines hide interaction risks." },
+  { icon: MessageSquare, title: "Language Gaps at Intake", desc: "Patients describe symptoms best in their own language. Intake that only works in English loses detail before the doctor even starts." },
 ];
 
 /* ─── Solution Steps ─── */
 const solutionSteps = [
-  { num: "1", icon: PenLine, title: "Record or Write Naturally", desc: "Type notes or record the consultation. Both inputs feed the same clinical workspace." },
-  { num: "2", icon: BrainCircuit, title: "Structured Clinical Outputs", desc: "SOAP notes, prescriptions, lab orders, and patient summaries are generated from your input." },
-  { num: "3", icon: UserCheck, title: "Doctor Reviews and Approves", desc: "Every output is a draft. You review, edit, and approve before anything reaches the patient." },
+  { num: "1", icon: ClipboardCheck, title: "Patient Shares Intake", desc: "Before the visit, the patient shares symptoms, medications and allergies in Telugu, Hindi or English." },
+  { num: "2", icon: BrainCircuit, title: "Brief and Checks Are Prepared", desc: "Intake becomes a one-page draft brief, with red flags and known interaction pairs flagged for review." },
+  { num: "3", icon: UserCheck, title: "Doctor Reviews and Signs Off", desc: "The brief is a draft, not a diagnosis. The doctor checks it against the patient and signs off — or overrides with a reason." },
 ];
 
 /* ─── Full Workflow (Product Section) ─── */
 const productSteps = [
-  { icon: ClipboardCheck, title: "Patient Intake", desc: "Capture symptoms and vitals." },
-  { icon: Mic, title: "Consultation", desc: "Record or write naturally." },
-  { icon: BrainCircuit, title: "Clinical Structuring", desc: "Generate notes, prescriptions, and orders." },
-  { icon: UserCheck, title: "Doctor Review", desc: "Review and approve outputs." },
-  { icon: Share2, title: "Patient Output", desc: "Share summaries and instructions." },
+  { icon: ClipboardCheck, title: "Patient Intake", desc: "Symptoms, medications and allergies in Telugu, Hindi or English." },
+  { icon: AlertTriangle, title: "Red-Flag Screen", desc: "Urgent symptoms are surfaced prominently, never buried." },
+  { icon: ShieldCheck, title: "Medication-Safety Checks", desc: "Known interaction pairs and allergy conflicts are flagged." },
+  { icon: FileText, title: "One-Page Brief", desc: "A structured draft the doctor can scan before the visit." },
+  { icon: UserCheck, title: "Doctor Sign-Off", desc: "Nothing is final until the doctor reviews and signs off." },
 ];
 
 /* ─── Benefits ─── */
 const benefits = [
   { icon: Clock, title: "Start Informed", desc: "Review symptoms, medications and allergies before the patient sits down, instead of collecting them from scratch." },
-  { icon: MessageSquare, title: "Clear Patient Communication", desc: "Patients receive structured, multilingual reports explaining diagnosis and care plan." },
-  { icon: FileText, title: "Structured, Searchable Records", desc: "Every consultation produces standardised SOAP notes, searchable and audit-ready." },
+  { icon: ShieldCheck, title: "Medication Risks Surfaced Early", desc: "Known interaction pairs and allergy conflicts are flagged before prescribing, for the doctor to judge." },
+  { icon: FileText, title: "A Brief, Not a Blank Page", desc: "Intake arrives structured — symptoms, medicines, allergies and open questions — instead of scattered notes." },
 ];
 
 /* ─── Safety Items ─── */
 const safetyItems = [
   { icon: UserCheck, title: "Clinician-in-the-Loop by Default", desc: "Nothing is finalised without the doctor's explicit review and approval." },
   { icon: HeartPulse, title: "Medication-Safety Checks", desc: "Known interaction pairs and allergy conflicts are flagged for doctor review. If a check cannot run, it says so — never a silent all-clear." },
-  { icon: Eye, title: "Explainable Outputs", desc: "Every output includes confidence indicators and source reasoning for clinician review." },
-  { icon: Lock, title: "Data Handling Controls", desc: "Encryption in transit and at rest, role-based access, and audit logging. Formal HIPAA/GDPR/DPDP compliance assessment in development." },
-  { icon: BookOpen, title: "Guideline-Linked Suggestions", desc: "Clinical recommendations supported by guideline references where applicable." },
+  { icon: Eye, title: "Uncertainty Is Labelled", desc: "Flags show what triggered them. Where the system is unsure or a check could not run, the brief says so." },
+  { icon: Lock, title: "Data Handling Controls", desc: "Role-based access and audit logging are built in. Formal DPDP/GDPR compliance assessment is in development — we do not claim certification we do not hold." },
+  { icon: AlertTriangle, title: "Red Flags Escalate, Not Reassure", desc: "Emergency symptoms trigger urgent-care guidance and are never softened into routine advice." },
 ];
 
 /* ─── Clinic Operations ─── */
 const clinicOps = [
-  { icon: Stethoscope, title: "Consultation", desc: "Structured clinical documentation with SOAP notes and reviewable outputs." },
-  { icon: Pill, title: "Prescription", desc: "Generated prescriptions with drug interaction and allergy safety checks." },
-  { icon: FlaskConical, title: "Lab Orders", desc: "One-click lab orders linked to diagnosis with result tracking." },
-  { icon: FileText, title: "Reports", desc: "Multilingual patient reports with diagnosis, medications, and follow-up." },
-  { icon: Receipt, title: "Billing", desc: "Invoice generation tied to consultation and lab charges." },
-  { icon: Send, title: "Patient Messaging", desc: "SMS and WhatsApp delivery of reports, instructions, and reminders." },
+  { icon: ClipboardCheck, title: "Pre-Visit Intake", desc: "Symptoms, medications and allergies collected before the visit, in Telugu, Hindi or English." },
+  { icon: Pill, title: "Medication-Safety Checks", desc: "Known interaction pairs and allergy conflicts flagged for doctor review — not an exhaustive guarantee." },
+  { icon: AlertTriangle, title: "Red-Flag Prompts", desc: "Urgent symptoms are highlighted at the top of the brief, with emergency guidance where needed." },
+  { icon: FileText, title: "One-Page Brief", desc: "A structured draft summary the doctor can review in the time available." },
+  { icon: UserCheck, title: "Doctor Sign-Off", desc: "The doctor approves, edits or overrides with a recorded reason. The system does not diagnose or prescribe." },
+  { icon: FlaskConical, title: "Pilot Measurement", desc: "Pilots start with synthetic cases and measure safety flags and time with doctors before any live use." },
 ];
 
 const Index = () => {
@@ -138,7 +137,7 @@ const Index = () => {
           {/* Trust signals */}
           <motion.div variants={fadeUp} custom={4} className="mt-10 flex flex-wrap justify-center gap-6 text-xs text-muted-foreground">
             {[
-              { icon: FileText, text: "Structured clinical documentation" },
+              { icon: FileText, text: "One-page pre-visit brief" },
               { icon: UserCheck, text: "Doctor-controlled decisions" },
               { icon: Globe, text: "Telugu / Hindi / English intake" },
               { icon: ShieldCheck, text: "Medication-safety checks" },
@@ -198,8 +197,8 @@ const Index = () => {
         <motion.div initial="hidden" whileInView="visible" variants={sectionIn} viewport={{ once: true }} className="text-center max-w-2xl mx-auto mb-14">
           <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3">The Problem</p>
           <h2 className="font-display text-[clamp(1.8rem,3.5vw,2.8rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
-            Clinical Time Is Lost to{" "}
-            <em className="not-italic text-primary">Documentation</em>
+            The Consultation Starts{" "}
+            <em className="not-italic text-primary">From Zero</em>
           </h2>
         </motion.div>
 
@@ -232,8 +231,8 @@ const Index = () => {
         <motion.div initial="hidden" whileInView="visible" variants={sectionIn} viewport={{ once: true }} className="text-center max-w-2xl mx-auto mb-14">
           <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3">The Solution</p>
           <h2 className="font-display text-[clamp(1.8rem,3.5vw,2.8rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
-            A Clinical Workspace Designed Around{" "}
-            <em className="not-italic text-primary">the Consultation</em>
+            From Patient Intake to{" "}
+            <em className="not-italic text-primary">Doctor Sign-Off</em>
           </h2>
         </motion.div>
 
@@ -270,11 +269,11 @@ const Index = () => {
         <motion.div initial="hidden" whileInView="visible" variants={sectionIn} viewport={{ once: true }} className="text-center max-w-2xl mx-auto mb-14">
           <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3">Workspace</p>
           <h2 className="font-display text-[clamp(1.8rem,3.5vw,2.8rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
-            One Workspace for the{" "}
-            <em className="not-italic text-primary">Entire Consultation</em>
+            One Page Before{" "}
+            <em className="not-italic text-primary">the Consultation</em>
           </h2>
           <p className="mt-5 text-muted-foreground font-light leading-relaxed max-w-lg mx-auto">
-            No tab switching. No context loss.
+            An illustrative brief layout. Demo data only — no real patient information.
           </p>
         </motion.div>
 
@@ -294,7 +293,7 @@ const Index = () => {
                   <div className="border border-border rounded-xl p-3 bg-card">
                     <div className="flex items-center gap-2 mb-2">
                       <Activity className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-[0.6rem] font-semibold text-foreground uppercase tracking-wide">Patient Context</span>
+                      <span className="text-[0.6rem] font-semibold text-foreground uppercase tracking-wide">Intake Summary</span>
                     </div>
                     <div className="space-y-1.5">
                       <div className="h-2 rounded-full bg-muted w-full" />
@@ -325,7 +324,7 @@ const Index = () => {
                   <div className="border border-border rounded-xl p-3 bg-card">
                     <div className="flex items-center gap-2 mb-2">
                       <PenLine className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-[0.6rem] font-semibold text-foreground uppercase tracking-wide">Clinical Builder</span>
+                      <span className="text-[0.6rem] font-semibold text-foreground uppercase tracking-wide">Pre-Visit Brief</span>
                     </div>
                     <div className="space-y-1.5">
                       <div className="h-2 rounded-full bg-muted w-full" />
@@ -337,11 +336,11 @@ const Index = () => {
                   <div className="border border-border rounded-xl p-3 bg-card">
                     <div className="flex items-center gap-2 mb-2">
                       <BrainCircuit className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-[0.6rem] font-semibold text-foreground uppercase tracking-wide">Clinical Outputs</span>
+                      <span className="text-[0.6rem] font-semibold text-foreground uppercase tracking-wide">Brief Sections</span>
                       <span className="ml-auto text-[0.45rem] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-bold uppercase">Draft</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      {["SOAP Notes", "Prescription", "Lab Orders", "Follow-up"].map(item => (
+                      {["Symptoms", "Medications", "Allergies", "Red Flags"].map(item => (
                         <div key={item} className="border border-primary/20 rounded-lg p-2 bg-primary/5">
                           <span className="text-[0.5rem] font-semibold text-primary">{item}</span>
                           <div className="mt-1 h-1.5 rounded-full bg-primary/20 w-full" />
@@ -369,17 +368,17 @@ const Index = () => {
                       </div>
                       <div className="flex items-center gap-1.5 text-[0.5rem]">
                         <AlertTriangle className="w-3 h-3 text-yellow-500" />
-                        <span className="text-muted-foreground">Monitor renal function</span>
+                        <span className="text-muted-foreground">Confirm dose and duration</span>
                       </div>
                     </div>
                   </div>
                   <div className="border border-border rounded-xl p-3 bg-card">
                     <div className="flex items-center gap-2 mb-2">
                       <Sparkles className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-[0.6rem] font-semibold text-foreground uppercase tracking-wide">Suggestions</span>
+                      <span className="text-[0.6rem] font-semibold text-foreground uppercase tracking-wide">For Doctor to Confirm</span>
                     </div>
                     <div className="space-y-1">
-                      {["Consider CBC", "Add Paracetamol 500mg", "Schedule follow-up 5d"].map(s => (
+                      {["Confirm allergy history", "Review interaction flag", "Ask about home remedies"].map(s => (
                         <div key={s} className="text-[0.5rem] px-1.5 py-1 rounded bg-muted text-muted-foreground">{s}</div>
                       ))}
                     </div>
@@ -400,11 +399,11 @@ const Index = () => {
         <motion.div initial="hidden" whileInView="visible" variants={sectionIn} viewport={{ once: true }} className="text-center max-w-2xl mx-auto mb-14">
           <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3">Product</p>
           <h2 className="font-display text-[clamp(1.8rem,3.5vw,2.8rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
-            Covers the Full{" "}
-            <em className="not-italic text-primary">Consultation Flow</em>
+            How the Pre-Visit Brief{" "}
+            <em className="not-italic text-primary">Works</em>
           </h2>
           <p className="mt-5 text-muted-foreground font-light leading-relaxed max-w-lg mx-auto">
-            From intake to patient communication — aligned to how your clinic operates.
+            Assistive at every step: the system prepares a draft, the doctor decides.
           </p>
         </motion.div>
 
@@ -441,11 +440,11 @@ const Index = () => {
         <motion.div initial="hidden" whileInView="visible" variants={sectionIn} viewport={{ once: true }} className="text-center max-w-2xl mx-auto mb-14">
           <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3">Platform</p>
           <h2 className="font-display text-[clamp(1.8rem,3.5vw,2.8rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
-            Covers the Full{" "}
-            <em className="not-italic text-primary">Consultation Flow</em>
+            What the Pilot{" "}
+            <em className="not-italic text-primary">Covers</em>
           </h2>
           <p className="mt-5 text-muted-foreground font-light leading-relaxed max-w-lg mx-auto">
-            Configured to match clinic-specific workflows and documentation patterns.
+            Deliberately narrow: pre-visit brief plus medication safety, measured with doctors before wider claims are made.
           </p>
         </motion.div>
 
@@ -478,8 +477,8 @@ const Index = () => {
         <motion.div initial="hidden" whileInView="visible" variants={sectionIn} viewport={{ once: true }} className="text-center max-w-2xl mx-auto mb-14">
           <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3">Benefits</p>
           <h2 className="font-display text-[clamp(1.8rem,3.5vw,2.8rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
-            Built for Practice-Specific{" "}
-            <em className="not-italic text-primary">Clinical Workflows</em>
+            Built for Short Consultations and{" "}
+            <em className="not-italic text-primary">Long Medication Lists</em>
           </h2>
         </motion.div>
 
@@ -546,11 +545,11 @@ const Index = () => {
         <motion.div initial="hidden" whileInView="visible" variants={sectionIn} viewport={{ once: true }}>
           <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary mb-3">Early Access</p>
           <h2 className="font-display text-[clamp(1.8rem,3.5vw,2.8rem)] font-extrabold leading-[1.1] tracking-tight text-foreground">
-            A Clinical Workspace That Works at{" "}
-            <em className="not-italic text-primary">Consultation Speed</em>
+            Start With Synthetic Cases.{" "}
+            <em className="not-italic text-primary">Measure Before Scaling.</em>
           </h2>
           <p className="mt-5 text-muted-foreground font-light leading-relaxed max-w-lg mx-auto">
-            Pilot the pre-visit brief with synthetic cases first, then measure safety and time saved with your doctors.
+            Pilot the pre-visit brief with synthetic cases first, then measure safety flags and time with your doctors. No live-patient pilot is running yet.
           </p>
           <Button variant="default" size="lg" className="mt-10" asChild>
             <Link to="/onboard">Request Pilot Access →</Link>

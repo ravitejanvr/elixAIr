@@ -8,8 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import SEO from "@/components/SEO";
 import {
   CheckCircle2, ChevronLeft, Loader2,
-  AlertTriangle, Search, X, Globe,
-  Thermometer, HeadsetIcon, Frown, Meh, Smile,
+  AlertTriangle, Search, X, Globe, Plus,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import PatientTrustBanner from "@/components/PatientTrustBanner";
@@ -45,7 +44,7 @@ const T: Record<string, Record<Lang, string>> = {
   no:           { en: "No", te: "లేదు", hi: "नहीं", ur: "نہیں" },
   searchAllergy:{ en: "Type allergy...", te: "అలెర్జీ టైప్ చేయండి...", hi: "एलर्जी टाइप करें...", ur: "الرجی ٹائپ کریں..." },
   review:       { en: "Review & Confirm", te: "సమీక్ష & నిర్ధారించండి", hi: "समीक्षा एवं पुष्टि", ur: "جائزہ اور تصدیق" },
-  complaint:    { en: "Complaint", te: "ఫిర్యాదు", hi: "शिकायत", ur: "شکایت" },
+  complaint:    { en: "Reason for visit", te: "సందర్శన కారణం", hi: "आने का कारण", ur: "آنے کی وجہ" },
   duration:     { en: "Duration", te: "వ్యవధి", hi: "अवधि", ur: "مدت" },
   severity:     { en: "Severity", te: "తీవ్రత", hi: "गंभीरता", ur: "شدت" },
   allergies:    { en: "Allergies", te: "అలెర్జీలు", hi: "एलर्जी", ur: "الرجی" },
@@ -56,10 +55,14 @@ const T: Record<string, Record<Lang, string>> = {
   back:         { en: "Back", te: "వెనుకకు", hi: "पीछे", ur: "واپس" },
   next:         { en: "Next", te: "తదుపరి", hi: "अगला", ur: "اگلا" },
   thanks:       { en: "Thank You!", te: "ధన్యవాదాలు!", hi: "धन्यवाद!", ur: "شکریہ!" },
-  thanksMsg:    { en: "Your information has been submitted. Your doctor will review it.", te: "మీ సమాచారం సమర్పించబడింది.", hi: "आपकी जानकारी सबमिट हो गई है।", ur: "آپ کی معلومات جمع کر دی گئیں۔" },
+  thanksMsg:    { en: "Your information has been submitted. Your doctor will review it before your consultation.", te: "మీ సమాచారం సమర్పించబడింది. మీ వైద్యుడు సంప్రదింపుకు ముందు దానిని పరిశీలిస్తారు.", hi: "आपकी जानकारी सबमिट हो गई है। आपके डॉक्टर परामर्श से पहले इसे देखेंगे।", ur: "آپ کی معلومات جمع کر دی گئی ہیں۔ آپ کے ڈاکٹر مشورے سے پہلے ان کا جائزہ لیں گے۔" },
   close:        { en: "You may close this page.", te: "ఈ పేజీని మూసివేయవచ్చు.", hi: "आप इस पेज को बंद कर सकते हैं।", ur: "آپ یہ صفحہ بند کر سکتے ہیں۔" },
   invalid:      { en: "Invalid Link", te: "చెల్లని లింక్", hi: "अमान्य लिंक", ur: "غلط لنک" },
-  invalidMsg:   { en: "This intake link is invalid or expired. Ask reception for a new link.", te: "ఈ లింక్ చెల్లదు. రిసెప్షన్ ను అడగండి.", hi: "यह लिंक अमान्य है। रिसेप्शन से पूछें।", ur: "یہ لنک غلط ہے۔ استقبالیہ سے پوچھیں۔" },
+  invalidMsg:   { en: "This intake link is invalid or has expired. Please ask reception for a new link.", te: "ఈ లింక్ చెల్లదు లేదా గడువు ముగిసింది. దయచేసి రిసెప్షన్‌లో కొత్త లింక్ అడగండి.", hi: "यह लिंक अमान्य है या समाप्त हो गया है। कृपया रिसेप्शन से नया लिंक माँगें।", ur: "یہ لنک غلط ہے یا اس کی مدت ختم ہو گئی ہے۔ براہ کرم استقبالیہ سے نیا لنک مانگیں۔" },
+  emergency:    { en: "If this is an emergency, call 112 or go to the nearest hospital — do not wait to finish this form.", te: "ఇది అత్యవసర పరిస్థితి అయితే, 112కి కాల్ చేయండి లేదా సమీప ఆసుపత్రికి వెళ్లండి — ఈ ఫారమ్ పూర్తి చేసే వరకు వేచి ఉండకండి.", hi: "यदि यह आपात स्थिति है, तो 112 पर कॉल करें या निकटतम अस्पताल जाएँ — यह फ़ॉर्म पूरा करने की प्रतीक्षा न करें।", ur: "اگر یہ ہنگامی صورتحال ہے تو 112 پر کال کریں یا قریبی ہسپتال جائیں — یہ فارم مکمل کرنے کا انتظار نہ کریں۔" },
+  submitError:  { en: "We could not submit your information. Please check your connection and try again, or tell reception.", te: "మీ సమాచారాన్ని సమర్పించలేకపోయాము. దయచేసి మీ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి, లేదా రిసెప్షన్‌కు చెప్పండి.", hi: "हम आपकी जानकारी सबमिट नहीं कर सके। कृपया अपना कनेक्शन जाँचकर फिर कोशिश करें, या रिसेप्शन को बताएँ।", ur: "ہم آپ کی معلومات جمع نہیں کر سکے۔ براہ کرم اپنا کنکشن چیک کر کے دوبارہ کوشش کریں، یا استقبالیہ کو بتائیں۔" },
+  add:          { en: "Add", te: "జోడించు", hi: "जोड़ें", ur: "شامل کریں" },
+  allergyHint:  { en: "Type the medicine name, then tap Add.", te: "మందు పేరు టైప్ చేసి, జోడించు నొక్కండి.", hi: "दवा का नाम लिखें, फिर जोड़ें दबाएँ।", ur: "دوا کا نام لکھیں، پھر شامل کریں دبائیں۔" },
 };
 
 /* ─── Symptom chips ─── */
@@ -98,8 +101,8 @@ const COMMON_DRUG_ALLERGENS = [
 const SYMPTOM_DICTIONARY = [
   "Fever", "Cough", "Headache", "Stomach Pain", "Back Pain", "Skin Problem",
   "Breathing Difficulty", "Cold", "Body Pain", "Chest Pain", "Nausea", "Vomiting",
-  "Diarrhea", "Dizziness", "Fatigue", "Joint Pain", "Skin Rash", "Sore Throat",
-  "Ear Pain", "Eye Pain", "Urinary Issues", "Anxiety", "Insomnia", "Weight Loss",
+  "Diarrhoea", "Dizziness", "Fatigue", "Joint Pain", "Skin Rash", "Sore Throat",
+  "Ear Pain", "Eye Pain", "Urinary Problems", "Anxiety", "Insomnia", "Weight Loss",
   "Swelling", "Palpitations", "Numbness", "Constipation", "Blurred Vision",
   "Leg Pain", "Neck Pain", "Toothache", "Sneezing", "Runny Nose",
 ];
@@ -115,9 +118,9 @@ export default function PatientSelfIntake() {
   const [lang, setLang] = useState<Lang>("en");
   const [step, setStep] = useState<IntakeStep>(0);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [visitValid, setVisitValid] = useState<boolean | null>(null);
-  const [visitId, setVisitId] = useState<string | null>(null);
   const [patientName, setPatientName] = useState("");
   const [showLangPicker, setShowLangPicker] = useState(false);
 
@@ -146,7 +149,6 @@ export default function PatientSelfIntake() {
         setVisitValid(false);
       } else {
         setVisitValid(true);
-        setVisitId(data.visit_id);
         setPatientName(data.patient_name || "");
       }
     })();
@@ -195,7 +197,7 @@ export default function PatientSelfIntake() {
     0: selectedSymptoms.length > 0,
     1: !!duration,
     2: !!severityKey,
-    3: conditions.length > 0 && hasAllergy !== null,
+    3: conditions.length > 0 && (hasAllergy === false || (hasAllergy === true && allergies.length > 0)),
     4: true,
   };
 
@@ -205,11 +207,12 @@ export default function PatientSelfIntake() {
   const handleSubmit = async () => {
     if (!visitToken) return;
     setSubmitting(true);
+    setSubmitError(false);
     try {
       const allergyList = allergies.length > 0 ? allergies : [];
       const conditionList = conditions.filter(c => c !== "None");
 
-      const { data, error } = await supabase.functions.invoke("submit-intake", {
+      const { error } = await supabase.functions.invoke("submit-intake", {
         body: {
           visit_token: visitToken,
           chief_complaint: chiefComplaint,
@@ -226,6 +229,7 @@ export default function PatientSelfIntake() {
       setSubmitted(true);
     } catch (e) {
       console.error("Intake submission error:", e);
+      setSubmitError(true);
     } finally {
       setSubmitting(false);
     }
@@ -235,6 +239,7 @@ export default function PatientSelfIntake() {
   if (visitValid === false) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <SEO title="Patient Intake | DATAelixAIr" description="Complete your pre-visit intake form." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
             <AlertTriangle className="h-10 w-10 text-destructive mx-auto" />
@@ -259,7 +264,7 @@ export default function PatientSelfIntake() {
   if (submitted) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <SEO title="Intake Complete | DATAelixAIr" description="Your intake form has been submitted." />
+        <SEO title="Intake Complete | DATAelixAIr" description="Your intake form has been submitted." noindex />
         <Card className="max-w-sm w-full text-center">
           <CardContent className="pt-8 pb-6 space-y-3">
             <CheckCircle2 className="h-14 w-14 text-primary mx-auto" />
@@ -277,7 +282,7 @@ export default function PatientSelfIntake() {
 
   return (
     <div className="min-h-[100dvh] bg-background flex flex-col">
-      <SEO title="Patient Intake | DATAelixAIr" description="Complete your pre-visit intake form." />
+      <SEO title="Patient Intake | DATAelixAIr" description="Complete your pre-visit intake form." noindex />
 
       {/* ── Header ── */}
       <div className="sticky top-0 z-10 bg-card border-b border-border px-4 py-3">
@@ -330,6 +335,7 @@ export default function PatientSelfIntake() {
       {/* ── Content ── */}
       <div className="flex-1 max-w-md mx-auto w-full px-4 py-5 pb-28 space-y-4">
         <PatientTrustBanner compact />
+        <p className="text-xs text-destructive/90 leading-relaxed">{t("emergency")}</p>
         <AnimatePresence mode="wait">
           {/* ── STEP 0: Chief Complaint ── */}
           {step === 0 && (
@@ -381,6 +387,14 @@ export default function PatientSelfIntake() {
                     onChange={e => setSymptomSearch(e.target.value)}
                     className="pl-9 h-11 text-sm rounded-xl"
                   />
+                  {symptomSearch.trim().length >= 2 && !selectedSymptoms.includes(symptomSearch.trim()) && (
+                    <button
+                      onClick={() => { toggleSymptom(symptomSearch.trim()); setSymptomSearch(""); setShowOtherSearch(false); }}
+                      className="mt-2 flex items-center gap-1 text-sm font-medium text-primary"
+                    >
+                      <Plus className="h-4 w-4" /> {t("add")}: {symptomSearch.trim()}
+                    </button>
+                  )}
                   {filteredSuggestions.length > 0 && (
                     <div className="absolute z-10 w-full mt-1 bg-popover border border-border rounded-xl shadow-lg overflow-hidden">
                       {filteredSuggestions.map(s => (
@@ -514,6 +528,7 @@ export default function PatientSelfIntake() {
 
                 {hasAllergy && (
                   <div className="mt-3 space-y-2">
+                    <p className="text-xs text-muted-foreground">{t("allergyHint")}</p>
                     <div className="relative">
                       <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -523,6 +538,14 @@ export default function PatientSelfIntake() {
                         onChange={e => setAllergySearch(e.target.value)}
                         className="pl-9 h-11 text-sm rounded-xl"
                       />
+                      {allergySearch.trim().length >= 2 && !allergies.includes(allergySearch.trim()) && (
+                        <button
+                          onClick={() => { setAllergies(prev => [...prev, allergySearch.trim()]); setAllergySearch(""); }}
+                          className="mt-2 flex items-center gap-1 text-sm font-medium text-primary"
+                        >
+                          <Plus className="h-4 w-4" /> {t("add")}: {allergySearch.trim()}
+                        </button>
+                      )}
                       {filteredAllergens.length > 0 && (
                         <div className="absolute z-10 w-full mt-1 bg-popover border border-border rounded-xl shadow-lg overflow-hidden">
                           {filteredAllergens.map(a => (
@@ -571,6 +594,9 @@ export default function PatientSelfIntake() {
                   />
                 </CardContent>
               </Card>
+              {submitError && (
+                <p role="alert" className="text-sm text-destructive leading-relaxed">{t("submitError")}</p>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

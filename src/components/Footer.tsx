@@ -24,7 +24,8 @@ const Footer = () => {
             {[
               { label: "Home", to: "/" },
               { label: "Product", to: "/#product" },
-              { label: "Demo Brief", to: "/previsit-demo" },
+{ label: "Demo Brief", to: "/previsit-demo" },
+              { label: "Security", to: "/security" },
               { label: "Vision", to: "/vision" },
               { label: "Research", to: "/blog" },
               { label: "Contact", to: "/contact" },

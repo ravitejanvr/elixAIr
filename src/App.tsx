@@ -15,6 +15,7 @@ import ScrollToTop from "./components/ScrollToTop";
 // Marketing pages
 import Index from "./pages/Index";
 import Vision from "./pages/Vision";
+import Security from "./pages/Security";
 import Blog from "./pages/Blog";
 import ArticleDetail from "./pages/ArticleDetail";
 import Privacy from "./pages/Privacy";
@@ -216,6 +217,7 @@ const App = () => (
               {/* Layer 1: Marketing site */}
               <Route path="/" element={<Layout><Index /></Layout>} />
               <Route path="/vision" element={<Layout><Vision /></Layout>} />
+              <Route path="/security" element={<Layout><Security /></Layout>} />
               <Route path="/blog" element={<Layout><Blog /></Layout>} />
               <Route path="/blog/:slug" element={<Layout><ArticleDetail /></Layout>} />
               <Route path="/insights" element={<Layout><Blog /></Layout>} />

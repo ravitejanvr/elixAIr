@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 
 const navLinks = [
   { label: "Product", path: "/", hash: "#product" },
-  { label: "Security", path: "/", hash: "#security" },
+  { label: "Security", path: "/security", hash: "" },
   { label: "Vision", path: "/vision", hash: "" },
   { label: "Research", path: "/blog", hash: "" },
 ];

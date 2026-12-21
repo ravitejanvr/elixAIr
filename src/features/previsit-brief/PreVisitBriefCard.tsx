@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { DoctorIdentity, DoctorSignature, PreVisitBrief } from "./types";
-import { signOff } from "./engine";
+import type { DoctorIdentity, DoctorSignature, InteractionResult, PreVisitBrief } from "./types";
+import { signOff, checkNewPrescription } from "./engine";
 import { BRIEF_STRINGS } from "./i18n";
 import SignaturePad, { SignatureDisplay, SigningCertificateDetails } from "./SignaturePad";
 import type { BriefSectionId } from "../speciality-config/config";
@@ -25,6 +25,8 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
   const [reason, setReason] = useState("");
   const [err, setErr] = useState("");
   const [signature, setSignature] = useState<DoctorSignature | null>(null);
+  const [newRx, setNewRx] = useState("");
+  const [newRxResult, setNewRxResult] = useState<InteractionResult | null>(null);
   const flagged = brief.redFlags.length > 0 || brief.interaction.flags.length > 0 || brief.requiresManualReview;
   const t = BRIEF_STRINGS[brief.language];
 
@@ -80,10 +82,10 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
         </div>}
 
         {((brief.unmapped?.length ?? 0) > 0 || (brief.lowConfidence?.length ?? 0) > 0 || (brief.negatedSymptoms?.length ?? 0) > 0) && (
-          <details aria-label={t.unmappedTitle} className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-            <summary className="flex cursor-pointer items-center gap-2 font-semibold">
+          <section aria-label={t.unmappedTitle} className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+            <h3 className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="h-4 w-4 text-amber-600" /> {t.unmappedTitle}
-            </summary>
+            </h3>
             {(brief.unmapped?.length ?? 0) > 0 && <>
               <p className="text-muted-foreground">{t.unmappedNote}</p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
@@ -100,7 +102,7 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
             {(brief.negatedSymptoms?.length ?? 0) > 0 && (
               <p className="mt-2 text-muted-foreground">{t.negatedNote}: {brief.negatedSymptoms!.join(", ")}</p>
             )}
-          </details>
+          </section>
         )}
 
         <section aria-label={t.interactionCheck} className={`rounded-xl border p-4 text-sm ${brief.interaction.status === "unavailable" || brief.interaction.flags.length ? "border-destructive/30 bg-destructive/10" : "border-border bg-background"}`}>
@@ -127,6 +129,40 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
             <p className="text-muted-foreground">{t.interactionClear}</p>
           )}
         </section></div></div>
+
+        <section aria-label={t.newRxTitle} className="rounded-xl border border-border bg-background p-4 text-sm">
+          <h3 className="mb-2 font-semibold">{t.newRxTitle}</h3>
+          <div className="flex flex-wrap gap-2">
+            <Input aria-label={t.newRxTitle} value={newRx} onChange={(e) => setNewRx(e.target.value)}
+              placeholder={t.newRxPlaceholder} className="min-w-56 flex-1" />
+            <Button type="button" variant="outline" onClick={() => setNewRxResult(
+              checkNewPrescription(brief, newRx.split(",").map((s) => s.trim()).filter(Boolean).map((name) => ({ name }))))}>
+              {t.newRxCheck}
+            </Button>
+          </div>
+          {newRxResult && (newRxResult.flags.length > 0 ? (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-destructive">
+              {newRxResult.flags.map((f, i) => (
+                <li key={i}><strong>{f.drug_a} + {f.drug_b}</strong> ({t.severityWords[f.severity] ?? f.severity}): {f.description}</li>
+              ))}
+            </ul>
+          ) : newRxResult.status === "unavailable" ? (
+            <p role="alert" className="mt-2 font-medium text-destructive">{t.notChecked(newRxResult.error)}</p>
+          ) : (
+            <p className="mt-2 text-muted-foreground">{t.newRxClear}</p>
+          ))}
+        </section>
+
+        {(brief.history?.length ?? 0) > 0 && (
+          <section aria-label={t.historyTitle} className="rounded-xl border border-border bg-background p-4 text-sm">
+            <h3 className="mb-2 font-semibold">{t.historyTitle}</h3>
+            <ul className="space-y-1 text-muted-foreground">
+              {brief.history!.map((h, i) => (
+                <li key={i}><strong className="text-foreground">{h.symptom}</strong> — {h.question} <span className="font-medium text-foreground">{h.answer}</span></li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {brief.signOff.status === "pending" ? (
           <div data-testid="sticky-signoff" className="sticky bottom-0 z-10 -mx-6 space-y-3 border-t border-border bg-background/95 px-6 py-5 backdrop-blur">
@@ -156,12 +192,12 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
           </div>
         )}
 
-        {show("audit") && <details className="rounded-xl border border-border bg-background p-4 text-sm">
-          <summary className="cursor-pointer font-semibold">{t.auditLedger}</summary>
+        {show("audit") && <section aria-label={t.auditLedger} className="rounded-xl border border-border bg-background p-4 text-sm">
+          <h3 className="font-semibold">{t.auditLedger}</h3>
           <ul className="mt-3 space-y-1 font-mono text-xs text-muted-foreground">
             {brief.audit.map((a, i) => <li key={i}>{a.at} · {t.auditEvents[a.event] ?? a.event} · {a.detail}</li>)}
           </ul>
-        </details>}
+        </section>}
       </CardContent>
     </Card>
   );

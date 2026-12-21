@@ -32,8 +32,9 @@ describe("smart voice/text pre-fill and skip", () => {
     expect(r.patch.redFlagChecks).toEqual(expect.arrayContaining(["chestPain", "breathingDifficulty"]));
     expect(r.filledSteps).not.toContain("redFlags");
     expect(r.filledSteps).toContain("durationSeverity");
-    // from chief complaint, next visible step is redFlags (durationSeverity skipped)
-    expect(STEPS[findNextStepIndex(STEPS.indexOf("chiefComplaint"), r.filledSteps)]).toBe("redFlags");
+    // follow-ups come after the complaint; with them answered/skipped the
+    // next visible step is redFlags (durationSeverity skipped)
+    expect(STEPS[findNextStepIndex(STEPS.indexOf("chiefComplaint"), [...r.filledSteps, "followups"])]).toBe("redFlags");
   });
 
   it("negation: explicit none fills and skips; negated findings are not added", () => {

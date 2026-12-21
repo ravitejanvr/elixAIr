@@ -29,7 +29,7 @@ import {
 // same JSON per clinic/doctor in the database.
 
 const STEP_LABELS: Record<StepId, string> = {
-  language: "Language", chiefComplaint: "Chief complaint (voice/text)",
+  language: "Language", chiefComplaint: "Chief complaint (voice/text)", followups: "Doctor-style follow-up questions",
   durationSeverity: "Duration & severity", redFlags: "Red-flag checklist",
   symptoms: "Other symptoms", medications: "Medicines", allergies: "Allergies",
   conditions: "Long-term conditions", speciality: "Speciality question",

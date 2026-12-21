@@ -43,7 +43,7 @@ export interface IntakeStrings {
   uploadKinds: Record<"prescription" | "report" | "other", string>;
   consent: string;
   reviewLabels: Record<
-    "complaint" | "durationSeverity" | "redFlags" | "symptoms" | "medications" | "allergies" | "conditions" | "speciality" | "documents",
+    "complaint" | "followups" | "durationSeverity" | "redFlags" | "symptoms" | "medications" | "allergies" | "conditions" | "speciality" | "documents",
     string
   >;
   noneStatedDoctorConfirm: string;
@@ -74,6 +74,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
     questions: {
       language: "Which language would you like to use?",
       chiefComplaint: "What is bringing you in today?",
+      followups: "A few questions about it, like your doctor would ask",
       durationSeverity: "How long, and how severe?",
       redFlags: "Do any of these apply right now?",
       symptoms: "Any other symptoms? (comma separated, optional)",
@@ -138,6 +139,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       "I consent to my answers and documents being used to prepare a brief for my doctor. I understand this is not a diagnosis and the doctor decides.",
     reviewLabels: {
       complaint: "Complaint",
+      followups: "Follow-up answers",
       durationSeverity: "Duration / severity",
       redFlags: "Red-flag checklist",
       symptoms: "Symptoms",
@@ -173,6 +175,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
     questions: {
       language: "మీరు ఏ భాషను ఉపయోగించాలనుకుంటున్నారు?",
       chiefComplaint: "ఈరోజు మిమ్మల్ని బాధిస్తున్న సమస్య ఏమిటి?",
+      followups: "వైద్యుడు అడిగేలా దీని గురించి కొన్ని ప్రశ్నలు",
       durationSeverity: "ఎంతకాలంగా ఉంది, ఎంత తీవ్రంగా ఉంది?",
       redFlags: "ప్రస్తుతం వీటిలో ఏవైనా మీకు ఉన్నాయా?",
       symptoms: "ఇతర లక్షణాలు ఏవైనా ఉన్నాయా? (కామాతో వేరు చేసి రాయండి, ఐచ్ఛికం)",
@@ -237,6 +240,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       "నా సమాధానాలు, పత్రాలు నా వైద్యుడి కోసం సారాంశం తయారుచేయడానికి వాడటానికి నేను అంగీకరిస్తున్నాను. ఇది రోగ నిర్ధారణ కాదని, వైద్యుడే నిర్ణయిస్తారని నాకు తెలుసు.",
     reviewLabels: {
       complaint: "ప్రధాన సమస్య",
+      followups: "అనుబంధ సమాధానాలు",
       durationSeverity: "వ్యవధి / తీవ్రత",
       redFlags: "ప్రమాద సంకేతాల జాబితా",
       symptoms: "లక్షణాలు",
@@ -272,6 +276,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
     questions: {
       language: "आप कौन-सी भाषा इस्तेमाल करना चाहेंगे?",
       chiefComplaint: "आज आप किस वजह से आए हैं?",
+      followups: "इसके बारे में कुछ सवाल, जैसे आपके डॉक्टर पूछते",
       durationSeverity: "कितने समय से है, और कितना गंभीर है?",
       redFlags: "क्या अभी इनमें से कुछ है?",
       symptoms: "कोई अन्य लक्षण? (कॉमा से अलग करके लिखें, वैकल्पिक)",
@@ -336,6 +341,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       "मैं सहमत हूँ कि मेरे उत्तर और दस्तावेज़ मेरे डॉक्टर के लिए सारांश तैयार करने में उपयोग हों। मैं समझता/समझती हूँ कि यह निदान नहीं है और डॉक्टर ही निर्णय लेते हैं।",
     reviewLabels: {
       complaint: "मुख्य समस्या",
+      followups: "अनुवर्ती उत्तर",
       durationSeverity: "अवधि / गंभीरता",
       redFlags: "ख़तरे के संकेतों की सूची",
       symptoms: "लक्षण",

@@ -37,9 +37,9 @@ export default function SignaturePad({ doctorName, labels, onChange }: {
     onChange(n ? { method: "style", value: n, styleId: "dancing", fullName: n, initials: deriveInitials(n) } : null);
   }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="rounded-2xl border border-border bg-white p-6 text-slate-900 shadow-sm">
-      <p className="max-w-xl text-sm leading-relaxed">{t.acknowledgement}</p>
-      <div className="ml-auto mt-8 w-full max-w-sm space-y-6">
+    <div className="rounded-xl border border-border bg-white px-4 py-3 text-slate-900 shadow-sm">
+      <p className="text-xs leading-snug text-slate-600">{t.acknowledgement}</p>
+      <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-2">
         <div>
           <p className="text-sm font-bold tracking-wide">{t.doctorLabel}:</p>
           <Input aria-label={t.nameLabel} value={name} onChange={(e) => setName(e.target.value)}
@@ -47,7 +47,7 @@ export default function SignaturePad({ doctorName, labels, onChange }: {
           <p className="mt-1 text-xs uppercase tracking-wide text-slate-500">{t.nameLabel}</p>
         </div>
         <div>
-          <p aria-label="Adopted signature" className="min-h-10 border-b border-slate-900 pb-1 text-3xl leading-tight" style={{ fontFamily: styleFont() }}>
+          <p aria-label="Adopted signature" className="min-h-7 border-b border-slate-900 pb-0.5 text-2xl leading-tight" style={{ fontFamily: styleFont() }}>
             {name.trim() || doctorName}
           </p>
           <p className="mt-1 text-center text-xs text-slate-500">{t.signatureLabel}</p>
@@ -62,7 +62,7 @@ export function SignatureDisplay({ signature }: { signature?: DoctorSignature })
   if (!signature) return null;
   return (
     <span className="mt-2 block max-w-sm">
-      <span className="block border-b border-current pb-1 text-3xl leading-tight" style={{ fontFamily: styleFont() }}>{signature.value}</span>
+      <span className="block border-b border-current pb-0.5 text-2xl leading-tight" style={{ fontFamily: styleFont() }}>{signature.value}</span>
       <span className="mt-1 block text-center text-xs text-muted-foreground">(Signature)</span>
     </span>
   );

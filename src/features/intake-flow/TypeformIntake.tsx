@@ -9,6 +9,7 @@ import {
   type IntakeAnswers, type RedFlagId, type StepId,
 } from "./flow";
 import { INTAKE_STRINGS } from "./i18n";
+import { extractPrefill, findNextStepIndex, findPrevStepIndex } from "./prefill";
 
 // Exact Typeform feel, native implementation (patient data stays in-app):
 // full-screen, one question centred, large type, numbered question with
@@ -63,28 +64,44 @@ export default function TypeformIntake({
   const [brief, setBrief] = useState<PreVisitBrief | null>(null);
   const [listening, setListening] = useState(false);
   const [voiceNote, setVoiceNote] = useState("");
+  // Steps already answered inside the chief complaint (voice/text): skipped,
+  // but editable at review. Red flags are pre-filled, never skipped.
+  const [prefilledSteps, setPrefilledSteps] = useState<StepId[]>([]);
+  const [redFlagConfirmPending, setRedFlagConfirmPending] = useState(false);
   const recogRef = useRef<{ stop: () => void } | null>(null);
   const advanceTimer = useRef<number | undefined>(undefined);
   const step: StepId = STEPS[stepIdx];
   const t = INTAKE_STRINGS[a.language];
   const set = (patch: Partial<IntakeAnswers>) => setA((p) => ({ ...p, ...patch }));
+  const complaintText = a.chiefComplaint.trim() || a.voiceTranscript.trim();
+  const heardPreview = complaintText ? extractPrefill(complaintText, a) : null;
 
   const next = useCallback(async () => {
     const err = validateStep(step, a);
     if (err) { setError(err); return; }
+    if (step === "redFlags" && redFlagConfirmPending) { setError(t.confirmRedFlagsError); return; }
     setError("");
     if (step === "review") { setBrief(await buildBrief(toIntakeInput(a))); return; }
+    let filled = prefilledSteps;
+    if (step === "chiefComplaint") {
+      // Smart pre-fill: answers already given in voice/text fill later steps.
+      const result = extractPrefill(complaintText, a);
+      if (Object.keys(result.patch).length) setA((p) => ({ ...p, ...result.patch }));
+      filled = result.filledSteps;
+      setPrefilledSteps(filled);
+      setRedFlagConfirmPending(result.redFlags.length > 0);
+    }
     setDirection(1);
-    setStepIdx((i) => Math.min(i + 1, STEPS.length - 1));
-  }, [step, a]);
+    setStepIdx((i) => findNextStepIndex(i, filled));
+  }, [step, a, complaintText, prefilledSteps, redFlagConfirmPending, t]);
 
   const back = useCallback(() => {
     window.clearTimeout(advanceTimer.current);
     setError("");
     if (brief) { setBrief(null); return; }
     setDirection(-1);
-    setStepIdx((i) => Math.max(i - 1, 0));
-  }, [brief]);
+    setStepIdx((i) => findPrevStepIndex(i, prefilledSteps));
+  }, [brief, prefilledSteps]);
 
   const chooseLanguage = (id: Language) => {
     set({ language: id });
@@ -98,12 +115,14 @@ export default function TypeformIntake({
     }, 300);
   };
 
-  const toggleRedFlag = (opt: RedFlagId) =>
+  const toggleRedFlag = (opt: RedFlagId) => {
+    setRedFlagConfirmPending(false);
     set({
       redFlagChecks: opt === "none" && !a.redFlagChecks.includes(opt) ? [opt]
         : a.redFlagChecks.includes(opt) ? a.redFlagChecks.filter((r) => r !== opt)
         : [...a.redFlagChecks.filter((r) => r !== "none"), opt],
     });
+  };
 
   // Keyboard: Enter continues (Shift+Enter = newline in long text),
   // letter keys pick choices, number keys pick severity.
@@ -198,6 +217,9 @@ export default function TypeformIntake({
                   <p className="mt-2 text-sm text-muted-foreground">{t.chooseOne}</p>
                 )}
                 {step === "redFlags" && <p className="mt-2 text-sm text-muted-foreground">{t.chooseMany}</p>}
+                {step === "redFlags" && redFlagConfirmPending && (
+                  <p className="mt-2 text-sm font-medium text-primary">{t.confirmRedFlagsNote}</p>
+                )}
 
                 <div className="mt-8">
                   {step === "language" && (
@@ -220,6 +242,21 @@ export default function TypeformIntake({
                         {listening ? t.stop : t.speak}
                       </button>
                       {a.voiceTranscript && <p className="text-sm text-muted-foreground">{t.heard(a.voiceTranscript)}</p>}
+                      {heardPreview && heardPreview.summary.length > 0 && (
+                        <div className="max-w-lg rounded-md border border-primary/30 bg-primary/[0.04] px-4 py-3 text-sm">
+                          <p className="font-medium">{t.heardAlso}</p>
+                          <ul className="mt-1.5 space-y-1 text-muted-foreground">
+                            {heardPreview.summary.map((item) => (
+                              <li key={item.step}>
+                                {item.step === "redFlags"
+                                  ? `${t.reviewLabels.redFlags}: ${item.value.split(",").map((r) => t.redFlags[r as RedFlagId]).join(", ")}`
+                                  : `${t.reviewLabels[item.step as keyof typeof t.reviewLabels]}: ${item.value || t.none}`}
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="mt-1.5 text-muted-foreground">{t.willSkip}</p>
+                        </div>
+                      )}
                       {voiceNote && <p className="text-sm text-muted-foreground">{voiceNote}</p>}
                     </div>
                   )}
@@ -295,19 +332,23 @@ export default function TypeformIntake({
 
                   {step === "review" && (
                     <dl className="space-y-3 text-base">
-                      {[
-                        [t.reviewLabels.complaint, a.chiefComplaint || a.voiceTranscript],
-                        [t.reviewLabels.durationSeverity, `${a.duration} · ${a.severity}/5`],
-                        [t.reviewLabels.redFlags, a.redFlagChecks.map((r) => t.redFlags[r]).join(", ")],
-                        [t.reviewLabels.symptoms, a.symptoms || "—"],
-                        [t.reviewLabels.medications, a.medications || t.noneStatedDoctorConfirm],
-                        [t.reviewLabels.allergies, a.allergies || t.noneStatedDoctorConfirm],
-                        [t.reviewLabels.conditions, a.conditions || "—"],
-                        [t.reviewLabels.documents, a.uploads.map((u) => u.name).join(", ") || t.none],
-                      ].map(([k, v]) => (
-                        <div key={k} className="flex gap-4 border-b border-border/60 pb-2">
+                      {([
+                        ["chiefComplaint", t.reviewLabels.complaint, a.chiefComplaint || a.voiceTranscript],
+                        ["durationSeverity", t.reviewLabels.durationSeverity, `${a.duration} · ${a.severity}/5`],
+                        ["redFlags", t.reviewLabels.redFlags, a.redFlagChecks.map((r) => t.redFlags[r]).join(", ")],
+                        ["symptoms", t.reviewLabels.symptoms, a.symptoms || "—"],
+                        ["medications", t.reviewLabels.medications, a.medications || t.noneStatedDoctorConfirm],
+                        ["allergies", t.reviewLabels.allergies, a.allergies || t.noneStatedDoctorConfirm],
+                        ["conditions", t.reviewLabels.conditions, a.conditions || "—"],
+                        ["uploads", t.reviewLabels.documents, a.uploads.map((u) => u.name).join(", ") || t.none],
+                      ] as [StepId, string, string][]).map(([editStep, k, v]) => (
+                        <div key={k} className="flex items-baseline gap-4 border-b border-border/60 pb-2">
                           <dt className="w-40 shrink-0 font-medium">{k}</dt>
-                          <dd className="text-muted-foreground">{v}</dd>
+                          <dd className="flex-1 text-muted-foreground">{v}</dd>
+                          <button type="button" className="shrink-0 text-sm font-medium text-primary hover:underline"
+                            onClick={() => { setDirection(-1); setStepIdx(STEPS.indexOf(editStep)); }}>
+                            {t.edit}
+                          </button>
                         </div>
                       ))}
                     </dl>

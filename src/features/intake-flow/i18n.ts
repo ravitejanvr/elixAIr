@@ -47,6 +47,11 @@ export interface IntakeStrings {
   >;
   noneStatedDoctorConfirm: string;
   none: string;
+  heardAlso: string;
+  willSkip: string;
+  confirmRedFlagsNote: string;
+  confirmRedFlagsError: string;
+  edit: string;
   errors: {
     chiefComplaint: string;
     duration: string;
@@ -136,6 +141,11 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
     },
     noneStatedDoctorConfirm: "none stated — doctor to confirm",
     none: "none",
+    heardAlso: "We also heard this — no need to repeat it:",
+    willSkip: "We'll skip those questions. You can check and edit everything at review.",
+    confirmRedFlagsNote: "We heard the following — please tap to confirm or correct:",
+    confirmRedFlagsError: "Please tap the choices above to confirm or correct what we heard.",
+    edit: "Edit",
     errors: {
       chiefComplaint: "Please tell us, in your own words, what is bringing you in today.",
       duration: "How long has this been going on?",
@@ -223,6 +233,11 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
     },
     noneStatedDoctorConfirm: "ఏదీ చెప్పలేదు — వైద్యుడు నిర్ధారించాలి",
     none: "ఏదీ లేదు",
+    heardAlso: "ఇది కూడా విన్నాము — మళ్లీ చెప్పాల్సిన అవసరం లేదు:",
+    willSkip: "ఆ ప్రశ్నలను దాటవేస్తాము. సమీక్షలో అన్నీ చూసి సవరించవచ్చు.",
+    confirmRedFlagsNote: "కింది విషయాలు విన్నాము — దయచేసి నొక్కి నిర్ధారించండి లేదా సరిచేయండి:",
+    confirmRedFlagsError: "దయచేసి పైన ఉన్న ఎంపికలను నొక్కి, మేము విన్నదాన్ని నిర్ధారించండి లేదా సరిచేయండి.",
+    edit: "సవరించండి",
     errors: {
       chiefComplaint: "దయచేసి మీ మాటల్లో, ఈరోజు మీరు ఎందుకు వచ్చారో చెప్పండి.",
       duration: "ఇది ఎంతకాలంగా ఉంది?",
@@ -310,6 +325,11 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
     },
     noneStatedDoctorConfirm: "कुछ नहीं बताया — डॉक्टर पुष्टि करें",
     none: "कोई नहीं",
+    heardAlso: "यह भी सुना — दोहराने की ज़रूरत नहीं:",
+    willSkip: "वे सवाल छोड़ देंगे। समीक्षा में सब देखकर सुधार सकते हैं।",
+    confirmRedFlagsNote: "यह सुना — कृपया दबाकर पुष्टि करें या सुधारें:",
+    confirmRedFlagsError: "कृपया ऊपर के विकल्प दबाकर, जो सुना उसकी पुष्टि करें या सुधारें।",
+    edit: "सुधारें",
     errors: {
       chiefComplaint: "कृपया अपने शब्दों में बताएँ कि आज आप किस वजह से आए हैं।",
       duration: "यह कितने समय से है?",

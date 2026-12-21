@@ -135,10 +135,8 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
               <Input id="override-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t.overridePlaceholder} />
             </div>
             <SignaturePad doctorName={doctor.name} onChange={setSignature} labels={{
-              signAs: t.signAs(doctor.name), draw: t.drawSignature, type: t.typeSignature,
-              clear: t.clearSignature, typePlaceholder: t.typeSignaturePlaceholder, drawHint: t.drawSignatureHint,
-              chooseStyle: t.chooseStyle, fullName: t.fullName, initials: t.initials, preview: t.preview,
-              adoptNote: t.adoptNote, certificate: t.certificate, signedAt: t.signedAtLabel, method: t.methodLabel,
+              acknowledgement: t.acknowledgement, doctorLabel: t.doctorLabel,
+              nameLabel: t.nameLabel, signatureLabel: t.signatureLabel, dateLabel: t.dateLabel,
             }} />
             {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
             <Button className="w-full sm:w-auto" onClick={() => { if (brief.requiresManualReview && !reason.trim()) { setErr(t.overrideRequiredError); return; } if (!signature) { setErr(t.signatureRequiredError); return; } try { setBrief(signOff(brief, { doctorRef: doctor.id, doctorName: doctor.name, signature }, reason || undefined)); setErr(""); } catch { setErr(t.signatureRequiredError); } }}>
@@ -154,10 +152,7 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
               {brief.signOff.overrideReason ? ` · ${t.overridePrefix}: ${brief.signOff.overrideReason}` : ""}
             </p>
             <SignatureDisplay signature={brief.signOff.signature} />
-            <SigningCertificateDetails certificate={brief.signOff.certificate} labels={{
-              chooseStyle: t.chooseStyle, fullName: t.fullName, initials: t.initials,
-              certificate: t.certificate, signedAt: t.signedAtLabel, method: t.methodLabel,
-            }} />
+            <SigningCertificateDetails certificate={brief.signOff.certificate} />
           </div>
         )}
 

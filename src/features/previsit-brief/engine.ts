@@ -1,6 +1,7 @@
 import type {DoctorSignature,IntakeInput,PreVisitBrief,RedFlag,CodedTerm,InteractionResult} from "./types";
 import {BRIEF_STRINGS} from "./i18n";
 import {checkInteractionsLocal} from "./interactions";
+import {stabiliseText} from "../intake-flow/stabilise";
 // Deterministic must-not-miss (assistive only, doctor decides)
 const RULES:{re:RegExp;flag:RedFlag}[]=[
 {re:/chest pain|ఛాతీ నొప్పి|सीने में दर्द/i,flag:{code:"RF-CHEST-PAIN",label:"Chest pain — rule out ACS",action:"ECG, vitals, escalate per protocol"}},
@@ -19,7 +20,20 @@ const RULES:{re:RegExp;flag:RedFlag}[]=[
 // SNOMED hook: local fixture only; production must call terminology-service
 const SNOMED:Record<string,string>={fever:"386661006",cough:"49727002","chest pain":"29857009",headache:"25064002","stomach pain":"21522001",diabetes:"73211009",hypertension:"38341003",asthma:"195967001"};
 export const codeTerm=(text:string):CodedTerm=>{const c=SNOMED[text.toLowerCase().trim()];return{text,system:"SNOMED CT",code:c??null,status:c?"coded":"uncoded"}};
-export function detectRedFlags(i:IntakeInput):RedFlag[]{const hay=[i.chiefComplaint,...i.symptoms,i.freeText??"",i.voiceTranscript??""].join(" ");return RULES.filter(r=>r.re.test(hay)).map(r=>r.flag)}
+export function detectRedFlags(i:IntakeInput):RedFlag[]{
+ // Negation-aware: "no chest pain" must not flag. Checklist text in
+ // freeText is canonical positive wording and still flags via stabilise.
+ const hay=[i.chiefComplaint,...i.symptoms,i.freeText??"",i.voiceTranscript??""].join(". ");
+ const stab=stabiliseText(hay);
+ const positive=new Set(stab.redFlagPhrases.map(e=>e.label));
+ const negated=new Set(stab.negatedSymptoms.map(e=>e.label.toLowerCase()));
+ return RULES.filter(r=>{
+   if(!r.re.test(hay))return false;
+   // Suppress when the only evidence is a negated mention.
+   const label=r.flag.label.toLowerCase();
+   if([...negated].some(n=>label.includes(n))&&positive.size===0)return false;
+   return true;
+ }).map(r=>r.flag)}
 // Curated local check (brand->generic + high-risk pairs, see interactions.ts)
 // + loud failure if an external checker is unavailable or a medicine is
 // unrecognised. Never silent clean.
@@ -30,12 +44,15 @@ export async function checkInteractions(meds:{name:string}[],checker?:()=>Promis
 }
 export async function buildBrief(i:IntakeInput,checker?:()=>Promise<InteractionResult>):Promise<PreVisitBrief>{
  const redFlags=detectRedFlags(i);const interaction=await checkInteractions(i.medications,checker);
+ const stab=stabiliseText([i.chiefComplaint,i.freeText??"",i.voiceTranscript??""].join(". "));
+ const unmapped=stab.unmapped.filter(u=>!/red-flag checklist|consent given|documents provided|details:/i.test(u));
+ const lowConfidence=stab.lowConfidence.map(e=>({text:e.matchedText,label:e.label,confidence:e.confidence}));
  const now=new Date().toISOString();
  return{id:`pvb-${Date.now()}`,createdAt:now,patientRef:i.patientRef,language:i.language,
  summary:(()=>{const t=BRIEF_STRINGS[i.language].summary;return `${i.chiefComplaint}${i.duration?` (${i.duration})`:""}${i.severity?`, ${t.severity} ${i.severity}/5`:""}. ${t.meds}: ${i.medications.map(m=>m.name).join(", ")||t.noneStated}. ${t.allergies}: ${i.allergies.join(", ")||t.noneStated}.`})(),
- symptoms:i.symptoms.map(codeTerm),medications:i.medications,allergies:i.allergies,conditions:i.conditions,redFlags,interaction,
+ symptoms:i.symptoms.map(codeTerm),unmapped,lowConfidence,negatedSymptoms:stab.negatedSymptoms.map(e=>e.label),medications:i.medications,allergies:i.allergies,conditions:i.conditions,redFlags,interaction,
  requiresManualReview:redFlags.length>0||interaction.status==="unavailable"||interaction.flags.length>0,
- signOff:{status:"pending"},audit:[{event:"brief_created",at:now,detail:`lang=${i.language} redFlags=${redFlags.length} interaction=${interaction.status} coded=${i.symptoms.map(codeTerm).map(t=>`${t.text}:${t.system}:${t.code??"uncoded"}`).join(",")}`}]};
+ signOff:{status:"pending"},audit:[{event:"brief_created",at:now,detail:`lang=${i.language} redFlags=${redFlags.length} interaction=${interaction.status} unmapped=${unmapped.length} lowConf=${lowConfidence.length} coded=${i.symptoms.map(codeTerm).map(t=>`${t.text}:${t.system}:${t.code??"uncoded"}`).join(",")}`}]};
 }
 export interface SignOffOptions{doctorRef:string;doctorName:string;signature:DoctorSignature;signedAt?:string}
 const deriveInitials=(name:string)=>name.replace(/^(dr\.?|doctor)\s+/i,"").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map(w=>w[0].toUpperCase()).slice(0,3).join("");

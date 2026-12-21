@@ -1,4 +1,5 @@
-import { getCanonicalEntry, resolveCanonicalId } from "@/services/canonical";
+import { fuzzyPhraseConfidence } from "@/services/canonical";
+import { stabiliseText, CONDITION_PHRASES, RED_FLAG_PHRASE_SETS } from "./stabilise";
 import {
   STEPS, parseList,
   type IntakeAnswers, type RedFlagId, type StepId,
@@ -128,48 +129,9 @@ function extractSeverity(text: string): IntakeAnswers["severity"] {
   return null;
 }
 
-// ── symptoms via existing canonicalisation (n-gram scan) ───────────────────
-// Extra Indic/transliterated phrases the canonical map does not carry yet;
-// each maps to a canonical ID so labels stay consistent with the brief.
-const EXTRA_SYMPTOMS: Record<string, string> = {
-  "తలనొప్పి": "HEADACHE", "सिर दर्द": "HEADACHE", "tala noppi": "HEADACHE",
-  "కడుపు నొప్పి": "ABDOMINAL_PAIN", "पेट दर्द": "ABDOMINAL_PAIN",
-  "గొంతు నొప్పి": "SORE_THROAT", "गले में दर्द": "SORE_THROAT",
-  "వాంతులు": "VOMITING", "उल्टी": "VOMITING", "vantulu": "VOMITING",
-  "విరేచనాలు": "DIARRHEA", "दस्त": "DIARRHEA",
-  "శ్వాస ఇబ్బంది": "DYSPNEA", "सांस लेने में तकलीफ": "DYSPNEA", "ఊపిరి ఆడటం కష్టం": "DYSPNEA",
-  "ఒళ్లు నొప్పులు": "BODY_ACHES", "बदन दर्द": "BODY_ACHES",
-  "బలహీనత": "WEAKNESS", "कमजोरी": "WEAKNESS",
-  "jvaram": "FEVER", "daggu": "COUGH",
-};
-
+// ── symptoms via fuzzy canonicalisation/stabilising ────────────────────────
 function extractSymptoms(clauses: string[]): string[] {
-  const labels: string[] = [];
-  const seen = new Set<string>();
-  const add = (id: string | null) => {
-    if (!id || seen.has(id)) return;
-    const label = getCanonicalEntry(id)?.label;
-    if (label) { seen.add(id); labels.push(label); }
-  };
-  for (const clause of clauses) {
-    // allergy/medication clauses are not symptom statements
-    if (/allerg|అలెర్జీ|एलर्जी/.test(clause)) continue;
-    for (const [phrase, id] of Object.entries(EXTRA_SYMPTOMS)) {
-      const idx = clause.indexOf(phrase);
-      if (idx >= 0 && !isNegated(clause, idx, phrase.length)) add(id);
-    }
-    const tokens = clause.split(/\s+/).filter(Boolean);
-    for (let n = Math.min(4, tokens.length); n >= 1; n--) {
-      for (let i = 0; i + n <= tokens.length; i++) {
-        const gram = tokens.slice(i, i + n).join(" ");
-        const id = resolveCanonicalId(gram);
-        if (!id) continue;
-        const idx = clause.indexOf(gram);
-        if (idx >= 0 && !isNegated(clause, idx, gram.length)) add(id);
-      }
-    }
-  }
-  return labels;
+  return stabiliseText(clauses.join(". ")).symptoms.map((e) => e.label);
 }
 
 // ── medications / allergies / conditions ────────────────────────────────────
@@ -203,6 +165,10 @@ function extractMedications(clauses: string[]): string[] {
       if (!meds.some((m) => m.toLowerCase().startsWith(name.toLowerCase()))) meds.push(entry);
     }
   }
+  // Fuzzy pass: brands (Ecosprin, Bactrim) and typos (metformn).
+  for (const e of stabiliseText(clauses.filter((c) => !/allerg|అలెర్జీ|एलर्जी/.test(c)).join(". ")).medications) {
+    if (!meds.some((m) => m.toLowerCase().startsWith(e.label.toLowerCase()))) meds.push(e.label);
+  }
   return meds;
 }
 
@@ -218,8 +184,7 @@ function extractAllergies(clauses: string[]): string[] {
   for (const clause of clauses) {
     if (!/allerg|అలెర్జీ|एलर्जी/.test(clause)) continue;
     for (const [phrase, label] of Object.entries(ALLERGENS)) {
-      const idx = clause.indexOf(phrase);
-      if (idx >= 0 && !isNegated(clause, idx, phrase.length) && !found.includes(label)) found.push(label);
+      if (fuzzyPhraseConfidence(clause, [phrase]) > 0 && !found.includes(label)) found.push(label);
     }
     if (!found.length) {
       const m = clause.match(/allerg(?:ic|y) to ([a-z][a-z -]{2,30})/);
@@ -229,39 +194,13 @@ function extractAllergies(clauses: string[]): string[] {
   return found;
 }
 
-const CONDITIONS: [string, string[]][] = [
-  ["Diabetes", ["diabetes", "diabetic", "sugar patient", "మధుమేహం", "షుగర్", "मधुमेह", "शुगर", "madhumeham"]],
-  ["High blood pressure", ["high blood pressure", "hypertension", "bp patient", "blood pressure", "రక్తపోటు", "బీపీ", "उच्च रक्तचाप", "बीपी", "रक्तचाप"]],
-  ["Asthma", ["asthma", "ఆస్తమా", "अस्थमा", "dama"]],
-  ["Thyroid disorder", ["thyroid", "థైరాయిడ్", "थायरॉयड", "थायराइड"]],
-  ["Heart disease", ["heart disease", "heart problem", "గుండె జబ్బు", "हृदय रोग", "दिल की बीमारी"]],
-  ["Kidney disease", ["kidney disease", "kidney problem", "మూత్రపిండ", "गुर्दे की बीमारी", "किडनी"]],
-  ["High cholesterol", ["cholesterol", "కొలెస్ట్రాల్", "कोलेस्ट्रॉल"]],
-  ["Epilepsy", ["epilepsy", "fits", "మూర్ఛ", "मिर्गी"]],
-  ["Arthritis", ["arthritis", "కీళ్ల నొప్పులు", "गठिया"]],
-  ["COPD", ["copd"]],
-];
-
 const extractConditions = (clauses: string[]): string[] =>
-  CONDITIONS.filter(([, phrases]) => findPositive(clauses, phrases)).map(([label]) => label);
+  CONDITION_PHRASES.filter(([, phrases]) => fuzzyPhraseConfidence(clauses.join(". "), phrases) > 0)
+    .map(([label]) => label);
 
 // ── red flags (pre-fill only, tap confirmation still required) ─────────────
-const RED_FLAG_PHRASES: [Exclude<RedFlagId, "none">, string[]][] = [
-  ["chestPain", ["chest pain", "chest tightness", "ఛాతీ నొప్పి", "सीने में दर्द", "seene mein dard"]],
-  ["breathingDifficulty", ["breathing difficulty", "difficulty breathing", "shortness of breath", "breathlessness", "can't breathe", "శ్వాస ఇబ్బంది", "ఊపిరి ఆడటం కష్టం", "सांस लेने में तकलीफ", "सांस की तकलीफ"]],
-  ["weaknessSlurred", ["slurred speech", "speech slurred", "face drooping", "one-sided weakness", "weakness on one side", "మాట తడబడ", "बोलने में लड़खड़ाहट"]],
-  ["bleeding", ["bleeding", "blood loss", "రక్తస్రావం", "रक्तस्राव", "खून बह"]],
-  ["selfHarm", ["self-harm", "self harm", "kill myself", "suicidal", "ఆత్మహాని", "आत्महानि", "खुद को मार"]],
-  ["lowBloodSugar", ["low blood sugar", "hypoglycaemia", "hypoglycemia", "sugar dropped", "షుగర్ తగ్గ", "शुगर कम"]],
-  ["footWoundUlcer", ["foot wound", "foot ulcer", "wound on foot", "పాదాల గాయం", "पैर का घाव"]],
-  ["faintingPalpitations", ["fainted", "fainting", "palpitations", "heart racing", "మూర్ఛపోయాను", "बेहोश"]],
-  ["infantFeverPoorFeeding", ["baby has fever", "child has fever", "not feeding", "poor feeding", "పిల్లలకు జ్వరం", "बच्चे को बुखार"]],
-  ["reducedFetalMovement", ["baby movements reduced", "reduced baby movements", "baby not moving", "బిడ్డ కదలికలు తగ్గ", "बच्चे की हलचल कम"]],
-  ["severeHeadacheVision", ["severe headache", "vision changes", "blurred vision", "తీవ్రమైన తలనొప్పి", "तेज़ सिर दर्द"]],
-];
-
 function extractRedFlags(clauses: string[], text: string): RedFlagId[] {
-  const flags = RED_FLAG_PHRASES.filter(([, phrases]) => findPositive(clauses, phrases)).map(([id]) => id);
+  const flags = RED_FLAG_PHRASE_SETS.filter(([, phrases]) => fuzzyPhraseConfidence(clauses.join(". "), phrases) > 0).map(([id]) => id) as RedFlagId[];
   const pregnant = findPositive(clauses, ["pregnant", "pregnancy", "గర్భవతి", "గర్భధారణ", "गर्भवती", "गर्भावस्था"]);
   if (pregnant && /pain|bleeding|నొప్పి|రక్తస్రావం|दर्द|रक्तस्राव/.test(text.toLowerCase())) flags.push("pregnancyPainBleeding");
   return flags;

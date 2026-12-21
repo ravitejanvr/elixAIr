@@ -1,4 +1,4 @@
-import { getAllCanonicalIds, getCanonicalEntry } from "@/services/canonical";
+import { getAllCanonicalIds, getCanonicalEntry, similarity, foldTransliteration } from "@/services/canonical";
 import { medicationVocabulary } from "../previsit-brief/interactions";
 import type { Language } from "../previsit-brief/types";
 import type { SpecialityId } from "../speciality-config/config";
@@ -221,6 +221,9 @@ function matchScore(t: Term, q: string): number {
     else if (n.startsWith(q)) best = best < 0 ? 1 : Math.min(best, 1);
     else if (n.split(/[\s/]+/).some((w) => w.startsWith(q))) best = best < 0 ? 2 : Math.min(best, 2);
     else if (q.length >= 2 && n.includes(q)) best = best < 0 ? 3 : Math.min(best, 3);
+    // Typo-tolerant: "fevre" → Fever, "metformn" → Metformin.
+    else if (q.length >= 4 && Math.max(similarity(q, n), similarity(foldTransliteration(q), foldTransliteration(n))) >= 0.75)
+      best = best < 0 ? 4 : Math.min(best, 4);
   }
   return best;
 }
@@ -281,7 +284,7 @@ export function getTypeahead(
     if (!scored.length) continue;
     // A longer fragment that only substring-matches is probably a sentence,
     // not a term being typed — fall through to the shorter fragment.
-    if (query.includes(" ") && scored.every(({ score }) => score >= 3)) continue;
+    if (query.includes(" ") && scored.every(({ score }) => score >= 3)) continue; // fuzzy single-word still allowed below
     // Vocabulary order is curated (common/localised terms first), so it
     // breaks ties before length — e.g. Penicillin before Pan for allergies.
     scored.sort((x, y) => x.score - y.score || x.i - y.i);

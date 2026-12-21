@@ -47,6 +47,10 @@ export interface BriefStrings {
   signOffStatus: Record<string, string>;
   overridePrefix: string;
   auditLedger: string;
+  unmappedTitle: string;
+  unmappedNote: string;
+  lowConfidenceNote: string;
+  negatedNote: string;
   auditEvents: Record<string, string>;
   redFlags: Record<string, { label: string; action: string }>;
   interactionDescriptions: Record<string, string>;
@@ -99,6 +103,10 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     signOffStatus: { signed: "Signed", overridden: "Signed with override" },
     overridePrefix: "Override",
     auditLedger: "Audit ledger",
+    unmappedTitle: "Not recognised — please review patient's words",
+    unmappedNote: "The parser could not map this. It is shown exactly as entered, not dropped.",
+    lowConfidenceNote: "Possible match, please confirm",
+    negatedNote: "Patient denied",
     auditEvents: { brief_created: "brief_created", signed: "signed", overridden: "overridden" },
     redFlags: {
       "RF-CHEST-PAIN": { label: "Chest pain — rule out ACS", action: "ECG, vitals, escalate per protocol" },
@@ -167,6 +175,10 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     signOffStatus: { signed: "ఆమోదించారు", overridden: "అధిగమించి ఆమోదించారు" },
     overridePrefix: "అధిగమింపు",
     auditLedger: "ఆడిట్ లెడ్జర్",
+    unmappedTitle: "గుర్తించలేదు — రోగి మాటలు చూడండి",
+    unmappedNote: "ఇది అర్థం కాలేదు. ఉన్నది ఉన్నట్టు చూపించాం, తొలగించలేదు.",
+    lowConfidenceNote: "సాధ్యమైన సరిపోలిక, నిర్ధారించండి",
+    negatedNote: "రోగి లేదని చెప్పారు",
     auditEvents: { brief_created: "సారాంశం తయారైంది", signed: "ఆమోదించారు", overridden: "అధిగమించారు" },
     redFlags: {
       "RF-CHEST-PAIN": { label: "ఛాతీ నొప్పి — ACSను తోసిపుచ్చండి", action: "ECG, వైటల్స్, ప్రోటోకాల్ ప్రకారం ఉన్నత స్థాయికి పంపండి" },
@@ -235,6 +247,10 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     signOffStatus: { signed: "स्वीकृत", overridden: "चेतावनी के बावजूद स्वीकृत" },
     overridePrefix: "आगे बढ़ने का कारण",
     auditLedger: "ऑडिट लेजर",
+    unmappedTitle: "पहचाना नहीं गया — मरीज़ के शब्द देखें",
+    unmappedNote: "यह समझ नहीं आया। जैसा लिखा था वैसा दिखाया है, हटाया नहीं।",
+    lowConfidenceNote: "संभावित मिलान, कृपया पुष्टि करें",
+    negatedNote: "मरीज़ ने मना किया",
     auditEvents: { brief_created: "सारांश तैयार", signed: "स्वीकृत", overridden: "आगे बढ़े" },
     redFlags: {
       "RF-CHEST-PAIN": { label: "सीने में दर्द — ACS की संभावना दूर करें", action: "ECG, वाइटल्स, प्रोटोकॉल के अनुसार आगे भेजें" },

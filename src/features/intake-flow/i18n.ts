@@ -34,7 +34,7 @@ export interface IntakeStrings {
   severityLabel: string;
   severityHint: string;
   emergencyNote: string;
-  placeholders: Record<"symptoms" | "medications" | "allergies" | "conditions", string>;
+  placeholders: Record<"symptoms" | "medications" | "allergies" | "conditions" | "speciality", string>;
   redFlags: Record<RedFlagId, string>;
   addFiles: string;
   uploadDemoNote: string;
@@ -42,7 +42,7 @@ export interface IntakeStrings {
   uploadKinds: Record<"prescription" | "report" | "other", string>;
   consent: string;
   reviewLabels: Record<
-    "complaint" | "durationSeverity" | "redFlags" | "symptoms" | "medications" | "allergies" | "conditions" | "documents",
+    "complaint" | "durationSeverity" | "redFlags" | "symptoms" | "medications" | "allergies" | "conditions" | "speciality" | "documents",
     string
   >;
   noneStatedDoctorConfirm: string;
@@ -82,6 +82,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "Medicines you currently take (name and dose, comma separated)",
       allergies: "Allergies, especially to medicines (optional)",
       conditions: "Long-term conditions, e.g. diabetes, BP (optional)",
+      speciality: "Anything else for your doctor?",
       uploads: "Previous prescriptions or reports (optional)",
       consent: "Your consent",
       review: "Review your answers",
@@ -112,6 +113,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "e.g. Metformin 500mg twice daily",
       allergies: "e.g. Penicillin",
       conditions: "e.g. diabetes, high blood pressure",
+      speciality: "Type here…",
     },
     redFlags: {
       chestPain: "Chest pain",
@@ -120,6 +122,12 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       bleeding: "Bleeding",
       pregnancyPainBleeding: "Pregnancy with pain or bleeding",
       selfHarm: "Thoughts of self-harm",
+      lowBloodSugar: "Low blood sugar episode (shaking, sweating, confusion)",
+      footWoundUlcer: "Foot wound or ulcer",
+      faintingPalpitations: "Fainting or racing/irregular heartbeat",
+      infantFeverPoorFeeding: "Baby/child fever with poor feeding",
+      reducedFetalMovement: "Baby movements reduced (pregnancy)",
+      severeHeadacheVision: "Severe headache or vision changes",
       none: "None of these",
     },
     addFiles: "Add PDF or photo (max 5, 10 MB each)",
@@ -137,6 +145,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "Medications",
       allergies: "Allergies",
       conditions: "Conditions",
+      speciality: "Speciality details",
       documents: "Documents",
     },
     noneStatedDoctorConfirm: "none stated — doctor to confirm",
@@ -174,6 +183,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "ప్రస్తుతం మీరు తీసుకుంటున్న మందులు (పేరు, మోతాదు, కామాతో వేరు చేసి రాయండి)",
       allergies: "అలెర్జీలు, ముఖ్యంగా మందులకు (ఐచ్ఛికం)",
       conditions: "దీర్ఘకాలిక వ్యాధులు, ఉదా. మధుమేహం, రక్తపోటు (ఐచ్ఛికం)",
+      speciality: "మీ వైద్యుడి కోసం ఇంకేమైనా ఉందా?",
       uploads: "పాత ప్రిస్క్రిప్షన్లు లేదా నివేదికలు (ఐచ్ఛికం)",
       consent: "మీ అనుమతి",
       review: "మీ సమాధానాలను చూడండి",
@@ -204,6 +214,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "ఉదా. Metformin 500mg రోజుకు రెండుసార్లు",
       allergies: "ఉదా. Penicillin",
       conditions: "ఉదా. మధుమేహం, అధిక రక్తపోటు",
+      speciality: "ఇక్కడ రాయండి…",
     },
     redFlags: {
       chestPain: "ఛాతీ నొప్పి",
@@ -212,6 +223,12 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       bleeding: "రక్తస్రావం",
       pregnancyPainBleeding: "గర్భధారణతో నొప్పి లేదా రక్తస్రావం",
       selfHarm: "ఆత్మహాని ఆలోచనలు",
+      lowBloodSugar: "షుగర్ తగ్గిన సందర్భం (వణుకు, చెమట, గందరగోళం)",
+      footWoundUlcer: "పాదాల గాయం లేదా పుండు",
+      faintingPalpitations: "మూర్ఛపోవడం లేదా గుండె వేగంగా/అక్రమంగా కొట్టుకోవడం",
+      infantFeverPoorFeeding: "పిల్లలకు జ్వరం, తినడం తక్కువ",
+      reducedFetalMovement: "బిడ్డ కదలికలు తగ్గాయి (గర్భం)",
+      severeHeadacheVision: "తీవ్రమైన తలనొప్పి లేదా చూపులో మార్పులు",
       none: "వీటిలో ఏదీ లేదు",
     },
     addFiles: "PDF లేదా ఫోటో జోడించండి (గరిష్ఠం 5, ఒక్కోటి 10 MB)",
@@ -229,6 +246,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "మందులు",
       allergies: "అలెర్జీలు",
       conditions: "వ్యాధులు",
+      speciality: "ప్రత్యేక వివరాలు",
       documents: "పత్రాలు",
     },
     noneStatedDoctorConfirm: "ఏదీ చెప్పలేదు — వైద్యుడు నిర్ధారించాలి",
@@ -266,6 +284,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "आप अभी कौन-सी दवाएँ ले रहे हैं (नाम और खुराक, कॉमा से अलग करके)",
       allergies: "एलर्जी, खासकर दवाओं से (वैकल्पिक)",
       conditions: "लंबे समय की बीमारियाँ, जैसे मधुमेह, रक्तचाप (वैकल्पिक)",
+      speciality: "आपके डॉक्टर के लिए कुछ और है?",
       uploads: "पिछले प्रिस्क्रिप्शन या रिपोर्ट (वैकल्पिक)",
       consent: "आपकी सहमति",
       review: "अपने उत्तर देखें",
@@ -296,6 +315,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "जैसे Metformin 500mg दिन में दो बार",
       allergies: "जैसे Penicillin",
       conditions: "जैसे मधुमेह, उच्च रक्तचाप",
+      speciality: "यहाँ लिखें…",
     },
     redFlags: {
       chestPain: "सीने में दर्द",
@@ -304,6 +324,12 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       bleeding: "रक्तस्राव",
       pregnancyPainBleeding: "गर्भावस्था में दर्द या रक्तस्राव",
       selfHarm: "आत्महानि के विचार",
+      lowBloodSugar: "शुगर कम होने की घटना (काँपना, पसीना, भ्रम)",
+      footWoundUlcer: "पैर का घाव या अल्सर",
+      faintingPalpitations: "बेहोशी या तेज़/अनियमित धड़कन",
+      infantFeverPoorFeeding: "बच्चे को बुखार, खाना कम",
+      reducedFetalMovement: "बच्चे की हलचल कम (गर्भावस्था)",
+      severeHeadacheVision: "तेज़ सिर दर्द या दृष्टि में बदलाव",
       none: "इनमें से कोई नहीं",
     },
     addFiles: "PDF या फ़ोटो जोड़ें (अधिकतम 5, प्रत्येक 10 MB)",
@@ -321,6 +347,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "दवाएँ",
       allergies: "एलर्जी",
       conditions: "बीमारियाँ",
+      speciality: "विशेष विवरण",
       documents: "दस्तावेज़",
     },
     noneStatedDoctorConfirm: "कुछ नहीं बताया — डॉक्टर पुष्टि करें",

@@ -6,12 +6,12 @@ import { INTAKE_STRINGS } from "./i18n";
 
 export type StepId =
   | "language" | "chiefComplaint" | "durationSeverity" | "redFlags"
-  | "symptoms" | "medications" | "allergies" | "conditions"
+  | "symptoms" | "medications" | "allergies" | "conditions" | "speciality"
   | "uploads" | "consent" | "review";
 
 export const STEPS: StepId[] = [
   "language", "chiefComplaint", "durationSeverity", "redFlags",
-  "symptoms", "medications", "allergies", "conditions",
+  "symptoms", "medications", "allergies", "conditions", "speciality",
   "uploads", "consent", "review",
 ];
 
@@ -28,6 +28,8 @@ export interface IntakeAnswers {
   medications: string;
   allergies: string;
   conditions: string;
+  /** Answer to the speciality-preset question (see speciality-config). */
+  specialityDetails: string;
   uploads: UploadMeta[];
   consent: boolean;
 }
@@ -35,7 +37,7 @@ export interface IntakeAnswers {
 export const EMPTY_ANSWERS: IntakeAnswers = {
   language: "en", chiefComplaint: "", voiceTranscript: "", duration: "",
   severity: null, redFlagChecks: [], symptoms: "", medications: "",
-  allergies: "", conditions: "", uploads: [], consent: false,
+  allergies: "", conditions: "", specialityDetails: "", uploads: [], consent: false,
 };
 
 // Language-neutral IDs: selections survive a language switch, labels come
@@ -43,11 +45,18 @@ export const EMPTY_ANSWERS: IntakeAnswers = {
 // what reaches the brief/engine so red-flag detection fires in any language.
 export type RedFlagId =
   | "chestPain" | "breathingDifficulty" | "weaknessSlurred" | "bleeding"
-  | "pregnancyPainBleeding" | "selfHarm" | "none";
+  | "pregnancyPainBleeding" | "selfHarm"
+  // Speciality-preset flags (diabetes / cardiology / paediatrics / gynae)
+  | "lowBloodSugar" | "footWoundUlcer" | "faintingPalpitations"
+  | "infantFeverPoorFeeding" | "reducedFetalMovement" | "severeHeadacheVision"
+  | "none";
 
 export const RED_FLAG_OPTIONS: RedFlagId[] = [
   "chestPain", "breathingDifficulty", "weaknessSlurred", "bleeding",
-  "pregnancyPainBleeding", "selfHarm", "none",
+  "pregnancyPainBleeding", "selfHarm",
+  "lowBloodSugar", "footWoundUlcer", "faintingPalpitations",
+  "infantFeverPoorFeeding", "reducedFetalMovement", "severeHeadacheVision",
+  "none",
 ];
 
 export const RED_FLAG_CANONICAL: Record<Exclude<RedFlagId, "none">, string> = {
@@ -57,6 +66,12 @@ export const RED_FLAG_CANONICAL: Record<Exclude<RedFlagId, "none">, string> = {
   bleeding: "Bleeding",
   pregnancyPainBleeding: "Pregnancy with pain or bleeding",
   selfHarm: "Thoughts of self-harm",
+  lowBloodSugar: "Low blood sugar episode",
+  footWoundUlcer: "Foot wound or ulcer",
+  faintingPalpitations: "Fainting or palpitations",
+  infantFeverPoorFeeding: "Baby/child fever with poor feeding",
+  reducedFetalMovement: "Reduced baby movements in pregnancy",
+  severeHeadacheVision: "Severe headache or vision changes",
 };
 
 export const MAX_FILES = 5;
@@ -112,7 +127,7 @@ export function validateStep(step: StepId, a: IntakeAnswers): string | null {
   }
 }
 
-export function toIntakeInput(a: IntakeAnswers, patientRef = "INTAKE-DEMO"): IntakeInput {
+export function toIntakeInput(a: IntakeAnswers, patientRef = "INTAKE-DEMO", specialityLabel?: string): IntakeInput {
   const redFlagText = a.redFlagChecks
     .filter((r): r is Exclude<RedFlagId, "none"> => r !== "none")
     .map((r) => RED_FLAG_CANONICAL[r])
@@ -128,6 +143,7 @@ export function toIntakeInput(a: IntakeAnswers, patientRef = "INTAKE-DEMO"): Int
     conditions: parseList(a.conditions),
     freeText: [
       redFlagText ? `Red-flag checklist: ${redFlagText}` : "",
+      a.specialityDetails.trim() ? `${specialityLabel ?? "Speciality"} details: ${a.specialityDetails.trim()}` : "",
       a.uploads.length ? `Documents provided (${a.uploads.length}): ${a.uploads.map((u) => `${u.name} [${u.kind}]`).join(", ")} — doctor to review originals` : "",
       "Consent given for brief preparation (intake flow).",
     ].filter(Boolean).join(" "),

@@ -4,10 +4,14 @@ import { buildBrief } from "../previsit-brief/engine";
 import type { Language, PreVisitBrief } from "../previsit-brief/types";
 import PreVisitBriefCard from "../previsit-brief/PreVisitBriefCard";
 import {
-  EMPTY_ANSWERS, RED_FLAG_OPTIONS, STEPS, classifyUpload,
+  EMPTY_ANSWERS, classifyUpload,
   toIntakeInput, validateStep, validateUpload,
   type IntakeAnswers, type RedFlagId, type StepId,
 } from "./flow";
+import {
+  SPECIALITY_PRESETS, effectiveStoredConfig, stepsForConfig,
+  type ResolvedConfig,
+} from "../speciality-config/config";
 import { INTAKE_STRINGS } from "./i18n";
 import { extractPrefill, findNextStepIndex, findPrevStepIndex } from "./prefill";
 
@@ -22,7 +26,7 @@ const LANGS: { id: Language; label: string; speech: string }[] = [
   { id: "te", label: "తెలుగు", speech: "te-IN" },
   { id: "hi", label: "हिन्दी", speech: "hi-IN" },
 ];
-const LETTERS = "ABCDEFG";
+const LETTERS = "ABCDEFGHIJ";
 
 const underline =
   "w-full resize-none border-0 border-b-2 border-primary/40 bg-transparent pb-3 text-xl leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none sm:text-2xl";
@@ -55,9 +59,14 @@ export default function TypeformIntake({
   onLanguageChange,
   patientRef,
   onComplete,
+  config: configProp,
 }: {
   language?: Language;
   onLanguageChange?: (language: Language) => void;
+  /** Speciality/clinic/doctor config: enabled steps, red-flag options,
+   *  languages, speciality question and brief sections. Defaults to the
+   *  config saved in the customisation demo (GP preset if none). */
+  config?: ResolvedConfig;
   /** Visit-token mode: brief goes to the doctor via onComplete; the patient
    *  sees a thank-you screen, not the doctor brief. */
   patientRef?: string;
@@ -65,7 +74,14 @@ export default function TypeformIntake({
 } = {}) {
   const [stepIdx, setStepIdx] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [a, setA] = useState<IntakeAnswers>({ ...EMPTY_ANSWERS, language: language ?? "en" });
+  const [config] = useState<ResolvedConfig>(() => configProp ?? effectiveStoredConfig());
+  const steps = stepsForConfig(config);
+  const langs = LANGS.filter((l) => config.languages.includes(l.id));
+  const redFlagOptions = config.redFlagOptions;
+  const [a, setA] = useState<IntakeAnswers>({
+    ...EMPTY_ANSWERS,
+    language: language && config.languages.includes(language) ? language : config.defaultLanguage,
+  });
   const [error, setError] = useState("");
   const [brief, setBrief] = useState<PreVisitBrief | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -77,7 +93,7 @@ export default function TypeformIntake({
   const [redFlagConfirmPending, setRedFlagConfirmPending] = useState(false);
   const recogRef = useRef<{ stop: () => void } | null>(null);
   const advanceTimer = useRef<number | undefined>(undefined);
-  const step: StepId = STEPS[stepIdx];
+  const step: StepId = steps[Math.min(stepIdx, steps.length - 1)];
   const t = INTAKE_STRINGS[a.language];
   const set = (patch: Partial<IntakeAnswers>) => setA((p) => ({ ...p, ...patch }));
   const complaintText = a.chiefComplaint.trim() || a.voiceTranscript.trim();
@@ -89,7 +105,7 @@ export default function TypeformIntake({
     if (step === "redFlags" && redFlagConfirmPending) { setError(t.confirmRedFlagsError); return; }
     setError("");
     if (step === "review") {
-      const built = await buildBrief(toIntakeInput(a, patientRef));
+      const built = await buildBrief(toIntakeInput(a, patientRef, SPECIALITY_PRESETS[config.speciality].label));
       if (onComplete) { await onComplete(built); setSubmitted(true); }
       else setBrief(built);
       return;
@@ -104,16 +120,16 @@ export default function TypeformIntake({
       setRedFlagConfirmPending(result.redFlags.length > 0);
     }
     setDirection(1);
-    setStepIdx((i) => findNextStepIndex(i, filled));
-  }, [step, a, complaintText, prefilledSteps, redFlagConfirmPending, t, patientRef, onComplete]);
+    setStepIdx((i) => findNextStepIndex(i, filled, steps));
+  }, [step, a, complaintText, prefilledSteps, redFlagConfirmPending, t, patientRef, onComplete, config, steps]);
 
   const back = useCallback(() => {
     window.clearTimeout(advanceTimer.current);
     setError("");
     if (brief) { setBrief(null); return; }
     setDirection(-1);
-    setStepIdx((i) => findPrevStepIndex(i, prefilledSteps));
-  }, [brief, prefilledSteps]);
+    setStepIdx((i) => findPrevStepIndex(i, prefilledSteps, steps));
+  }, [brief, prefilledSteps, steps]);
 
   const chooseLanguage = (id: Language) => {
     set({ language: id });
@@ -150,8 +166,8 @@ export default function TypeformIntake({
       }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       const letterIdx = LETTERS.indexOf(e.key.toUpperCase());
-      if (step === "language" && letterIdx >= 0 && letterIdx < LANGS.length) chooseLanguage(LANGS[letterIdx].id);
-      else if (step === "redFlags" && letterIdx >= 0 && letterIdx < RED_FLAG_OPTIONS.length) toggleRedFlag(RED_FLAG_OPTIONS[letterIdx]);
+      if (step === "language" && letterIdx >= 0 && letterIdx < langs.length) chooseLanguage(langs[letterIdx].id);
+      else if (step === "redFlags" && letterIdx >= 0 && letterIdx < redFlagOptions.length) toggleRedFlag(redFlagOptions[letterIdx]);
       else if (step === "consent" && letterIdx === 0) set({ consent: !a.consent });
       else if (step === "durationSeverity" && /^[1-5]$/.test(e.key)) set({ severity: Number(e.key) as IntakeAnswers["severity"] });
     };
@@ -194,7 +210,7 @@ export default function TypeformIntake({
     setError(""); set({ uploads });
   };
 
-  const progress = brief || submitted ? 100 : ((stepIdx + 1) / STEPS.length) * 100;
+  const progress = brief || submitted ? 100 : ((stepIdx + 1) / steps.length) * 100;
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col bg-background text-foreground" lang={a.language}>
@@ -204,8 +220,8 @@ export default function TypeformIntake({
         <div className="h-full bg-primary transition-all duration-500 ease-out" style={{ width: `${progress}%` }} />
       </div>
       <header className="flex items-center justify-between px-5 pt-5 sm:px-8">
-        <span className="text-sm font-bold tracking-tight">DATAelixAIr</span>
-        <span className="text-xs text-muted-foreground">{t.questionOf(Math.min(stepIdx + 1, STEPS.length), STEPS.length)}</span>
+        <span className="text-sm font-bold tracking-tight">DATAelixAIr <span className="font-normal text-muted-foreground">· {config.clinicName} · {SPECIALITY_PRESETS[config.speciality].label}</span></span>
+        <span className="text-xs text-muted-foreground">{t.questionOf(Math.min(stepIdx + 1, steps.length), steps.length)}</span>
       </header>
 
       <main className="mx-auto flex w-full max-w-[720px] flex-1 flex-col justify-center px-6 py-16 sm:px-10">
@@ -218,7 +234,7 @@ export default function TypeformIntake({
         ) : brief ? (
           <div key="brief" className="space-y-5 motion-safe:animate-typeform-in">
             <p className="flex items-center gap-2 text-lg"><Check className="h-5 w-5 text-primary" /> {t.briefPrepared}</p>
-            <PreVisitBriefCard brief={brief} />
+            <PreVisitBriefCard brief={brief} sections={config.briefSections} />
           </div>
         ) : (
           <div key={step} className={direction === 1 ? "motion-safe:animate-typeform-in" : "motion-safe:animate-typeform-in-back"}>
@@ -228,8 +244,11 @@ export default function TypeformIntake({
               </span>
               <div className="min-w-0 flex-1">
                 <h1 className="text-2xl font-normal leading-snug sm:text-[32px] sm:leading-[1.3]">
-                  {t.questions[step]}
+                  {step === "speciality" ? config.specialityQuestion[a.language] : t.questions[step]}
                 </h1>
+                {step === "speciality" && config.focusAreas.length > 0 && (
+                  <p className="mt-3 text-sm text-muted-foreground">{config.focusAreas.join(" · ")}</p>
+                )}
                 {step === "language" && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.pageIntro}</p>}
                 {(step === "language" || step === "consent") && (
                   <p className="mt-2 text-sm text-muted-foreground">{t.chooseOne}</p>
@@ -242,7 +261,7 @@ export default function TypeformIntake({
                 <div className="mt-8">
                   {step === "language" && (
                     <div className="max-w-md space-y-2">
-                      {LANGS.map((l, i) => (
+                      {langs.map((l, i) => (
                         <Choice key={l.id} letter={LETTERS[i]} label={l.label} lang={l.id}
                           selected={a.language === l.id} onClick={() => chooseLanguage(l.id)} />
                       ))}
@@ -304,7 +323,7 @@ export default function TypeformIntake({
 
                   {step === "redFlags" && (
                     <div className="max-w-lg space-y-2">
-                      {RED_FLAG_OPTIONS.map((opt, i) => (
+                      {redFlagOptions.map((opt, i) => (
                         <Choice key={opt} letter={LETTERS[i]} label={t.redFlags[opt]}
                           selected={a.redFlagChecks.includes(opt)} onClick={() => toggleRedFlag(opt)} />
                       ))}
@@ -317,6 +336,13 @@ export default function TypeformIntake({
                       placeholder={t.placeholders[step as keyof typeof t.placeholders]}
                       value={a[step as "symptoms" | "medications" | "allergies" | "conditions"]}
                       onChange={(e) => set({ [step]: e.target.value } as Partial<IntakeAnswers>)} />
+                  )}
+
+                  {step === "speciality" && (
+                    <textarea autoFocus rows={3} aria-label={config.specialityQuestion[a.language]} className={underline}
+                      placeholder={config.specialityPlaceholder[a.language]}
+                      value={a.specialityDetails}
+                      onChange={(e) => set({ specialityDetails: e.target.value })} />
                   )}
 
                   {step === "uploads" && (
@@ -358,13 +384,16 @@ export default function TypeformIntake({
                         ["medications", t.reviewLabels.medications, a.medications || t.noneStatedDoctorConfirm],
                         ["allergies", t.reviewLabels.allergies, a.allergies || t.noneStatedDoctorConfirm],
                         ["conditions", t.reviewLabels.conditions, a.conditions || "—"],
+                        ["speciality", t.reviewLabels.speciality, a.specialityDetails || "—"],
                         ["uploads", t.reviewLabels.documents, a.uploads.map((u) => u.name).join(", ") || t.none],
-                      ] as [StepId, string, string][]).map(([editStep, k, v]) => (
+                      ] as [StepId, string, string][])
+                        .filter(([editStep]) => steps.includes(editStep) || editStep === "chiefComplaint")
+                        .map(([editStep, k, v]) => (
                         <div key={k} className="flex items-baseline gap-4 border-b border-border/60 pb-2">
                           <dt className="w-40 shrink-0 font-medium">{k}</dt>
                           <dd className="flex-1 text-muted-foreground">{v}</dd>
                           <button type="button" className="shrink-0 text-sm font-medium text-primary hover:underline"
-                            onClick={() => { setDirection(-1); setStepIdx(STEPS.indexOf(editStep)); }}>
+                            onClick={() => { setDirection(-1); setStepIdx(Math.max(0, steps.indexOf(editStep))); }}>
                             {t.edit}
                           </button>
                         </div>

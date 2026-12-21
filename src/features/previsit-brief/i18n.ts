@@ -1,0 +1,181 @@
+import type { Language } from "./types";
+
+// Every user-visible label on the brief card, per intake language. Patient
+// answers and drug names stay as entered; only chrome/labels translate.
+// Red-flag and interaction text is keyed by engine code/pair so the card can
+// localise engine output without changing the engine's canonical English.
+
+export interface BriefStrings {
+  eyebrow: string;
+  intakeBadge: string;
+  doctorReviewRequired: string;
+  readyForReview: string;
+  symptoms: string;
+  uncoded: string;
+  medications: string;
+  noneRecordedConfirm: string;
+  allergiesConditions: string;
+  allergies: string;
+  conditions: string;
+  noneRecorded: string;
+  noneRecordedConfirmShort: string;
+  interactionCheck: string;
+  notChecked: (error?: string) => string;
+  interactionClear: string;
+  overrideReason: string;
+  requiredFlags: string;
+  optional: string;
+  overridePlaceholder: string;
+  overrideRequiredError: string;
+  doctorSignOff: string;
+  assistiveNote: string;
+  signOffStatus: Record<string, string>;
+  overridePrefix: string;
+  auditLedger: string;
+  auditEvents: Record<string, string>;
+  redFlags: Record<string, { label: string; action: string }>;
+  interactionDescriptions: Record<string, string>;
+  severityWords: Record<string, string>;
+  summary: { severity: string; meds: string; allergies: string; noneStated: string };
+}
+
+export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
+  en: {
+    eyebrow: "Pre-Visit Brief + Medication Safety",
+    intakeBadge: "English intake",
+    doctorReviewRequired: "Doctor review required",
+    readyForReview: "Ready for review",
+    symptoms: "Symptoms",
+    uncoded: "uncoded",
+    medications: "Medications",
+    noneRecordedConfirm: "None recorded — confirm with patient",
+    allergiesConditions: "Allergies & conditions",
+    allergies: "Allergies",
+    conditions: "Conditions",
+    noneRecorded: "none recorded",
+    noneRecordedConfirmShort: "none recorded — confirm",
+    interactionCheck: "Medication interaction check",
+    notChecked: (error) =>
+      `NOT CHECKED — ${error ?? "interaction service unavailable"}. Manual review required; do not treat as clear.`,
+    interactionClear:
+      "No known pair found in the local check. This is not a guarantee — confirm the full medication list.",
+    overrideReason: "Override reason",
+    requiredFlags: "(required — flags present)",
+    optional: "(optional)",
+    overridePlaceholder: "Why is it safe to proceed despite the flags?",
+    overrideRequiredError: "Override reason required when red flags / interaction issues present",
+    doctorSignOff: "Doctor sign-off",
+    assistiveNote: "Assistive draft only — the doctor remains responsible for clinical decisions.",
+    signOffStatus: { signed: "Signed", overridden: "Signed with override" },
+    overridePrefix: "Override",
+    auditLedger: "Audit ledger",
+    auditEvents: { brief_created: "brief_created", signed: "signed", overridden: "overridden" },
+    redFlags: {
+      "RF-CHEST-PAIN": { label: "Chest pain — rule out ACS", action: "ECG, vitals, escalate per protocol" },
+      "RF-BREATHLESS": { label: "Breathing difficulty", action: "SpO2, respiratory exam, urgent review" },
+      "RF-STROKE": { label: "Possible stroke symptoms", action: "FAST assessment, immediate escalation" },
+      "RF-SELF-HARM": { label: "Self-harm risk disclosed", action: "Safety assessment, do not leave alone" },
+      "RF-BLEED": { label: "Bleeding reported", action: "Assess severity/source urgently" },
+      "RF-PREG": { label: "Pregnancy with pain/bleeding", action: "Urgent obstetric review" },
+    },
+    interactionDescriptions: {
+      "warfarin+aspirin": "Increased bleeding risk",
+      "metformin+contrast": "Lactic acidosis risk — review",
+      "ssri+tramadol": "Serotonin syndrome risk",
+    },
+    severityWords: { moderate: "moderate", high: "high", low: "low" },
+    summary: { severity: "severity", meds: "Meds", allergies: "Allergies", noneStated: "none stated" },
+  },
+  te: {
+    eyebrow: "డాక్టర్‌ను కలిసే ముందు సారాంశం + మందుల భద్రత",
+    intakeBadge: "తెలుగు సమాచారం",
+    doctorReviewRequired: "వైద్యుడి సమీక్ష అవసరం",
+    readyForReview: "సమీక్షకు సిద్ధం",
+    symptoms: "లక్షణాలు",
+    uncoded: "కోడ్ లేదు",
+    medications: "మందులు",
+    noneRecordedConfirm: "ఏదీ నమోదు కాలేదు — రోగితో నిర్ధారించండి",
+    allergiesConditions: "అలెర్జీలు & వ్యాధులు",
+    allergies: "అలెర్జీలు",
+    conditions: "వ్యాధులు",
+    noneRecorded: "ఏదీ నమోదు కాలేదు",
+    noneRecordedConfirmShort: "ఏదీ నమోదు కాలేదు — నిర్ధారించండి",
+    interactionCheck: "మందుల పరస్పర చర్య పరిశీలన",
+    notChecked: (error) =>
+      `పరిశీలించలేదు — ${error ?? "పరస్పర చర్య సేవ అందుబాటులో లేదు"}. మాన్యువల్ సమీక్ష అవసరం; సురక్షితమని భావించవద్దు.`,
+    interactionClear:
+      "స్థానిక పరిశీలనలో తెలిసిన జత కనబడలేదు. ఇది హామీ కాదు — పూర్తి మందుల జాబితాను నిర్ధారించండి.",
+    overrideReason: "అధిగమించడానికి కారణం",
+    requiredFlags: "(అవసరం — హెచ్చరికలు ఉన్నాయి)",
+    optional: "(ఐచ్ఛికం)",
+    overridePlaceholder: "హెచ్చరికలు ఉన్నప్పటికీ కొనసాగించడం ఎందుకు సురక్షితం?",
+    overrideRequiredError: "హెచ్చరికలు / పరస్పర చర్య సమస్యలు ఉన్నప్పుడు అధిగమించడానికి కారణం అవసరం",
+    doctorSignOff: "వైద్యుడి ఆమోదం",
+    assistiveNote: "సహాయక ముసాయిదా మాత్రమే — వైద్య నిర్ణయాలకు వైద్యుడే బాధ్యత వహిస్తారు.",
+    signOffStatus: { signed: "ఆమోదించారు", overridden: "అధిగమించి ఆమోదించారు" },
+    overridePrefix: "అధిగమింపు",
+    auditLedger: "ఆడిట్ లెడ్జర్",
+    auditEvents: { brief_created: "సారాంశం తయారైంది", signed: "ఆమోదించారు", overridden: "అధిగమించారు" },
+    redFlags: {
+      "RF-CHEST-PAIN": { label: "ఛాతీ నొప్పి — ACSను తోసిపుచ్చండి", action: "ECG, వైటల్స్, ప్రోటోకాల్ ప్రకారం ఉన్నత స్థాయికి పంపండి" },
+      "RF-BREATHLESS": { label: "శ్వాస తీసుకోవడంలో ఇబ్బంది", action: "SpO2, శ్వాస పరీక్ష, అత్యవసర సమీక్ష" },
+      "RF-STROKE": { label: "పక్షవాతం లక్షణాలు ఉండవచ్చు", action: "FAST అంచనా, వెంటనే ఉన్నత స్థాయికి పంపండి" },
+      "RF-SELF-HARM": { label: "ఆత్మహాని ప్రమాదం వెల్లడైంది", action: "భద్రతా అంచనా, ఒంటరిగా వదలవద్దు" },
+      "RF-BLEED": { label: "రక్తస్రావం నివేదించబడింది", action: "తీవ్రత/మూలాన్ని అత్యవసరంగా అంచనా వేయండి" },
+      "RF-PREG": { label: "గర్భధారణతో నొప్పి/రక్తస్రావం", action: "అత్యవసర ప్రసూతి సమీక్ష" },
+    },
+    interactionDescriptions: {
+      "warfarin+aspirin": "రక్తస్రావం ప్రమాదం పెరుగుతుంది",
+      "metformin+contrast": "లాక్టిక్ అసిడోసిస్ ప్రమాదం — సమీక్షించండి",
+      "ssri+tramadol": "సెరోటోనిన్ సిండ్రోమ్ ప్రమాదం",
+    },
+    severityWords: { moderate: "మధ్యస్థం", high: "ఎక్కువ", low: "తక్కువ" },
+    summary: { severity: "తీవ్రత", meds: "మందులు", allergies: "అలెర్జీలు", noneStated: "ఏదీ చెప్పలేదు" },
+  },
+  hi: {
+    eyebrow: "डॉक्टर से मिलने से पहले का सारांश + दवा सुरक्षा",
+    intakeBadge: "हिन्दी जानकारी",
+    doctorReviewRequired: "डॉक्टर की समीक्षा ज़रूरी",
+    readyForReview: "समीक्षा के लिए तैयार",
+    symptoms: "लक्षण",
+    uncoded: "कोड नहीं",
+    medications: "दवाएँ",
+    noneRecordedConfirm: "कुछ दर्ज नहीं — मरीज़ से पुष्टि करें",
+    allergiesConditions: "एलर्जी और बीमारियाँ",
+    allergies: "एलर्जी",
+    conditions: "बीमारियाँ",
+    noneRecorded: "कुछ दर्ज नहीं",
+    noneRecordedConfirmShort: "कुछ दर्ज नहीं — पुष्टि करें",
+    interactionCheck: "दवाओं के आपसी प्रभाव की जाँच",
+    notChecked: (error) =>
+      `जाँच नहीं हुई — ${error ?? "आपसी प्रभाव सेवा उपलब्ध नहीं"}. मैनुअल समीक्षा ज़रूरी है; सुरक्षित न मानें।`,
+    interactionClear:
+      "स्थानीय जाँच में ज्ञात जोड़ी नहीं मिली। यह गारंटी नहीं है — पूरी दवाओं की सूची की पुष्टि करें।",
+    overrideReason: "आगे बढ़ने का कारण",
+    requiredFlags: "(ज़रूरी — चेतावनियाँ हैं)",
+    optional: "(वैकल्पिक)",
+    overridePlaceholder: "चेतावनियों के बावजूद आगे बढ़ना क्यों सुरक्षित है?",
+    overrideRequiredError: "चेतावनियाँ / आपसी प्रभाव की समस्या होने पर आगे बढ़ने का कारण ज़रूरी है",
+    doctorSignOff: "डॉक्टर की स्वीकृति",
+    assistiveNote: "केवल सहायक ड्राफ़्ट — चिकित्सकीय निर्णयों की ज़िम्मेदारी डॉक्टर की है।",
+    signOffStatus: { signed: "स्वीकृत", overridden: "चेतावनी के बावजूद स्वीकृत" },
+    overridePrefix: "आगे बढ़ने का कारण",
+    auditLedger: "ऑडिट लेजर",
+    auditEvents: { brief_created: "सारांश तैयार", signed: "स्वीकृत", overridden: "आगे बढ़े" },
+    redFlags: {
+      "RF-CHEST-PAIN": { label: "सीने में दर्द — ACS की संभावना दूर करें", action: "ECG, वाइटल्स, प्रोटोकॉल के अनुसार आगे भेजें" },
+      "RF-BREATHLESS": { label: "साँस लेने में कठिनाई", action: "SpO2, श्वसन जाँच, तत्काल समीक्षा" },
+      "RF-STROKE": { label: "स्ट्रोक के संभावित लक्षण", action: "FAST मूल्यांकन, तुरंत आगे भेजें" },
+      "RF-SELF-HARM": { label: "आत्महानि का जोखिम बताया गया", action: "सुरक्षा मूल्यांकन, अकेला न छोड़ें" },
+      "RF-BLEED": { label: "रक्तस्राव बताया गया", action: "गंभीरता/स्रोत का तत्काल मूल्यांकन करें" },
+      "RF-PREG": { label: "गर्भावस्था में दर्द/रक्तस्राव", action: "तत्काल प्रसूति समीक्षा" },
+    },
+    interactionDescriptions: {
+      "warfarin+aspirin": "रक्तस्राव का जोखिम बढ़ता है",
+      "metformin+contrast": "लैक्टिक एसिडोसिस का जोखिम — समीक्षा करें",
+      "ssri+tramadol": "सेरोटोनिन सिंड्रोम का जोखिम",
+    },
+    severityWords: { moderate: "मध्यम", high: "अधिक", low: "कम" },
+    summary: { severity: "गंभीरता", meds: "दवाएँ", allergies: "एलर्जी", noneStated: "कुछ नहीं बताया" },
+  },
+};

@@ -14,6 +14,7 @@ import {
 } from "../speciality-config/config";
 import { INTAKE_STRINGS } from "./i18n";
 import { extractPrefill, findNextStepIndex, findPrevStepIndex } from "./prefill";
+import { buildContext } from "./context";
 import {
   applySuggestion, getTypeahead,
   type Suggestion, type SuggestionStep, type TypeaheadResult,
@@ -178,6 +179,9 @@ export default function TypeformIntake({
   const [brief, setBrief] = useState<PreVisitBrief | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [listening, setListening] = useState(false);
+  const [interim, setInterim] = useState("");
+  const [recordSecs, setRecordSecs] = useState(0);
+  const wantListening = useRef(false);
   const [voiceNote, setVoiceNote] = useState("");
   // Steps already answered inside the chief complaint (voice/text): skipped,
   // but editable at review. Red flags are pre-filled, never skipped.
@@ -202,7 +206,12 @@ export default function TypeformIntake({
     if (step === "redFlags" && redFlagConfirmPending) { setError(t.confirmRedFlagsError); return; }
     setError("");
     if (step === "review") {
-      const built = await buildBrief(toIntakeInput(a, patientRef, SPECIALITY_PRESETS[config.speciality].label));
+      const ctx = buildContext(a);
+      const input = toIntakeInput(a, patientRef, SPECIALITY_PRESETS[config.speciality].label);
+      input.freeText = [input.freeText,
+        `Context completeness ${ctx.completeness}%; unresolved: ${ctx.unresolved.join(", ") || "none"}; provenance: ${ctx.provenance.map((x) => `${x.slot} ${(x.confidence * 100).toFixed(0)}% from "${x.quote}"`).join("; ") || "direct answers"}.`,
+      ].filter(Boolean).join(" ");
+      const built = await buildBrief(input);
       if (onComplete) { await onComplete(built); setSubmitted(true); }
       else setBrief(built);
       return;
@@ -212,6 +221,19 @@ export default function TypeformIntake({
       if (followIdx < followQuestions.length - 1) { setDirection(1); setFollowIdx(followIdx + 1); return; }
     }
     let filled = prefilledSteps;
+    // Context builds at EVERY step: anything volunteered in a free-text
+    // answer is extracted and merged, so later steps never re-ask it.
+    if (["symptoms", "medications", "allergies", "conditions", "speciality"].includes(step)) {
+      const volunteered = step === "speciality" ? a.specialityDetails
+        : a[step as "symptoms" | "medications" | "allergies" | "conditions"];
+      if (volunteered.trim()) {
+        const r = extractPrefill(volunteered, a);
+        if (Object.keys(r.patch).length) setA((p) => ({ ...p, ...r.patch }));
+        filled = [...new Set([...filled, ...r.filledSteps])];
+        setPrefilledSteps(filled);
+        if (r.redFlags.length) setRedFlagConfirmPending(true);
+      }
+    }
     if (step === "chiefComplaint") {
       const detected = detectProtocolSymptoms(complaintText);
       const fp = prefillFollowups(complaintText, detected);
@@ -285,28 +307,64 @@ export default function TypeformIntake({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [next, step, a.consent, a.redFlagChecks, brief]);
 
+  // Record-until-stop: press to start, stays active (continuous +
+  // interim results, auto-restart on browser silence) until the patient
+  // taps stop; then the transcript is shown editable before continuing.
   const toggleVoice = () => {
-    if (listening) { recogRef.current?.stop(); setListening(false); return; }
+    if (listening) {
+      wantListening.current = false;
+      recogRef.current?.stop();
+      setListening(false);
+      setInterim("");
+      return;
+    }
     const SR = (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown })
       .SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
     if (!SR) { setVoiceNote(t.voiceUnavailable); return; }
     const recog = new (SR as new () => {
-      lang: string; interimResults: boolean; stop: () => void; start: () => void;
-      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      lang: string; interimResults: boolean; continuous: boolean; stop: () => void; start: () => void;
+      onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
       onend: (() => void) | null; onerror: (() => void) | null;
     })();
     recog.lang = LANGS.find((l) => l.id === a.language)?.speech ?? "en-IN";
-    recog.interimResults = false;
+    recog.continuous = true;
+    recog.interimResults = true;
     recog.onresult = (e) => {
-      const text = Array.from(e.results).map((r) => r[0].transcript).join(" ").trim();
-      if (text) set({ voiceTranscript: text, chiefComplaint: a.chiefComplaint || text });
+      let finalText = ""; let interimText = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript + " ";
+        else interimText += r[0].transcript;
+      }
+      setInterim(interimText.trim());
+      if (finalText.trim()) {
+        setA((p) => {
+          const transcript = `${p.voiceTranscript} ${finalText.trim()}`.trim();
+          return { ...p, voiceTranscript: transcript,
+            chiefComplaint: p.chiefComplaint && p.chiefComplaint !== p.voiceTranscript
+              ? p.chiefComplaint : transcript };
+        });
+      }
     };
-    recog.onend = () => setListening(false);
-    recog.onerror = () => { setListening(false); setVoiceNote(t.voiceFailed); };
+    recog.onend = () => {
+      // Browser stopped on silence — restart unless the patient tapped stop.
+      if (wantListening.current) { try { recog.start(); return; } catch { /* fall through */ } }
+      setListening(false); setInterim("");
+    };
+    recog.onerror = () => {
+      if (!wantListening.current) { setListening(false); setVoiceNote(t.voiceFailed); }
+    };
     recogRef.current = recog;
+    wantListening.current = true;
+    setRecordSecs(0);
     setListening(true);
     recog.start();
   };
+  useEffect(() => {
+    if (!listening) return;
+    const id = window.setInterval(() => setRecordSecs((v) => v + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [listening]);
 
   const onFiles = (files: FileList | null) => {
     if (!files) return;
@@ -389,7 +447,24 @@ export default function TypeformIntake({
                         {listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                         {listening ? t.stop : t.speak}
                       </button>
-                      {a.voiceTranscript && <p className="text-sm text-muted-foreground">{t.heard(a.voiceTranscript)}</p>}
+                      {listening && (
+                        <p className="flex items-center gap-2 text-sm font-medium text-primary" role="status">
+                          <span className="relative flex h-3 w-3">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-60 motion-reduce:animate-none" />
+                            <span className="relative inline-flex h-3 w-3 rounded-full bg-red-600" />
+                          </span>
+                          {Math.floor(recordSecs / 60)}:{String(recordSecs % 60).padStart(2, "0")}
+                          {interim ? ` · ${interim}` : ""}
+                        </p>
+                      )}
+                      {a.voiceTranscript && !listening && (
+                        <label className="block text-sm text-muted-foreground">
+                          {t.heard("")}
+                          <textarea rows={2} value={a.voiceTranscript} aria-label={t.heard("")}
+                            className={underline + " mt-1 text-base sm:text-lg"}
+                            onChange={(e) => set({ voiceTranscript: e.target.value, chiefComplaint: e.target.value })} />
+                        </label>
+                      )}
                       {voiceNote && <p className="text-sm text-muted-foreground">{voiceNote}</p>}
                     </div>
                   )}
@@ -420,6 +495,11 @@ export default function TypeformIntake({
 
                   {step === "durationSeverity" && (
                     <div className="space-y-10">
+                      {buildContext(a).duration.status === "confirm" && (
+                        <p className="text-sm font-medium text-primary">
+                          {a.duration} — {t.confirmRedFlagsNote}
+                        </p>
+                      )}
                       <input autoFocus value={a.duration} placeholder={t.durationPlaceholder} aria-label={t.durationLabel}
                         className={underline} onChange={(e) => set({ duration: e.target.value })} />
                       <div>

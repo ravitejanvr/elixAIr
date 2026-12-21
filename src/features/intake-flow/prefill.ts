@@ -31,6 +31,11 @@ export interface PrefillResult {
   /** Extracted red flags: pre-filled, still require tap confirmation. */
   redFlags: RedFlagId[];
   summary: PrefillSummaryItem[];
+  /** Individual slots filled even when the coupled step is not skippable:
+   *  ask only the missing half, never re-ask the filled half. */
+  durationFilled: boolean;
+  severityFilled: boolean;
+  confirmations: string[];
 }
 
 /** Next step index after `from`, skipping pre-filled skippable steps.
@@ -89,13 +94,13 @@ const NUM_WORDS: Record<string, number> = {
   ek: 1, do: 2, teen: 3, chaar: 4, paanch: 5, chhe: 6, saat: 7, aath: 8, nau: 9, das: 10,
   ఒక: 1, రెండు: 2, మూడు: 3, నాలుగు: 4, ఐదు: 5, ఆరు: 6, ఏడు: 7, ఎనిమిది: 8, తొమ్మిది: 9, పది: 10,
   एक: 1, दो: 2, तीन: 3, चार: 4, पाँच: 5, पांच: 5, छह: 6, सात: 7, आठ: 8, नौ: 9, दस: 10,
-  okati: 1, rendu: 2, moodu: 3, nalugu: 4, aidu: 5,
+  okati: 1, rendu: 2, moodu: 3, mudu: 3, moodo: 3, nalugu: 4, naalugu: 4, aidu: 5, aaru: 6, edu: 7, enimidi: 8, tommidi: 9, padi: 10,
 };
 const UNITS: [RegExp, string][] = [
   [/(hours?|hrs?|గంటలు?|गंटे|घंटे|घंटा|gantalu)/, "hours"],
-  [/(days?|రోజులు?|रोज|दिन|rojulu|din)/, "days"],
-  [/(weeks?|వారాలు?|हफ्ते|हफ़्ते|varalu|hafte)/, "weeks"],
-  [/(months?|నెలలు?|महीने|महीना|nelalu|mahine)/, "months"],
+  [/(days?|రోజులు?|रोज|दिन|rojulu|roojulu|rojlu|din|dinamulu)/, "days"],
+  [/(weeks?|వారాలు?|हफ्ते|हफ़्ते|varalu|vaaralu|hafte)/, "weeks"],
+  [/(months?|నెలలు?|महीने|महीना|nelalu|neelalu|mahine)/, "months"],
   [/(years?|సంవత్సరాలు?|साल|saal)/, "years"],
 ];
 
@@ -122,10 +127,10 @@ function extractSeverity(text: string): IntakeAnswers["severity"] {
     return (score[0].includes("10") ? Math.max(1, Math.ceil(n / 2)) : n) as IntakeAnswers["severity"];
   }
   if (/not (very )?severe|తీవ్రంగా లేదు|गंभीर नहीं/.test(t)) return 2;
-  if (/very severe|worst|unbearable|చాలా తీవ్ర|बहुत गंभीर|बहुत तेज़|bahut tez/.test(t)) return 5;
-  if (/\bsevere\b|తీవ్రంగా|తీవ్రం|गंभीर|तेज़ दर्द|tez dard/.test(t)) return 4;
+  if (/very severe|worst|unbearable|చాలా తీవ్ర|చాలా ఎక్కువ|chala ekkuva|chaala ekkuva|बहुत गंभीर|बहुत तेज़|bahut tez|bahut zyada/.test(t)) return 5;
+  if (/\bsevere\b|తీవ్రంగా|తీవ్రం|ఎక్కువగా ఉంది|ekkuvaga|गंभीर|तेज़ दर्द|tez dard|zyada hai/.test(t)) return 4;
   if (/moderate|medium|మధ్యస్థ|मध्यम/.test(t)) return 3;
-  if (/\bmild\b|slight|తేలిక|हल्का|halka/.test(t)) return 2;
+  if (/\bmild\b|slight|తేలిక|కొంచెం|konchem|koncham|हल्का|halka|thoda/.test(t)) return 2;
   return null;
 }
 
@@ -266,5 +271,33 @@ export function extractPrefill(text: string, current: IntakeAnswers): PrefillRes
   }
   if (redFlags.length) summary.push({ step: "redFlags", value: redFlags.join(",") });
 
-  return { patch, filledSteps, explicitNone, redFlags, summary };
+  const dSlot = extractDurationSlot(text); const sSlot = extractSeveritySlot(text);
+  const confirmations = [
+    ...(dSlot?.needsConfirm ? [`duration:${dSlot.value}`] : []),
+    ...(sSlot?.needsConfirm ? [`severity:${sSlot.value}`] : []),
+  ];
+  return { patch, filledSteps, explicitNone, redFlags, summary,
+    durationFilled: !!merged.duration.trim(), severityFilled: !!merged.severity, confirmations };
+}
+
+export interface SlotExtraction<T> { value: T; confidence: number; sourceQuote: string; needsConfirm: boolean }
+/** Duration slot with confidence: digit/script exact = high, transliteration
+ *  variant (mudu rojulu) = medium-high (skip, shown for edit), fuzzy unit
+ *  spelling (rojlu) = low -> confirm-back, never blank re-ask. */
+export function extractDurationSlot(text: string): SlotExtraction<string> | undefined {
+  const value = extractDuration(text);
+  if (!value) return undefined;
+  const t = normalizeDigits(text).toLowerCase();
+  const fuzzy = /rojlu|roojulu/.test(t);
+  const transliterated = /mudu|moodu|rojulu|rendu|nalugu|konchem|chala/.test(t);
+  const confidence = fuzzy ? 0.72 : transliterated ? 0.9 : 0.97;
+  return { value, confidence, sourceQuote: text.trim().slice(0, 160), needsConfirm: confidence < 0.8 };
+}
+export function extractSeveritySlot(text: string): SlotExtraction<NonNullable<IntakeAnswers["severity"]>> | undefined {
+  const value = extractSeverity(text);
+  if (!value) return undefined;
+  const t = normalizeDigits(text).toLowerCase();
+  const explicit = /[1-5]\s*(\/|out of)\s*5|[1-9]\s*(\/|out of)\s*10/.test(t);
+  const confidence = explicit ? 0.97 : 0.88;
+  return { value, confidence, sourceQuote: text.trim().slice(0, 160), needsConfirm: confidence < 0.8 };
 }

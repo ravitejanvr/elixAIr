@@ -77,6 +77,30 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
           </section>}
         </div>}
 
+        {((brief.unmapped?.length ?? 0) > 0 || (brief.lowConfidence?.length ?? 0) > 0 || (brief.negatedSymptoms?.length ?? 0) > 0) && (
+          <section aria-label={t.unmappedTitle} className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+            <h3 className="mb-1 flex items-center gap-2 font-semibold">
+              <AlertTriangle className="h-4 w-4 text-amber-600" /> {t.unmappedTitle}
+            </h3>
+            {(brief.unmapped?.length ?? 0) > 0 && <>
+              <p className="text-muted-foreground">{t.unmappedNote}</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                {brief.unmapped!.map((u) => <li key={u}>“{u}”</li>)}
+              </ul>
+            </>}
+            {(brief.lowConfidence?.length ?? 0) > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+                {brief.lowConfidence!.map((n, i) => (
+                  <li key={i}>“{n.text}” → {n.label} ({Math.round(n.confidence * 100)}%) · {t.lowConfidenceNote}</li>
+                ))}
+              </ul>
+            )}
+            {(brief.negatedSymptoms?.length ?? 0) > 0 && (
+              <p className="mt-2 text-muted-foreground">{t.negatedNote}: {brief.negatedSymptoms!.join(", ")}</p>
+            )}
+          </section>
+        )}
+
         <section aria-label={t.interactionCheck} className={`rounded-xl border p-4 text-sm ${brief.interaction.status === "unavailable" || brief.interaction.flags.length ? "border-destructive/30 bg-destructive/10" : "border-border bg-background"}`}>
           <h3 className="mb-1 flex items-center gap-2 font-semibold">
             {brief.interaction.status === "unavailable" || brief.interaction.flags.length

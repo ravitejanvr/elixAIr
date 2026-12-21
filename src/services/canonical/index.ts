@@ -30,3 +30,8 @@ export {
   passthroughSynthesizedFeature,
 } from "./symptom_terminology_enrichment";
 export type { ResolvedSymptomBinding } from "./symptom_terminology_enrichment";
+export {
+  scanCanonical, fuzzyResolveCanonical, fuzzyPhraseConfidence,
+  unmappedSegments, normalizeText, foldTransliteration, similarity,
+  isNegatedSpan, type FuzzyMatch,
+} from "./fuzzy";

@@ -22,6 +22,27 @@
       "when": 1791622955464,
       "tag": "0002_previsit_brief_demo",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797953389752,
+      "tag": "0003_pilot_visit_token_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797953402179,
+      "tag": "0004_pilot_dpdp_consent_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797953430639,
+      "tag": "0005_pilot_consent_tables_grants",
+      "breakpoints": true
     }
   ]
 }

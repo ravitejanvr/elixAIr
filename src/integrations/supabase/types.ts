@@ -1396,6 +1396,68 @@ export type Database = {
           },
         ]
       }
+      consent_records: {
+        Row: {
+          clinic_id: string
+          granted_at: string
+          guardian_consent: boolean
+          id: string
+          language: string
+          notice_version: string
+          patient_id: string
+          purposes: string[]
+          visit_id: string | null
+          withdrawn_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clinic_id: string
+          granted_at?: string
+          guardian_consent?: boolean
+          id?: string
+          language: string
+          notice_version: string
+          patient_id: string
+          purposes: string[]
+          visit_id?: string | null
+          withdrawn_at?: string | null
+        }
+        Update: {
+          clinic_id?: string
+          granted_at?: string
+          guardian_consent?: boolean
+          id?: string
+          language?: string
+          notice_version?: string
+          patient_id?: string
+          purposes?: string[]
+          visit_id?: string | null
+          withdrawn_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consent_records_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_records_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consent_records_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "patient_visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consultations: {
         Row: {
           ai_summary: string | null
@@ -1641,6 +1703,55 @@ export type Database = {
             columns: ["diagnosis_id"]
             isOneToOne: false
             referencedRelation: "diagnoses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      data_subject_requests: {
+        Row: {
+          clinic_id: string
+          completed_at: string | null
+          id: string
+          notes: string | null
+          patient_id: string
+          received_at: string
+          request_type: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          clinic_id: string
+          completed_at?: string | null
+          id?: string
+          notes?: string | null
+          patient_id: string
+          received_at?: string
+          request_type: string
+          status?: string
+        }
+        Update: {
+          clinic_id?: string
+          completed_at?: string | null
+          id?: string
+          notes?: string | null
+          patient_id?: string
+          received_at?: string
+          request_type?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_subject_requests_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "data_subject_requests_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
             referencedColumns: ["id"]
           },
         ]
@@ -4957,6 +5068,8 @@ export type Database = {
           updated_at: string
           visit_date: string | null
           visit_token: string
+          visit_token_consumed_at: string | null
+          visit_token_expires_at: string | null
           visit_type: string | null
         }
         ComputedFields: never
@@ -4975,6 +5088,8 @@ export type Database = {
           updated_at?: string
           visit_date?: string | null
           visit_token?: string
+          visit_token_consumed_at?: string | null
+          visit_token_expires_at?: string | null
           visit_type?: string | null
         }
         Update: {
@@ -4992,6 +5107,8 @@ export type Database = {
           updated_at?: string
           visit_date?: string | null
           visit_token?: string
+          visit_token_consumed_at?: string | null
+          visit_token_expires_at?: string | null
           visit_type?: string | null
         }
         Relationships: [
@@ -5608,9 +5725,11 @@ export type Database = {
           brief: NonNullable<Json>
           clinic_id: string
           created_at: string
+          deleted_at: string | null
           id: string
           patient_id: string
           raw_text: string
+          retention_delete_after: string | null
           visit_id: string
         }
         ComputedFields: never
@@ -5618,18 +5737,22 @@ export type Database = {
           brief: NonNullable<Json>
           clinic_id: string
           created_at?: string
+          deleted_at?: string | null
           id?: string
           patient_id: string
           raw_text: string
+          retention_delete_after?: string | null
           visit_id: string
         }
         Update: {
           brief?: NonNullable<Json>
           clinic_id?: string
           created_at?: string
+          deleted_at?: string | null
           id?: string
           patient_id?: string
           raw_text?: string
+          retention_delete_after?: string | null
           visit_id?: string
         }
         Relationships: [
@@ -6859,6 +6982,10 @@ export type Database = {
       is_doctor_for_patient: {
         Args: { p_patient_id: string }
         Returns: boolean
+      }
+      purge_expired_previsit_briefs: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }

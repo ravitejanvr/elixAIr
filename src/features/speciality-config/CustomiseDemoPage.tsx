@@ -32,7 +32,7 @@ const STEP_LABELS: Record<StepId, string> = {
   language: "Language", chiefComplaint: "Chief complaint (voice/text)", followups: "Doctor-style follow-up questions",
   durationSeverity: "Duration & severity", redFlags: "Red-flag checklist",
   symptoms: "Other symptoms", medications: "Medicines", allergies: "Allergies",
-  conditions: "Long-term conditions", speciality: "Speciality question",
+  conditions: "Long-term conditions", familySocial: "Family/social history", speciality: "Speciality question",
   uploads: "Upload prescriptions/reports", consent: "Consent", review: "Review",
 };
 const SECTION_LABELS: Record<BriefSectionId, string> = {

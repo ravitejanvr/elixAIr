@@ -864,11 +864,12 @@ function generateDiseases(): DiseaseEntry[] {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-
-  const __guard = await requireAuth(req, corsHeaders, { roles: ['platform_admin'] });
-  if (!__guard.ok) return __guard.response;
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Pilot phase 1: auth guard runs for every non-OPTIONS request.
+  const __guard = await requireAuth(req, corsHeaders, { roles: ['platform_admin'] });
+  if (!__guard.ok) return __guard.response;
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

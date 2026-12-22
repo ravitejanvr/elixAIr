@@ -49,6 +49,7 @@ import PatientQueue from "./pages/PatientQueue";
 import PatientSelfIntake from "./pages/PatientSelfIntake";
 import PreVisitBrief from "./pages/PreVisitBrief";
 import PreVisitDemo from "./features/previsit-brief/PreVisitDemo";
+import CockpitPrefillDemo from "./features/previsit-brief/CockpitPrefillDemo";
 import IntakeFlowPage from "./features/intake-flow/IntakeFlowPage";
 import QrDemoPage from "./features/visit-qr/QrDemoPage";
 import DoctorDemoPage from "./features/doctor-demo/DoctorDemoPage";
@@ -176,6 +177,7 @@ const App = () => (
               <Route path="/patient-intake" element={<PatientSelfIntake />} />
               <Route path="/pre-visit-brief" element={<PreVisitBrief />} />
               <Route path="/previsit-demo" element={<PreVisitDemo />} />
+              <Route path="/cockpit-prefill-demo" element={<CockpitPrefillDemo />} />
               <Route path="/intake-flow" element={<IntakeFlowPage />} />
               <Route path="/qr-demo" element={<QrDemoPage />} />
               <Route path="/doctor-demo" element={<DoctorDemoPage />} />

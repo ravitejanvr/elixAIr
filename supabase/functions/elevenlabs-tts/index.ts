@@ -9,11 +9,12 @@ const corsHeaders = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-
-  const __guard = await requireAuth(req, corsHeaders, { roles: ['platform_admin'] });
-  if (!__guard.ok) return __guard.response;
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Pilot phase 1: auth guard runs for every non-OPTIONS request.
+  const __guard = await requireAuth(req, corsHeaders, { roles: ['platform_admin'] });
+  if (!__guard.ok) return __guard.response;
 
   try {
     const { text, voiceId } = await req.json();

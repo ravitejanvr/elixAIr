@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { evaluateVisitToken } from "../_shared/visit_token_core.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,7 +47,7 @@ serve(async (req) => {
 
     const { data: visit, error: vErr } = await supabase
       .from("patient_visits")
-      .select("id, patient_id, clinic_id, status")
+      .select("id, patient_id, clinic_id, status, visit_token_expires_at, visit_token_consumed_at")
       .eq("visit_token", visit_token)
       .maybeSingle();
 
@@ -56,8 +57,21 @@ serve(async (req) => {
       });
     }
 
-    if (!["registered", "triage"].includes(visit.status)) {
-      return new Response(JSON.stringify({ error: "Visit already processed" }), {
+    if (!evaluateVisitToken(visit).ok) {
+      return new Response(JSON.stringify({ error: "This intake link has expired or has already been used. Please ask the clinic desk for a new link." }), {
+        status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Atomic single-use claim: only one submission can win the token.
+    const claimedAt = new Date().toISOString();
+    const { data: claimed } = await supabase.from("patient_visits")
+      .update({ visit_token_consumed_at: claimedAt })
+      .eq("id", visit.id).is("visit_token_consumed_at", null)
+      .gt("visit_token_expires_at", claimedAt)
+      .select("id").maybeSingle();
+    if (!claimed) {
+      return new Response(JSON.stringify({ error: "This intake link has expired or has already been used. Please ask the clinic desk for a new link." }), {
         status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -77,7 +91,13 @@ serve(async (req) => {
       recorded_by: visit.patient_id, // self-recorded
     });
 
-    if (tErr) throw new Error(`Triage insert failed: ${tErr.message}`);
+    if (tErr) {
+      // Release the claim so the patient can retry after a server failure.
+      await supabase.from("patient_visits")
+        .update({ visit_token_consumed_at: null })
+        .eq("id", visit.id).eq("visit_token_consumed_at", claimedAt);
+      throw new Error(`Triage insert failed: ${tErr.message}`);
+    }
 
     // ── Update visit status ──
     await supabase
@@ -113,7 +133,7 @@ serve(async (req) => {
     });
   } catch (e) {
     console.error("submit-intake error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+    return new Response(JSON.stringify({ error: "Submission failed. Please retry or tell the clinic desk." }), { // pilot: do not leak internal error text
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

@@ -54,6 +54,7 @@ import { type ClinicalContext, EMPTY_CLINICAL_CONTEXT, buildClinicalContext, bui
 import { recordAIDecisions } from "@/services/oversight_engine/client";
 import { buildFinalizeLedgerEntry, getCriticalSafetyAlerts } from "@/services/oversight_engine/finalize_ledger";
 import { buildSafetyCheckRequest, decideFinalizeGate } from "@/services/oversight_engine/finalize_gate";
+import { briefToCockpitPrefill } from "@/features/previsit-brief/cockpit_prefill";
 
 // Symptom presets
 const COMMON_SYMPTOMS = ["Fever", "Cough", "Headache", "Body ache", "Vomiting", "Diarrhea", "Cold", "Sore throat", "Fatigue", "Chest pain", "Breathlessness", "Abdominal pain", "Dizziness", "Back pain", "Dysuria", "Rash", "Joint pain", "Palpitations", "Neck stiffness", "Syncope"];
@@ -562,6 +563,24 @@ export default function Clinical() {
       setSelectedPatient({ id: qp.id, name: qp.name, age: qp.age, gender: qp.gender, phone: qp.phone, allergies: null, current_medications: null, medical_history: null, created_at: "" });
     }
     if (state?.visitId) setVisitId(state.visitId);
+    if (state?.preVisit?.intake && state?.preVisit?.brief) {
+      // Pre-Visit Brief feeds cockpit: pure projection, doctor edits/signs.
+      const p = briefToCockpitPrefill(state.preVisit.intake, state.preVisit.brief);
+      setIntakeData(p.intakeData);
+      setChiefComplaint(p.chiefComplaint);
+      setSelectedSymptoms(p.symptoms);
+      setSelectedDuration(p.duration);
+      setSelectedSeverity(p.severityLabel);
+      setPriorMeds(p.priorMeds);
+      setSelectedMedicalHistory(p.medicalHistory);
+      if (p.familySocial) setSelectedFamilyHistory([p.familySocial]);
+      setExtractedData(prev => ({ ...prev, chief_complaint: p.chiefComplaint, duration: p.duration,
+        associated_symptoms: p.symptoms.join(", "), chronic_conditions: p.medicalHistory.join(", "),
+        current_medications: p.intakeData.current_medications || prev.current_medications,
+        allergies: p.allergies.join(", ") }));
+      setSoapSections(prev => ({ ...prev, "Visit Summary": p.hpiDraft, "Safety Warnings": p.safetyWarnings }));
+      setConsultationSummary(p.hpiDraft);
+    }
     if (state?.intakeData) {
       setIntakeData(state.intakeData as IntakeData);
       const id = state.intakeData as IntakeData;

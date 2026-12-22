@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { evaluateVisitToken } from "../_shared/visit_token_core.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,7 +41,7 @@ serve(async (req) => {
 
     const { data: visit, error: vErr } = await supabase
       .from("patient_visits")
-      .select("id, patient_id, clinic_id, status")
+      .select("id, patient_id, clinic_id, status, visit_token_expires_at, visit_token_consumed_at")
       .eq("visit_token", visit_token)
       .maybeSingle();
 
@@ -49,14 +50,15 @@ serve(async (req) => {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    if (!["registered", "triage"].includes(visit.status)) {
-      return new Response(JSON.stringify({ error: "This visit has already been processed" }), {
+    if (!evaluateVisitToken(visit).ok) {
+      return new Response(JSON.stringify({ error: "This intake link has expired or has already been used. Please ask the clinic desk for a new link." }), {
         status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     // Emergency containment 2026-12-21: payload cap + idempotency.
-    // TODO: visit_token expiry + per-token/IP rate limit (schema support needed).
+    // Pilot phase 1: expiry/consumption enforced above + atomic claim below.
+    // TODO: per-token/IP rate limit (needs attempt tracking).
     if (JSON.stringify(brief).length > 32768) {
       return new Response(JSON.stringify({ error: "Brief too large" }), {
         status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -71,6 +73,19 @@ serve(async (req) => {
     }
     const rawText = typeof brief.raw_text === "string" ? brief.raw_text.slice(0, 4000) : "";
 
+    // Atomic single-use claim: only one submission can win the token.
+    const claimedAt = new Date().toISOString();
+    const { data: claimed } = await supabase.from("patient_visits")
+      .update({ visit_token_consumed_at: claimedAt })
+      .eq("id", visit.id).is("visit_token_consumed_at", null)
+      .gt("visit_token_expires_at", claimedAt)
+      .select("id").maybeSingle();
+    if (!claimed) {
+      return new Response(JSON.stringify({ error: "This intake link has expired or has already been used. Please ask the clinic desk for a new link." }), {
+        status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { error: iErr } = await supabase.from("previsit_briefs").insert({
       visit_id: visit.id,
       patient_id: visit.patient_id,
@@ -79,7 +94,13 @@ serve(async (req) => {
       brief,
     });
 
-    if (iErr) throw new Error(`previsit_briefs insert failed: ${iErr.message}`);
+    if (iErr) {
+      // Release the claim so the patient can retry after a server failure.
+      await supabase.from("patient_visits")
+        .update({ visit_token_consumed_at: null })
+        .eq("id", visit.id).eq("visit_token_consumed_at", claimedAt);
+      throw new Error(`previsit_briefs insert failed: ${iErr.message}`);
+    }
 
     supabase.from("audit_logs").insert({
       actor_id: visit.patient_id,

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { evaluateVisitToken } from "../_shared/visit_token_core.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,7 +33,7 @@ serve(async (req) => {
     // Look up visit by token
     const { data: visit, error } = await supabase
       .from("patient_visits")
-      .select("id, patient_id, clinic_id, status, patients(name)")
+      .select("id, patient_id, clinic_id, status, visit_token_expires_at, visit_token_consumed_at, patients(name)")
       .eq("visit_token", visit_token)
       .maybeSingle();
 
@@ -42,11 +43,11 @@ serve(async (req) => {
       });
     }
 
-    // Only allow intake for visits in valid states
-    if (!["registered", "triage"].includes(visit.status)) {
+    // Pilot phase 1: token must be unexpired, unconsumed, visit still open.
+    // Generic message: do not reveal which check failed to link holders.
+    if (!evaluateVisitToken(visit).ok) {
       return new Response(JSON.stringify({
-        error: "This visit has already been processed",
-        status: visit.status,
+        error: "This intake link has expired or has already been used. Please ask the clinic desk for a new link.",
       }), {
         status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

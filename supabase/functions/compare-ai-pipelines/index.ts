@@ -783,7 +783,7 @@ Generate differential diagnoses as JSON array.`,
                     guideline_name: gl.title,
                     recommendation_checked: result.item,
                     compliance_result: result.compliance_status,
-                  }).catch(() => {});
+                  }).then(() => {}, () => {});
                 }
               }
             }

@@ -53,11 +53,12 @@ async function resolveIngredient(rxcui: string): Promise<string | null> {
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
 
   const __guard = await requireAuth(req, corsHeaders, { allowCronSecret: true, roles: ['platform_admin'] });
   if (!__guard.ok) return __guard.response;
-    return new Response(null, { headers: corsHeaders });
 
   try {
     const body = await req.json().catch(() => ({}));

@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
       const unmatched = normalized.filter((s: string) => !exactNames.has(s));
       
       if (unmatched.length > 0) {
-        const fuzzyPromises = unmatched.map(s =>
+        const fuzzyPromises = unmatched.map((s: string) =>
           supabase.from("symptoms").select("id, symptom_name").ilike("symptom_name", `%${s}%`).limit(3)
         );
         const fuzzyResults = await Promise.all(fuzzyPromises);

@@ -202,12 +202,12 @@ serve(async (req) => {
     ]);
 
     // ── Extract data with defaults ──
-    const patient = patientRes.data || {};
-    const doctor = doctorRes.data || {};
-    const clinic = clinicRes.data || { name: "DATAelixAIr™ Clinic" };
-    const vitals = vitalsRes.data || {};
-    const triage = triageRes.data || {};
-    const visit = visitRes.data || {};
+    const patient: Record<string, any> = patientRes.data || {};
+    const doctor: Record<string, any> = doctorRes.data || {};
+    const clinic: Record<string, any> = clinicRes.data || { name: "DATAelixAIr™ Clinic" };
+    const vitals: Record<string, any> = vitalsRes.data || {};
+    const triage: Record<string, any> = triageRes.data || {};
+    const visit: Record<string, any> = visitRes.data || {};
     const prescriptions = prescriptionsRes.data || [];
     const labOrders = labOrdersRes.data || [];
     const invoice = invoiceRes.data || null;

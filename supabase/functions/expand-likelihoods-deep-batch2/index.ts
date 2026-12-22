@@ -446,7 +446,7 @@ Deno.serve(async (req) => {
   ];
 
   const results: string[] = [];
-  const allRows: { symptom_id: string; diagnosis_id: string; likelihood: number }[] = [];
+  const allRows: { symptom_id: string; diagnosis_id: string; likelihood_value: number }[] = [];
 
   for (const [disease, category, symptoms] of diseases) {
     try {
@@ -457,11 +457,11 @@ Deno.serve(async (req) => {
           const sId = await ensureSymptom(symptom);
           allRows.push({ symptom_id: sId, diagnosis_id: dId, likelihood_value: likelihood });
         } catch (e) {
-          results.push(`⚠️ Symptom: ${symptom} - ${e.message}`);
+          results.push(`⚠️ Symptom: ${symptom} - ${e instanceof Error ? e.message : String(e)}`);
         }
       }
     } catch (e) {
-      results.push(`⚠️ Diagnosis: ${disease} - ${e.message}`);
+      results.push(`⚠️ Diagnosis: ${disease} - ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 

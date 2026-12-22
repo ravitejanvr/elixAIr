@@ -356,9 +356,9 @@ Deno.serve(async (req) => {
       for (const [symptom, lv] of symptoms) {
         if (lv < 0.3) continue;
         try { allRows.push({ symptom_id: await eS(symptom), diagnosis_id: dId, likelihood_value: lv }); }
-        catch (e) { results.push(`⚠️ ${symptom}: ${e.message}`); }
+        catch (e) { results.push(`⚠️ ${symptom}: ${e instanceof Error ? e.message : String(e)}`); }
       }
-    } catch (e) { results.push(`⚠️ ${disease}: ${e.message}`); }
+    } catch (e) { results.push(`⚠️ ${disease}: ${e instanceof Error ? e.message : String(e)}`); }
   }
 
   let upserted = 0;

@@ -389,8 +389,8 @@ Deno.serve(async (req) => {
     // ═══════════════════════════════════════════════════
     const rawSymptoms = (symptoms || []).map((s: any) => String(s || "").toLowerCase().trim()).filter(Boolean);
     const normalizedSymptoms = normalizeSymptoms(rawSymptoms);
-    const allergiesLower = (allergies || []).map((a: any) => String(a || "").toLowerCase()).filter(Boolean);
-    const historyLower = (medical_history || []).map((h: any) => String(h || "").toLowerCase()).filter(Boolean);
+    const allergiesLower: string[] = (allergies || []).map((a: any) => String(a || "").toLowerCase()).filter(Boolean);
+    const historyLower: string[] = (medical_history || []).map((h: any) => String(h || "").toLowerCase()).filter(Boolean);
 
     // ═══════════════════════════════════════════════════
     // STAGE 1: SYMPTOM RESOLUTION (vocabulary-based, single fetch)
@@ -1876,7 +1876,7 @@ Deno.serve(async (req) => {
         confidence_score: dx.probability / 100,
         evidence_sources: dx.supporting_symptoms || [],
       }));
-      supabase.from("diagnostic_hypotheses").insert(inserts).then(() => {}).catch(() => {});
+      supabase.from("diagnostic_hypotheses").insert(inserts).then(() => {}, () => {});
     }
 
     const totalMs = Date.now() - start;
@@ -1910,7 +1910,7 @@ Deno.serve(async (req) => {
           enrichment: stage4Ms,
         },
       },
-    }).then(() => {}).catch(() => {});
+    }).then(() => {}, () => {});
 
     // Reasoning traces
     const reasoning_traces = finalDifferential.map(d => {

@@ -469,7 +469,7 @@ Deno.serve(async (req) => {
         systems_affected: affectedSystems.length,
         candidate_diagnoses: candidateDiagnosisIds.length,
       },
-    }).then(() => {}).catch(() => {});
+    }).then(() => {}, () => {});
 
     return new Response(JSON.stringify({
       physiological_states: rankedStates,

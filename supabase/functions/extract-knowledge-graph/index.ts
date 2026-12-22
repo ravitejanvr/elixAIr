@@ -28,6 +28,7 @@ interface ExtractedData {
     physiology_process: string;
     disease_name: string;
     confidence_score: number;
+    organ_system: string;
   }>;
   disease_tests: Array<{
     disease_name: string;
@@ -428,7 +429,7 @@ serve(async (req) => {
       try {
         extracted = await extractRelationships(disease, allAbstracts, lovableKey);
       } catch (e) {
-        allResults[disease] = { skipped: true, reason: "extraction_error", error: e.message };
+        allResults[disease] = { skipped: true, reason: "extraction_error", error: e instanceof Error ? e.message : String(e) };
         continue;
       }
       const totalExtracted = extracted.symptom_likelihoods.length + extracted.symptom_physiology.length +
@@ -476,7 +477,7 @@ serve(async (req) => {
   } catch (err) {
     console.error("[KG-Extract] Pipeline error:", err);
     return new Response(
-      JSON.stringify({ success: false, error: err.message }),
+      JSON.stringify({ success: false, error: err instanceof Error ? err.message : String(err) }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

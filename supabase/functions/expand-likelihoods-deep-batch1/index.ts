@@ -355,7 +355,7 @@ Deno.serve(async (req) => {
   ];
 
   const results: string[] = [];
-  const allRows: { symptom_id: string; diagnosis_id: string; likelihood: number }[] = [];
+  const allRows: { symptom_id: string; diagnosis_id: string; likelihood_value: number }[] = [];
 
   // Resolve all FKs in memory first
   for (const [disease, category, symptoms] of diseases) {
@@ -367,11 +367,11 @@ Deno.serve(async (req) => {
           const sId = await ensureSymptom(symptom);
           allRows.push({ symptom_id: sId, diagnosis_id: dId, likelihood_value: likelihood });
         } catch (e) {
-          results.push(`⚠️ Symptom error: ${symptom} - ${e.message}`);
+          results.push(`⚠️ Symptom error: ${symptom} - ${e instanceof Error ? e.message : String(e)}`);
         }
       }
     } catch (e) {
-      results.push(`⚠️ Diagnosis error: ${disease} - ${e.message}`);
+      results.push(`⚠️ Diagnosis error: ${disease} - ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 

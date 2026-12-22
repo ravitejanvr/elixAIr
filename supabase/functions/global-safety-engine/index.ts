@@ -840,7 +840,7 @@ Deno.serve(async (req) => {
     };
 
     // Store alerts in database
-    const insertPromises: Promise<any>[] = [];
+    const insertPromises: PromiseLike<any>[] = [];
 
     // Insert clinical alerts
     if (clinicalAlerts.length > 0) {

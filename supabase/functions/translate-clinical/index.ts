@@ -74,7 +74,7 @@ Return ONLY the translated text, no explanations.`;
     });
   } catch (err) {
     console.error("Translation error:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

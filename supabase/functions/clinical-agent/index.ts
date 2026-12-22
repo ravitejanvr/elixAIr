@@ -266,8 +266,8 @@ serve(async (req) => {
 
     // Fetch OpenFDA warnings, DailyMed info, and ICD-11 codes in parallel
     const [fdaResults, dailyMedResults, icdResults] = await Promise.all([
-      Promise.all(drugs.slice(0, 3).map(d => searchOpenFDA(d))),
-      Promise.all(drugs.slice(0, 3).map(d => searchDailyMed(d))),
+      Promise.all(drugs.slice(0, 3).map((d: string) => searchOpenFDA(d))),
+      Promise.all(drugs.slice(0, 3).map((d: string) => searchDailyMed(d))),
       Promise.all(primaryTerms.slice(0, 3).map(t => searchICD11(t))),
     ]);
     const fdaContext = fdaResults.filter(Boolean).join("\n");

@@ -393,7 +393,7 @@ Deno.serve(async (req) => {
           patient_sex: body.patient_sex ?? null,
           outcome_status: "pending",
         }).then(() => console.log("[finalize] Episodic case memory stored"))
-          .catch((e: any) => console.warn("[finalize] Episodic memory failed:", e));
+          .then(undefined, (e: any) => console.warn("[finalize] Episodic memory failed:", e));
       }
 
       // 5.5b: Diagnostic Outcome — record AI vs doctor diagnosis for calibration
@@ -413,7 +413,7 @@ Deno.serve(async (req) => {
           correction_type: isMatch ? "match" : "replacement",
           similarity_score: isMatch ? 1.0 : null,
         }).then(() => console.log("[finalize] Diagnostic outcome recorded"))
-          .catch((e: any) => console.warn("[finalize] Outcome record failed:", e));
+          .then(undefined, (e: any) => console.warn("[finalize] Outcome record failed:", e));
       }
 
       results.stages.push({ stage: "learning_feedback", status: "triggered" });
@@ -471,7 +471,7 @@ Deno.serve(async (req) => {
           reasoning_trace: { source: "finalize_heuristic", symptom_count: symptoms.length },
           execution_ms: Date.now() - cfStart,
         }).then(() => console.log("[finalize] Counterfactual fragility recorded"))
-          .catch((e: any) => console.warn("[finalize] Counterfactual insert failed:", e));
+          .then(undefined, (e: any) => console.warn("[finalize] Counterfactual insert failed:", e));
       }
 
       // 5.6b: Bias Monitoring — Increment case counters for fairness tracking
@@ -515,7 +515,7 @@ Deno.serve(async (req) => {
               passes_fairness: correctionRate < 0.35,
               fairness_threshold: 0.35,
             }).then(() => console.log(`[finalize] Bias metrics snapshot recorded (n=${totalCases})`))
-              .catch((e: any) => console.warn("[finalize] Bias metrics insert failed:", e));
+              .then(undefined, (e: any) => console.warn("[finalize] Bias metrics insert failed:", e));
           }
         }
       }
@@ -571,7 +571,7 @@ Deno.serve(async (req) => {
               correction_rate: Math.round((corrected / total) * 1000) / 1000,
               learning_updates_applied: 0,
             }).then(() => console.log(`[finalize] Meta-learning calibration report generated (n=${total})`))
-              .catch((e: any) => console.warn("[finalize] Calibration insert failed:", e));
+              .then(undefined, (e: any) => console.warn("[finalize] Calibration insert failed:", e));
           }
         }
       }
@@ -656,7 +656,7 @@ Deno.serve(async (req) => {
                 is_novel: isNovel,
               }, { onConflict: "clinic_id,cluster_id" })
                 .then(() => {})
-                .catch((e: any) => console.warn("[finalize] Cluster upsert failed:", e));
+                .then(undefined, (e: any) => console.warn("[finalize] Cluster upsert failed:", e));
 
               clustersFound++;
               if (clustersFound >= 20) break;
@@ -723,7 +723,7 @@ Deno.serve(async (req) => {
                   source: "supervised_recalibration",
                   batch_id: batchId,
                 }).then(() => {})
-                  .catch((e: any) => console.warn("[finalize] Learning update failed:", e));
+                  .then(undefined, (e: any) => console.warn("[finalize] Learning update failed:", e));
                 updatesApplied++;
               }
             }
@@ -740,7 +740,6 @@ Deno.serve(async (req) => {
     }
 
     // ── Performance Monitoring ──
-    const finalizeDuration = Date.now() - (performance.now ? 0 : 0); // approximate
     admin.from("monitoring_events").insert({
       event_type: "consultation_finalized",
       agent_name: "finalize-consultation",

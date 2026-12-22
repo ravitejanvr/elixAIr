@@ -214,17 +214,23 @@ const norm = (s: string) => s.toLowerCase().trim().replace(/\s+/g, " ");
 function matchScore(t: Term, q: string): number {
   // 0 exact, 1 prefix, 2 word-prefix, 3 substring; -1 no match.
   let best = -1;
-  const candidates = [t.en, t.te, t.hi, ...(t.aliases ?? [])].filter(Boolean) as string[];
-  for (const c of candidates) {
+  const candidates: { text: string; alias: boolean }[] = [
+    ...[t.en, t.te, t.hi].filter(Boolean).map((text) => ({ text: text as string, alias: false })),
+    ...(t.aliases ?? []).map((text) => ({ text, alias: true })),
+  ];
+  candidates.forEach(({ text: c, alias }) => {
     const n = norm(c);
-    if (n === q) return 0;
-    else if (n.startsWith(q)) best = best < 0 ? 1 : Math.min(best, 1);
+    // Name prefix beats alias prefix, so "met" surfaces Metformin
+    // ahead of brands whose generic alias starts with "met".
+    const prefixScore = alias ? 1.5 : 1;
+    if (n === q) best = 0;
+    else if (n.startsWith(q)) best = best < 0 ? prefixScore : Math.min(best, prefixScore);
     else if (n.split(/[\s/]+/).some((w) => w.startsWith(q))) best = best < 0 ? 2 : Math.min(best, 2);
     else if (q.length >= 2 && n.includes(q)) best = best < 0 ? 3 : Math.min(best, 3);
     // Typo-tolerant: "fevre" → Fever, "metformn" → Metformin.
     else if (q.length >= 4 && Math.max(similarity(q, n), similarity(foldTransliteration(q), foldTransliteration(n))) >= 0.75)
       best = best < 0 ? 4 : Math.min(best, 4);
-  }
+  });
   return best;
 }
 

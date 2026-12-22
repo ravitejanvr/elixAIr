@@ -70,3 +70,41 @@ describe("drug interaction check", () => {
     expect(b.requiresManualReview).toBe(true);
   });
 });
+
+import {
+  CURATED_RULE_COUNT, INTERACTION_RULES, INTERACTION_RULESET_VERSION,
+  curatedInteractionSource,
+} from "../features/previsit-brief/interactions";
+import { readFileSync } from "node:fs";
+
+describe("phase 3 interaction expansion", () => {
+  it("ruleset is versioned and expanded", () => {
+    expect(INTERACTION_RULESET_VERSION).toBe("curated-2026.12.22-2");
+    expect(CURATED_RULE_COUNT).toBeGreaterThan(110);
+    expect(curatedInteractionSource.version).toBe(INTERACTION_RULESET_VERSION);
+  });
+  it("new major pairs alert (brands and classes)", () => {
+    const cases: [string, string][] = [
+      ["warfarin", "sertraline"], ["apixaban", "Clopilet"], ["Rozavel", "Canditral"],
+      ["morphine", "alprazolam"], ["pregabalin", "tramadol"], ["colchicine", "Claribid"],
+      ["valproate", "lamotrigine"], ["phenytoin", "isoniazid"], ["clozapine", "Tegretol"],
+      ["tacrolimus", "Forcan"], ["rifampicin", "estradiol"], ["gentamicin", "Lasix"],
+      ["methotrexate", "leflunomide"], ["Telma", "Aldactone"], ["digoxin", "Claribid"],
+    ];
+    for (const [a, b] of cases) {
+      const r = checkInteractionsLocal(meds(a, b));
+      expect(r.flags.some((f) => f.severity === "major"), `${a}+${b}`).toBe(true);
+    }
+  });
+  it("combination brands expand (Ecosprin Gold, Glycomet GP, Pan-D)", () => {
+    expect(resolveDrug("Ecosprin Gold")).toEqual(["aspirin", "atorvastatin", "clopidogrel"]);
+    expect(resolveDrug("Glycomet GP")).toEqual(["metformin", "glimepiride"]);
+    const r = checkInteractionsLocal(meds("Pan-D", "escitalopram")); // domperidone+escitalopram QT
+    expect(r.flags.some((f) => f.severity === "major")).toBe(true);
+  });
+  it("pharmacist review pack lists every rule", () => {
+    const pack = readFileSync("docs/PHARMACIST_INTERACTION_REVIEW.md", "utf8");
+    expect(pack).toContain(INTERACTION_RULESET_VERSION);
+    for (const rule of INTERACTION_RULES) expect(pack).toContain(rule.description);
+  });
+});

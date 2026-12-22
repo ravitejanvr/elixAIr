@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Play, Stethoscope, FlaskConical, Pill, Shield, Brain, FileText } from "lucide-react";
 import { mergeContextSources, type ContextSource, type MergedContextObject } from "@/services/context_service";
-import { runClinicalPipeline, type ClinicalPipelineResult } from "@/services/benchmark_v8/legacy_pipeline_adapter";
+import { runLegacyBenchmarkPipeline, type ClinicalPipelineResult } from "@/services/benchmark_v8/legacy_pipeline_adapter";
 import SEO from "@/components/SEO";
 
 export default function PipelineSimulation() {
@@ -65,7 +65,7 @@ export default function PipelineSimulation() {
         [source],
       );
 
-      const pipelineResult = await runClinicalPipeline(ctx);
+      const pipelineResult = await runLegacyBenchmarkPipeline(ctx);
       setResult(pipelineResult);
     } catch (e) {
       console.error("Simulation failed:", e);

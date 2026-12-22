@@ -82,6 +82,7 @@ export const RED_FLAG_PHRASE_SETS: [string, string[]][] = [
   ["infantFeverPoorFeeding", ["baby has fever", "child has fever", "not feeding", "poor feeding", "పిల్లలకు జ్వరం", "बच्चे को बुखार"]],
   ["reducedFetalMovement", ["baby movements reduced", "reduced baby movements", "baby not moving", "బిడ్డ కదలికలు తగ్గ", "बच्चे की हलचल कम"]],
   ["severeHeadacheVision", ["severe headache", "vision changes", "blurred vision", "తీవ్రమైన తలనొప్పి", "तेज़ सिर दर्द"]],
+  ["pregnancyPainBleeding", ["pregnancy with pain", "pregnant and bleeding", "pregnancy bleeding", "pregnant with pain", "గర్భం నొప్పి", "गर्भावस्था में दर्द"]],
 ];
 
 const entity = (label: string, confidence: number, matchedText = label): StabilisedEntity =>

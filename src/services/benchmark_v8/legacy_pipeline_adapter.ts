@@ -3,8 +3,9 @@
  * `PipelineResult` into the older `ClinicalPipelineResult` shape that
  * benchmark_v8 and the PipelineSimulation debug page still consume.
  *
- * Execution IS unified: every call delegates to `runUnifiedClinicalPipeline`
- * from `@/services/clinical_pipeline/orchestrator` (O1). This file exists
+ * Execution IS unified: every call delegates to `runClinicalPipeline`,
+ * the single entrypoint in `@/services/pipeline` (Phase 1 guideline
+ * integration). This file exists
  * only as a shape translator and must not be imported outside benchmark_v8
  * or debug simulation pages.
  *
@@ -14,7 +15,9 @@
 
 import type { MergedContextObject } from "@/services/context_service";
 import { logPipelineExecution, validateContextObject } from "@/services/context_service";
-import { runUnifiedClinicalPipeline as runO1Pipeline, type PipelineResult } from "@/services/clinical_pipeline/orchestrator";
+import type { PipelineResult } from "@/services/clinical_pipeline/orchestrator";
+import { runClinicalPipeline } from "@/services/pipeline";
+import { clinicalContextToPipelineInput } from "@/services/pipeline/orchestrator_bridge";
 import { toClinicalContext, fromMergedContext } from "@/types/clinical-context";
 import { setFeatureFlag } from "@/services/feature_flags";
 
@@ -47,7 +50,7 @@ export interface ClinicalPipelineResult {
  * into O1's PipelineInput format, runs the v4 wave pipeline, and maps
  * the result back to the legacy ClinicalPipelineResult shape.
  */
-export async function runClinicalPipeline(
+export async function runLegacyBenchmarkPipeline(
   contextObject: MergedContextObject,
 ): Promise<ClinicalPipelineResult> {
   const pipelineStart = performance.now();
@@ -69,12 +72,15 @@ export async function runClinicalPipeline(
   const clinicalContext = toClinicalContext(unified);
 
   try {
-    const o1Result = await runO1Pipeline({
-      clinical_context: clinicalContext,
-      visit_id: contextObject.visit_id,
-      clinic_id: contextObject.clinic_id,
-      skip_cache: true, // Benchmarks must always run full pipeline
-    });
+    const pipelineOutput = await runClinicalPipeline(
+      clinicalContextToPipelineInput(clinicalContext, {
+        visit_id: contextObject.visit_id,
+        clinic_id: contextObject.clinic_id,
+        skip_cache: true, // Benchmarks must always run full pipeline
+      }),
+    );
+    const o1Result = pipelineOutput.orchestrator;
+    if (!o1Result) throw new Error("Clinical pipeline unavailable (orchestrator failed).");
 
     const totalMs = Math.round(performance.now() - pipelineStart);
 

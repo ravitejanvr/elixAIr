@@ -18,7 +18,9 @@ import {
   Target, Zap, Settings2, BookOpen, RotateCcw
 } from "lucide-react";
 import { type ClinicalContext, EMPTY_CLINICAL_CONTEXT } from "@/lib/clinical-context";
-import { runUnifiedClinicalPipeline, type PipelineResult } from "@/services/clinical_pipeline/orchestrator";
+import type { PipelineResult } from "@/services/clinical_pipeline/orchestrator";
+import { runClinicalPipeline } from "@/services/pipeline";
+import { clinicalContextToPipelineInput } from "@/services/pipeline/orchestrator_bridge";
 import SEO from "@/components/SEO";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -226,14 +228,17 @@ export default function DiagnosticSimulator() {
 
       ctx.transcript = transcript;
 
-      const pr = await runUnifiedClinicalPipeline({
-        clinical_context: ctx as ClinicalContext,
-        visit_id: null,
-        consultation_id: null,
-        clinic_id: null,
-        intake_approved: false,
-        skip_cache: true,
-      });
+      const pipelineOutput = await runClinicalPipeline(
+        clinicalContextToPipelineInput(ctx as ClinicalContext, {
+          visit_id: null,
+          consultation_id: null,
+          clinic_id: null,
+          intake_approved: false,
+          skip_cache: true,
+        }),
+      );
+      const pr = pipelineOutput.orchestrator;
+      if (!pr) throw new Error("Clinical pipeline unavailable (orchestrator failed).");
 
       const simResult = extractSimResult(pr);
       if (isCompare) {

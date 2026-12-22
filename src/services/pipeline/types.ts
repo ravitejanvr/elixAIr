@@ -6,6 +6,8 @@
  */
 
 import type { CanonicalFeature, CanonicalizationResult, SupportedLanguage } from "../canonical/types";
+import type { PipelineResult as OrchestratorResult } from "../clinical_pipeline/orchestrator";
+import type { InvestigationResults } from "@/lib/clinical-context";
 
 // ══════════════════════════════════════════════
 // STAGE: Ingestion → Canonical
@@ -39,10 +41,43 @@ export interface PipelineInput {
    * extracted here.
    */
   symptom_duration?: string | null;
+  /** Visit-level severity (intake 1–5 or cockpit label, e.g. "severe"). */
+  severity?: string | number | null;
+  associated_symptoms?: string[];
+  risk_factors?: string[];
+  exam_findings?: string[];
+  onset_pattern?: string;
+  body_location?: string;
+  investigation_results?: InvestigationResults;
   /** IDs */
   visit_id?: string | null;
   patient_id?: string | null;
   clinic_id?: string | null;
+  consultation_id?: string | null;
+  intake_approved?: boolean;
+  skip_cache?: boolean;
+  user_id?: string | null;
+  is_admin?: boolean;
+  is_internal?: boolean;
+  recommendations?: {
+    diagnosis?: string;
+    drugs?: string[];
+    labs?: string[];
+    care_plan?: string;
+  };
+}
+
+/** Options for the single entrypoint, `runClinicalPipeline`. */
+export interface RunClinicalPipelineOptions {
+  /**
+   * "full" (default): deterministic stages + orchestrator reasoning
+   * (DDX/Bayesian/SOAP) for the cockpit.
+   * "brief": deterministic stages only — canonical, context, questions,
+   * safety, completeness. No orchestrator, no LLM SOAP; used by the
+   * Pre-Visit Brief under a short deadline.
+   */
+  mode?: "full" | "brief";
+  onProgress?: (stage: string, data: Partial<OrchestratorResult>) => void;
 }
 
 export interface PipelineVitals {
@@ -54,6 +89,7 @@ export interface PipelineVitals {
   respiratory_rate?: number | null;
   weight_kg?: number | null;
   height_cm?: number | null;
+  blood_sugar?: number | null;
 }
 
 export interface PipelineLabResult {
@@ -273,6 +309,16 @@ export interface FeatureContribution {
 // ══════════════════════════════════════════════
 
 export interface PipelineOutput {
+  /**
+   * COMPLETE when minimum context is met (chief complaint + age + sex +
+   * at least one canonical symptom); otherwise INCOMPLETE with
+   * `missing_fields` populated. INCOMPLETE is a structured result, not
+   * an error — briefs are still delivered, flagged.
+   */
+  status: "COMPLETE" | "INCOMPLETE";
+  missing_fields: MissingField[];
+  /** Raw orchestrator result in full mode (cockpit SOAP/latencies); null in brief mode or on orchestrator failure. */
+  orchestrator: OrchestratorResult | null;
   ssal: SSALOutput;
   context: ClinicalContext;
   questions: QuestionEngineOutput;

@@ -324,7 +324,7 @@ export class SessionContextManager {
   // ══════════════════════════════════════════════
 
   /**
-   * Get the current context as a PipelineInput for runClinicalPipelineV4.
+   * Get the current context as a PipelineInput for runClinicalPipeline.
    */
   toPipelineInput(): PipelineInput {
     const features = this.getCanonicalFeatures();

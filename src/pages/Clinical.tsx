@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { isNewPipelineEnabled } from "@/services/feature_flags";
 import type { EngineVersion } from "@/services/engine_registry";
 import type { HypothesisEntry, PipelineEvidence, PipelineCompliance } from "@/components/clinical/ClinicalCopilot";
 import { useAuth } from "@/contexts/AuthContext";
@@ -692,14 +691,17 @@ export default function Clinical() {
 
     const timer = startPipelineTimer("full_pipeline");
 
-    // If modular pipeline is enabled, run v4 Wave Orchestrator (O1) directly
-    if (isNewPipelineEnabled()) {
+    // Single entrypoint: runClinicalPipeline (Phase 1 guideline
+    // integration). No legacy run-ai-pipeline edge fallback — failure is
+    // an explicit error, never a parallel pipeline.
+    {
       try {
         setPipelineStage("context");
         setStageLatencies({});
 
-        // Dynamic import of O1 pipeline to avoid bundle bloat when disabled
-        const { runUnifiedClinicalPipeline } = await import("@/services/clinical_pipeline/orchestrator");
+        // Dynamic import to avoid bundle bloat
+        const { runClinicalPipeline } = await import("@/services/pipeline");
+        const { clinicalContextToPipelineInput } = await import("@/services/pipeline/orchestrator_bridge");
 
         // Build ClinicalContext from current UI state using canonical builder
         const baseContext = buildClinicalContext(
@@ -723,9 +725,8 @@ export default function Clinical() {
           blood_sugar: patientVitals?.blood_sugar ?? undefined,
         });
 
-        const o1Result = await runUnifiedClinicalPipeline(
-          {
-            clinical_context: pipelineContext,
+        const pipelineOutput = await runClinicalPipeline(
+          clinicalContextToPipelineInput(pipelineContext, {
             visit_id: visitId,
             consultation_id: savedSessionId,
             clinic_id: profileClinicId,
@@ -735,8 +736,8 @@ export default function Clinical() {
               drugs: pendingRxFromSuggestions.map(rx => rx.drug_name),
               labs: selectedTests,
             } : undefined,
-          },
-          (stage, data) => {
+          }),
+          { onProgress: (stage, data) => {
             // Streaming progress callback
             setPipelineStage(stage);
             if (data.physiological_context) setPipelinePhysiology(data.physiological_context);
@@ -794,8 +795,12 @@ export default function Clinical() {
             if (data.stage_latencies) {
               setStageLatencies(prev => ({ ...prev, ...data.stage_latencies }));
             }
-          },
+          } },
         );
+        const o1Result = pipelineOutput.orchestrator;
+        if (!o1Result?.enabled) {
+          throw new Error("Clinical pipeline unavailable (disabled or failed). No legacy fallback — check pipeline configuration and retry.");
+        }
 
         if (o1Result.engine_audit) {
           setPipelineEngineAudit({ engine_version: o1Result.engine_audit.engine_version });
@@ -831,83 +836,16 @@ export default function Clinical() {
         timer.stop(true, { pipeline: "v4_o1", latency_ms: o1Result.total_latency_ms });
         setPipelineComplete(true);
       } catch (err: any) {
-        console.warn("[O1 Pipeline] Failed, falling back to legacy:", err.message);
+        console.error("[ClinicalPipeline] Failed:", err.message);
         setPipelineStage(null);
-        // Fall through to legacy pipeline below
-        await runLegacyPipeline(effectiveTranscript, timer);
+        toast({ title: "AI Pipeline failed", description: err.message, variant: "destructive" });
+        timer.stop(false);
       } finally {
         setPipelineRunning(false);
         setIsStabilizing(false); setIsExtracting(false); setIsRunningSafety(false); setIsGeneratingSoap(false);
         // Clear stage after a short delay so user sees "complete"
         setTimeout(() => setPipelineStage(null), 2000);
       }
-      return;
-    }
-
-    // Legacy pipeline path
-    await runLegacyPipeline(effectiveTranscript, timer);
-  };
-
-  const runLegacyPipeline = async (effectiveTranscript: string, timer: ReturnType<typeof startPipelineTimer>) => {
-    try {
-      const { data, error } = await supabase.functions.invoke("run-ai-pipeline", {
-        body: {
-          transcript: effectiveTranscript,
-          clinic_id: profileClinicId,
-          clinical_context: clinicalContext,
-          intake_data: intakeData,
-        },
-      });
-
-      if (error) throw new Error(error.message);
-      if (data?.error) throw new Error(data.error);
-
-      if (data.stabilized_transcript) {
-        setStabilizedTranscript(data.stabilized_transcript);
-        setTranscript(data.stabilized_transcript);
-      }
-      setNormalizationResults(data.normalization_results || []);
-      setDetectedLanguages(data.detected_languages || []);
-      setIsStabilizing(false);
-
-      if (data.extracted_data) {
-        setExtractedData(data.extracted_data);
-        setAiExtractedBaseline({ ...data.extracted_data });
-      }
-      setIsExtracting(false);
-
-      if (data.safety_results) {
-        setSafetyResults(data.safety_results as SafetyResults);
-        emitSafetyAlertMetric({
-          interactions: data.safety_results.interaction_flags?.length || 0,
-          allergies: data.safety_results.allergy_flags?.length || 0,
-          dose_warnings: data.safety_results.dose_warnings?.length || 0,
-          vitals_dangers: data.safety_results.vitals_dangers?.length || 0,
-          emergency_patterns: data.safety_results.emergency_patterns?.length || 0,
-        });
-      }
-      setIsRunningSafety(false);
-
-      if (data.ai_suggestions_blocked) {
-        toast({ title: "Incomplete Clinical Context", description: "Please fill required fields.", variant: "destructive" });
-        setPipelineRunning(false); setIsGeneratingSoap(false); return;
-      }
-
-      if (data.soap_sections) {
-        setSoapSections(data.soap_sections);
-        setAiSoapBaseline({ ...data.soap_sections });
-        if (data.soap_sections["Follow-up"]) setFollowUpNotes(prev => prev || data.soap_sections["Follow-up"]);
-      }
-      setIsGeneratingSoap(false);
-
-      timer.stop(true, { total_duration_ms: data.total_duration_ms, stage_timings: data.stage_timings });
-      setPipelineComplete(true);
-    } catch (err: any) {
-      toast({ title: "AI Pipeline failed", description: err.message, variant: "destructive" });
-      timer.stop(false);
-    } finally {
-      setPipelineRunning(false);
-      setIsStabilizing(false); setIsExtracting(false); setIsRunningSafety(false); setIsGeneratingSoap(false);
     }
   };
 

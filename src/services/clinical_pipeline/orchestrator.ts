@@ -381,16 +381,18 @@ export async function withTimeout<T>(
   }
 }
 
-/** Retry-once wrapper: attempts the factory, and on null/timeout retries once with extended budget */
-async function withRetry<T>(
+/**
+ * Single-attempt stage timeout (Phase 1 guideline integration): a stage
+ * that times out or returns null is NOT retried — retry-on-timeout hid
+ * latency failures and doubled load on the slowest dependency. The stage
+ * result is null and the pipeline proceeds/degrades explicitly.
+ */
+async function withStageTimeout<T>(
   factory: () => Promise<T>,
   timeoutMs: number,
   label: string,
 ): Promise<T | null> {
-  const first = await withTimeout(factory(), timeoutMs, label);
-  if (first !== null) return first;
-  console.log(`[Pipeline] 🔄 Retrying ${label} (budget: ${Math.round(timeoutMs * 1.3)}ms)`);
-  return withTimeout(factory(), Math.round(timeoutMs * 1.3), `${label}_retry`);
+  return withTimeout(factory(), timeoutMs, label);
 }
 
 /**
@@ -574,7 +576,7 @@ export async function runUnifiedClinicalPipeline(
   if (input.visit_id && !isBenchmarkVisit) {
     const w0Start = performance.now();
     try {
-      const pcieRow = await withRetry(
+      const pcieRow = await withStageTimeout(
         () => getPatientContext(input.visit_id!),
         TIMEOUT.PCIE,
         "pcie_fetch",
@@ -615,7 +617,7 @@ export async function runUnifiedClinicalPipeline(
   if (ctx.patient_id && !isBenchmarkVisit) {
     const w0bStart = performance.now();
     try {
-      const history = await withRetry(
+      const history = await withStageTimeout(
         () => getPatientHistorySummary(ctx.patient_id!),
         TIMEOUT.PATIENT_HISTORY,
         "patient_history_fetch",
@@ -736,7 +738,7 @@ export async function runUnifiedClinicalPipeline(
   {
     const t0 = performance.now();
     try {
-      physiologicalContext = await withRetry(
+      physiologicalContext = await withStageTimeout(
         () => generatePhysiologicalContext({
           symptoms,
           vitals: { temperature: vitals.temperature, spo2: vitals.spo2, pulse: vitals.pulse, bp_systolic: vitals.bp_systolic },
@@ -965,7 +967,7 @@ export async function runUnifiedClinicalPipeline(
         cache.evidence_hit = true;
         evidence = cached.data;
       } else {
-        evidence = await withRetry(
+        evidence = await withStageTimeout(
           () => withStageLogging("retrieve_evidence", () => queryEvidence(enrichedQuery, { maxResults: 5 })),
           TIMEOUT.EVIDENCE,
           "retrieve_evidence",
@@ -1093,7 +1095,7 @@ export async function runUnifiedClinicalPipeline(
       }
       const t0 = performance.now();
       try {
-        const result = await withRetry(
+        const result = await withStageTimeout(
           () => {
             // Compute systemic state from vitals for Bayesian conditioning
             const useSystemicLikelihood = isBayesianSystemicLikelihoodEnabled();
@@ -1886,7 +1888,7 @@ export async function runUnifiedClinicalPipeline(
     (async (): Promise<UncertaintyResult | null> => {
       const t0 = performance.now();
       try {
-        const result = await withRetry(
+        const result = await withStageTimeout(
           () => runUncertaintyEngine({
             symptoms: ddxResult?.matched_symptoms || symptoms,
             vitals: { temperature: vitals.temperature, spo2: vitals.spo2, pulse: vitals.pulse, bp: vitals.bp },
@@ -1949,7 +1951,7 @@ export async function runUnifiedClinicalPipeline(
     (async (): Promise<HybridReasoningResult | null> => {
       const t0 = performance.now();
       try {
-        const result = await withRetry(
+        const result = await withStageTimeout(
           () => runHybridReasoning({
             symptoms,
             chief_complaint: ctx.chief_complaint,
@@ -2370,5 +2372,5 @@ export async function runUnifiedClinicalPipeline(
   };
 }
 
-/** @deprecated Use runUnifiedClinicalPipeline instead */
-export const runClinicalPipeline = runUnifiedClinicalPipeline;
+// No `runClinicalPipeline` alias here: that name belongs to the single
+// entrypoint in services/pipeline (Phase 1 guideline integration).

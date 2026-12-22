@@ -82,6 +82,19 @@ serve(async (req) => {
         status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // DPDP phase 2: consent record is written before the brief is stored.
+    const { error: cErr } = await supabase.from("consent_records").insert({
+      clinic_id: visit.clinic_id,
+      patient_id: visit.patient_id,
+      visit_id: visit.id,
+      notice_version: consent.noticeVersion,
+      language: consent.language,
+      purposes: ["prepare_previsit_brief", "medication_safety_check", "clinic_visit_management"],
+      guardian_consent: consent.guardianConsent === true,
+    });
+    if (cErr) throw new Error(`consent_records insert failed: ${cErr.message}`);
+    const retentionDeleteAfter = new Date(Date.now() + 90 * 86_400_000).toISOString();
     const rawText = typeof brief.raw_text === "string" ? brief.raw_text.slice(0, 4000) : "";
 
     // Atomic single-use claim: only one submission can win the token.
@@ -96,28 +109,7 @@ serve(async (req) => {
         status: 410, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const releaseClaim = async () => {
-      await supabase.from("patient_visits")
-        .update({ visit_token_consumed_at: null })
-        .eq("id", visit.id).eq("visit_token_consumed_at", claimedAt);
-    };
 
-    // DPDP phase 2: consent record is written before the brief is stored.
-    const { error: cErr } = await supabase.from("consent_records").insert({
-      clinic_id: visit.clinic_id,
-      patient_id: visit.patient_id,
-      visit_id: visit.id,
-      notice_version: consent.noticeVersion,
-      language: consent.language,
-      purposes: ["prepare_previsit_brief", "medication_safety_check", "clinic_visit_management"],
-      guardian_consent: consent.guardianConsent === true,
-    });
-    if (cErr) {
-      await releaseClaim();
-      throw new Error(`consent_records insert failed: ${cErr.message}`);
-    }
-
-    const retentionDeleteAfter = new Date(Date.now() + 90 * 86_400_000).toISOString();
     const { error: iErr } = await supabase.from("previsit_briefs").insert({
       visit_id: visit.id,
       patient_id: visit.patient_id,
@@ -129,7 +121,9 @@ serve(async (req) => {
 
     if (iErr) {
       // Release the claim so the patient can retry after a server failure.
-      await releaseClaim();
+      await supabase.from("patient_visits")
+        .update({ visit_token_consumed_at: null })
+        .eq("id", visit.id).eq("visit_token_consumed_at", claimedAt);
       throw new Error(`previsit_briefs insert failed: ${iErr.message}`);
     }
 

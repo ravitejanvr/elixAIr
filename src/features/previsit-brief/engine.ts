@@ -95,3 +95,22 @@ export function checkNewPrescription(
       || n.includes(f.drug_a.toLowerCase()) || n.includes(f.drug_b.toLowerCase())));
   return { ...combined, flags: [...allergyFlags, ...flags] };
 }
+
+export type QuickEditField="patient_age"|"patient_sex"|"duration"|"severity"|"medications"|"allergies";
+/** Doctor quick-edit: fill a missing brief field in one tap/type, audited.
+ *  Adding a medicine re-runs the local interaction check immediately. */
+export function applyDoctorQuickEdit(b:PreVisitBrief,field:QuickEditField,value:string,doctorName="Doctor"):PreVisitBrief{
+ const v=value.trim(); if(!v) throw new Error("Quick-edit value required");
+ const next:PreVisitBrief={...b,missingFields:(b.missingFields??[]).filter(f=>f!==field)};
+ if(field==="patient_age"){const age=Number(v); if(!Number.isInteger(age)||age<0||age>130) throw new Error("Enter age in years"); next.patientAge=age;}
+ if(field==="patient_sex") next.patientSex=v;
+ if(field==="duration") next.duration=v;
+ if(field==="severity"){const sev=Number(v); if(![1,2,3,4,5].includes(sev)) throw new Error("Severity must be 1-5"); next.severity=sev as 1|2|3|4|5;}
+ if(field==="medications"){next.medications=[...b.medications,...v.split(",").map(x=>x.trim()).filter(Boolean).map(name=>({name}))]; next.interaction=checkInteractionsLocal(next.medications);}
+ if(field==="allergies") next.allergiesConfirmed=true; next.allergies=v.toLowerCase()==="none"?[]:[...b.allergies,...v.split(",").map(x=>x.trim()).filter(Boolean)];
+ if((next.missingFields??[]).length===0) next.pipelineStatus="COMPLETE";
+ next.requiresManualReview=next.redFlags.length>0||next.interaction.status==="unavailable"||next.interaction.flags.length>0;
+ const at=new Date().toISOString();
+ next.audit=[...b.audit,{event:"doctor_quick_edit",at,detail:`doctor=${doctorName} field=${field} value=${v}`}];
+ return next;
+}

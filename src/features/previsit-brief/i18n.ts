@@ -57,7 +57,7 @@ export interface BriefStrings {
   severityWords: Record<string, string>;
   summary: { severity: string; meds: string; allergies: string; noneStated: string };
   acknowledgement: string; doctorLabel: string; nameLabel: string; signatureLabel: string; dateLabel: string;
-  historyTitle: string; newRxTitle: string; newRxPlaceholder: string; newRxCheck: string; newRxClear: string;
+  quickEditTitle: string; quickEditSave: string; quickEditFields: Record<string,string>; historyTitle: string; newRxTitle: string; newRxPlaceholder: string; newRxCheck: string; newRxClear: string;
 }
 
 export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
@@ -133,7 +133,7 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     severityWords: { major: "major", moderate: "moderate", high: "high", low: "low" },
     acknowledgement: "By signing below, the doctor acknowledges that they have reviewed this brief, understood its contents, and agree to be responsible for the clinical decisions that follow.",
     doctorLabel: "DOCTOR", nameLabel: "(Name)", signatureLabel: "(Signature)", dateLabel: "Date",
-    historyTitle: "History — follow-up answers", newRxTitle: "New prescription check (after prescribing)", newRxPlaceholder: "New medicine(s), comma separated", newRxCheck: "Check new prescription", newRxClear: "No curated high-risk pair with current medicines/allergies matched. Not a complete database — confirm before finalising.",
+    quickEditTitle: "Complete in seconds — tap, type, done", quickEditSave: "Save", quickEditFields: {patient_age:"Age",patient_sex:"Sex",duration:"Duration",severity:"Severity 1-5",medications:"Add medicine",allergies:"Allergy / None"}, historyTitle: "History — follow-up answers", newRxTitle: "New prescription check (after prescribing)", newRxPlaceholder: "New medicine(s), comma separated", newRxCheck: "Check new prescription", newRxClear: "No curated high-risk pair with current medicines/allergies matched. Not a complete database — confirm before finalising.",
     summary: { severity: "severity", meds: "Meds", allergies: "Allergies", noneStated: "none stated" },
   },
   te: {
@@ -208,7 +208,7 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     severityWords: { major: "తీవ్రం", moderate: "మధ్యస్థం", high: "ఎక్కువ", low: "తక్కువ" },
     acknowledgement: "కింద సంతకం చేయడం ద్వారా, వైద్యుడు ఈ సారాంశాన్ని చూశారని, దాని వివరాలు అర్థం చేసుకున్నారని, తదుపరి వైద్య నిర్ణయాలకు తామే బాధ్యత వహిస్తారని అంగీకరిస్తున్నారు.",
     doctorLabel: "వైద్యుడు", nameLabel: "(పేరు)", signatureLabel: "(సంతకం)", dateLabel: "తేదీ",
-    historyTitle: "వివరాలు — అనుబంధ సమాధానాలు", newRxTitle: "కొత్త మందు తనిఖీ (రాసిన తర్వాత)", newRxPlaceholder: "కొత్త మందు(లు), కామాతో వేరు చేయండి", newRxCheck: "కొత్త మందును తనిఖీ చేయండి", newRxClear: "ప్రస్తుత మందులు/అలెర్జీలతో తీవ్ర జత ఏదీ కలవలేదు. ఇది పూర్తి జాబితా కాదు — ఖరారు చేసే ముందు నిర్ధారించండి.",
+    quickEditTitle: "కొన్ని సెకన్లలో పూర్తి చేయండి", quickEditSave: "సేవ్ చేయండి", quickEditFields: {patient_age:"వయసు",patient_sex:"లింగం",duration:"ఎన్ని రోజులు",severity:"తీవ్రత 1-5",medications:"మందు జోడించండి",allergies:"అలెర్జీ / లేదు"}, historyTitle: "వివరాలు — అనుబంధ సమాధానాలు", newRxTitle: "కొత్త మందు తనిఖీ (రాసిన తర్వాత)", newRxPlaceholder: "కొత్త మందు(లు), కామాతో వేరు చేయండి", newRxCheck: "కొత్త మందును తనిఖీ చేయండి", newRxClear: "ప్రస్తుత మందులు/అలెర్జీలతో తీవ్ర జత ఏదీ కలవలేదు. ఇది పూర్తి జాబితా కాదు — ఖరారు చేసే ముందు నిర్ధారించండి.",
     summary: { severity: "తీవ్రత", meds: "మందులు", allergies: "అలెర్జీలు", noneStated: "ఏదీ చెప్పలేదు" },
   },
   hi: {
@@ -283,7 +283,7 @@ export const BRIEF_STRINGS: Record<Language, BriefStrings> = {
     severityWords: { major: "गंभीर", moderate: "मध्यम", high: "अधिक", low: "कम" },
     acknowledgement: "नीचे हस्ताक्षर करके डॉक्टर स्वीकार करते हैं कि उन्होंने यह सारांश देखा है, इसकी जानकारी समझी है, और आगे के चिकित्सकीय निर्णयों की ज़िम्मेदारी उनकी है।",
     doctorLabel: "डॉक्टर", nameLabel: "(नाम)", signatureLabel: "(हस्ताक्षर)", dateLabel: "तारीख़",
-    historyTitle: "विवरण — अनुवर्ती उत्तर", newRxTitle: "नई दवा की जाँच (लिखने के बाद)", newRxPlaceholder: "नई दवा(एँ), कॉमा से अलग करें", newRxCheck: "नई दवा जाँचें", newRxClear: "मौजूदा दवाओं/एलर्जी के साथ कोई गंभीर जोड़ी नहीं मिली। यह पूरी सूची नहीं है — अंतिम करने से पहले पुष्टि करें।",
+    quickEditTitle: "कुछ सेकंड में पूरा करें", quickEditSave: "सहेजें", quickEditFields: {patient_age:"उम्र",patient_sex:"लिंग",duration:"अवधि",severity:"गंभीरता 1-5",medications:"दवा जोड़ें",allergies:"एलर्जी / नहीं"}, historyTitle: "विवरण — अनुवर्ती उत्तर", newRxTitle: "नई दवा की जाँच (लिखने के बाद)", newRxPlaceholder: "नई दवा(एँ), कॉमा से अलग करें", newRxCheck: "नई दवा जाँचें", newRxClear: "मौजूदा दवाओं/एलर्जी के साथ कोई गंभीर जोड़ी नहीं मिली। यह पूरी सूची नहीं है — अंतिम करने से पहले पुष्टि करें।",
     summary: { severity: "गंभीरता", meds: "दवाएँ", allergies: "एलर्जी", noneStated: "कुछ नहीं बताया" },
   },
 };

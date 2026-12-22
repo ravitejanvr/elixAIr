@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { DoctorIdentity, DoctorSignature, InteractionResult, PreVisitBrief } from "./types";
-import { signOff, checkNewPrescription } from "./engine";
+import { signOff, checkNewPrescription, applyDoctorQuickEdit, type QuickEditField } from "./engine";
 import { BRIEF_STRINGS } from "./i18n";
 import SignaturePad, { SignatureDisplay, SigningCertificateDetails } from "./SignaturePad";
 import type { BriefSectionId } from "../speciality-config/config";
@@ -27,6 +27,17 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
   const [signature, setSignature] = useState<DoctorSignature | null>(null);
   const [newRx, setNewRx] = useState("");
   const [newRxResult, setNewRxResult] = useState<InteractionResult | null>(null);
+  const [quickField, setQuickField] = useState<QuickEditField | null>(null);
+  const [quickValue, setQuickValue] = useState("");
+  const quickFields: QuickEditField[] = [...new Set<QuickEditField>([
+    ...((brief.missingFields ?? []).filter((f): f is QuickEditField => ["patient_age","patient_sex","duration","severity"].includes(f))),
+    ...(brief.medications.length === 0 ? ["medications" as const] : []),
+    ...(brief.allergies.length === 0 && !brief.allergiesConfirmed ? ["allergies" as const] : []),
+  ])];
+  const saveQuick = (field: QuickEditField, value: string) => {
+    try { setBrief(applyDoctorQuickEdit(brief, field, value, doctor.name)); setQuickField(null); setQuickValue(""); setErr(""); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Check value"); }
+  };
   const flagged = brief.redFlags.length > 0 || brief.interaction.flags.length > 0 || brief.requiresManualReview;
   const t = BRIEF_STRINGS[brief.language];
   const interactionFlags = [...new Map(brief.interaction.flags.map((f) => [`${f.drug_a}+${f.drug_b}+${f.severity}`, f])).values()];
@@ -41,7 +52,7 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{t.eyebrow}</p>
               <CardTitle className="font-display text-xl leading-tight">{brief.patientRef}</CardTitle>
-              <p className="text-xs text-muted-foreground">{new Date(brief.createdAt).toLocaleString()} · {brief.pipelineStatus === "INCOMPLETE" ? "Incomplete intake" : "Complete intake"}</p>
+              <p className="text-xs text-muted-foreground">{brief.patientAge ? `${brief.patientAge}y` : ""}{brief.patientSex ? ` · ${brief.patientSex}` : ""}{(brief.patientAge || brief.patientSex) ? " · " : ""}{new Date(brief.createdAt).toLocaleString()} · {brief.pipelineStatus === "INCOMPLETE" ? "Incomplete intake" : "Complete intake"}</p>
             </div>
           </div>
           <Badge variant={flagged ? "destructive" : "secondary"} className="rounded-full px-3 py-1">{brief.redFlags.length ? "🔴 Red flag — review now" : flagged ? t.doctorReviewRequired : "🟢 " + t.readyForReview}</Badge>
@@ -166,11 +177,40 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
           </section>
         )}
 
-        {((brief.doctorQuestions?.length ?? 0) > 0 || (brief.missingFields?.length ?? 0) > 0) && (
+        {((brief.doctorQuestions?.length ?? 0) > 0 || (brief.missingFields?.length ?? 0) > 0 || quickFields.length > 0) && (
           <section aria-label="Doctor questions" className="rounded-xl border border-border bg-background p-4 text-sm">
             <h3 className="mb-2 font-semibold">For the doctor{brief.pipelineStatus === "INCOMPLETE" ? " · incomplete intake" : ""}</h3>
-            {(brief.missingFields?.length ?? 0) > 0 && (
-              <p className="mb-2 text-muted-foreground">Missing: {brief.missingFields!.join(", ")}</p>
+            {quickFields.length > 0 && brief.signOff.status === "pending" && (
+              <div data-testid="doctor-quick-edit" className="mb-3 print:hidden">
+                <p className="mb-2 font-medium">{t.quickEditTitle}</p>
+                <div className="flex flex-wrap gap-2">
+                  {quickFields.map((f) => (
+                    <button key={f} type="button" onClick={() => { setQuickField(f); setQuickValue(""); }}
+                      className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${quickField === f ? "border-primary bg-primary text-primary-foreground" : "border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"}`}>
+                      + {t.quickEditFields[f] ?? f}
+                    </button>
+                  ))}
+                </div>
+                {quickField && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {quickField === "patient_sex" ? ["Female","Male","Other"].map((v) => (
+                      <Button key={v} type="button" variant="outline" size="sm" onClick={() => saveQuick(quickField, v)}>{v}</Button>
+                    )) : quickField === "severity" ? [1,2,3,4,5].map((v) => (
+                      <Button key={v} type="button" variant="outline" size="sm" onClick={() => saveQuick(quickField, String(v))}>{v}</Button>
+                    )) : quickField === "duration" ? ["1 day","3 days","1 week","2 weeks"].map((v) => (
+                      <Button key={v} type="button" variant="outline" size="sm" onClick={() => saveQuick(quickField, v)}>{v}</Button>
+                    )) : quickField === "allergies" ? (
+                      <Button type="button" variant="outline" size="sm" onClick={() => saveQuick(quickField, "none")}>No known allergy</Button>
+                    ) : null}
+                    <Input autoFocus aria-label={t.quickEditFields[quickField]} value={quickValue}
+                      inputMode={quickField === "patient_age" ? "numeric" : undefined}
+                      onChange={(e) => setQuickValue(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Enter") saveQuick(quickField, quickValue); }}
+                      placeholder={t.quickEditFields[quickField]} className="w-44" />
+                    <Button type="button" size="sm" onClick={() => saveQuick(quickField, quickValue)}>{t.quickEditSave}</Button>
+                  </div>
+                )}
+              </div>
             )}
             <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
               {(brief.doctorQuestions ?? []).map((q, i) => <li key={i}>{q}</li>)}

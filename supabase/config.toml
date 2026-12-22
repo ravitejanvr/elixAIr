@@ -126,4 +126,3 @@ project_id = "mhqdqilzkqvbgtygtlab"
     verify_jwt = false
   [functions.expand-likelihoods-deep-batch4]
     verify_jwt = false
-    verify_jwt = false

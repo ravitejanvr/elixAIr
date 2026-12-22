@@ -53,22 +53,80 @@ export function v4InputToO1Input(input: V4PipelineInput): O1PipelineInput {
     respiratory_rate: v.respiratory_rate ?? null,
     oxygen_saturation: v.spo2 ?? null,
     chief_complaint: chiefComplaint,
-    symptom_duration: "",
+    symptom_duration: input.symptom_duration || "",
     medical_history: input.medical_history || [],
     current_medications: input.current_medications || [],
     allergies: input.allergies || [],
     symptoms,
-    associated_symptoms: [],
+    associated_symptoms: input.associated_symptoms || [],
     risk_flags: [],
-    risk_factors: [],
+    risk_factors: input.risk_factors || [],
+    onset_pattern: input.onset_pattern,
+    severity: input.severity != null ? String(input.severity) : undefined,
+    body_location: input.body_location,
+    blood_sugar: v.blood_sugar ?? null,
     family_history: input.family_history || [],
+    exam_findings: input.exam_findings || [],
+    investigation_results: input.investigation_results,
     patient_id: input.patient_id || null,
   };
 
   return {
     clinical_context,
     visit_id: input.visit_id || null,
+    consultation_id: input.consultation_id || null,
     clinic_id: input.clinic_id || null,
+    intake_approved: input.intake_approved,
+    skip_cache: input.skip_cache,
+    user_id: input.user_id ?? null,
+    is_admin: input.is_admin,
+    is_internal: input.is_internal,
+    recommendations: input.recommendations,
+  };
+}
+
+/**
+ * Map a cockpit/benchmark lib ClinicalContext into the entrypoint's
+ * PipelineInput, preserving every field the orchestrator reads. This is
+ * the only conversion cockpit pages need to route through
+ * `runClinicalPipeline` instead of calling the orchestrator directly.
+ */
+export function clinicalContextToPipelineInput(
+  ctx: LibClinicalContext,
+  extras: Partial<V4PipelineInput> = {},
+): V4PipelineInput {
+  const bp = (ctx.blood_pressure || "").split("/").map(x => parseInt(x, 10));
+  return {
+    input_type: "form",
+    raw_text: ctx.chief_complaint || undefined,
+    symptoms: ctx.symptoms?.length ? ctx.symptoms : undefined,
+    patient_age: ctx.patient_age,
+    patient_sex: ctx.patient_sex,
+    patient_id: ctx.patient_id ?? null,
+    vitals: {
+      bp_systolic: Number.isFinite(bp[0]) ? bp[0] : null,
+      bp_diastolic: Number.isFinite(bp[1]) ? bp[1] : null,
+      pulse: ctx.pulse,
+      temperature: ctx.temperature,
+      spo2: ctx.oxygen_saturation,
+      respiratory_rate: ctx.respiratory_rate,
+      weight_kg: ctx.weight,
+      height_cm: ctx.height,
+      blood_sugar: ctx.blood_sugar ?? null,
+    },
+    medical_history: ctx.medical_history || [],
+    family_history: ctx.family_history || [],
+    current_medications: ctx.current_medications || [],
+    allergies: ctx.allergies || [],
+    symptom_duration: ctx.symptom_duration || null,
+    severity: ctx.severity ?? null,
+    associated_symptoms: ctx.associated_symptoms || [],
+    risk_factors: ctx.risk_factors || [],
+    exam_findings: ctx.exam_findings || [],
+    onset_pattern: ctx.onset_pattern,
+    body_location: ctx.body_location,
+    investigation_results: ctx.investigation_results,
+    ...extras,
   };
 }
 

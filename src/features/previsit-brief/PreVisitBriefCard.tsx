@@ -164,6 +164,18 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
           </section>
         )}
 
+        {((brief.doctorQuestions?.length ?? 0) > 0 || (brief.missingFields?.length ?? 0) > 0) && (
+          <section aria-label="Doctor questions" className="rounded-xl border border-border bg-background p-4 text-sm">
+            <h3 className="mb-2 font-semibold">For the doctor{brief.pipelineStatus === "INCOMPLETE" ? " · incomplete intake" : ""}</h3>
+            {(brief.missingFields?.length ?? 0) > 0 && (
+              <p className="mb-2 text-muted-foreground">Missing: {brief.missingFields!.join(", ")}</p>
+            )}
+            <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+              {(brief.doctorQuestions ?? []).map((q, i) => <li key={i}>{q}</li>)}
+            </ul>
+          </section>
+        )}
+
         {brief.signOff.status === "pending" ? (
           <div data-testid="sticky-signoff" className="sticky bottom-0 z-10 -mx-6 space-y-3 border-t border-border bg-background/95 px-6 py-5 backdrop-blur">
             <div className="space-y-2">

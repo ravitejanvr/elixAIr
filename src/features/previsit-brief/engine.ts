@@ -1,39 +1,20 @@
 import type {DoctorSignature,IntakeInput,PreVisitBrief,RedFlag,CodedTerm,InteractionResult} from "./types";
 import {BRIEF_STRINGS} from "./i18n";
 import {checkInteractionsLocal, resolveDrug} from "./interactions";
-import {stabiliseText} from "../intake-flow/stabilise";
-// Deterministic must-not-miss (assistive only, doctor decides)
-const RULES:{re:RegExp;flag:RedFlag}[]=[
-{re:/chest pain|ఛాతీ నొప్పి|सीने में दर्द/i,flag:{code:"RF-CHEST-PAIN",label:"Chest pain — rule out ACS",action:"ECG, vitals, escalate per protocol"}},
-{re:/breath|shortness|శ్వాస|साँस/i,flag:{code:"RF-BREATHLESS",label:"Breathing difficulty",action:"SpO2, respiratory exam, urgent review"}},
-{re:/weakness|slurred|face droop|పక్షవాతం|लकवा/i,flag:{code:"RF-STROKE",label:"Possible stroke symptoms",action:"FAST assessment, immediate escalation"}},
-{re:/suicid|self.harm|ఆత్మహత్య|आत्महत्या/i,flag:{code:"RF-SELF-HARM",label:"Self-harm risk disclosed",action:"Safety assessment, do not leave alone"}},
-{re:/bleed|blood vomit|రక్తం|खून/i,flag:{code:"RF-BLEED",label:"Bleeding reported",action:"Assess severity/source urgently"}},
-{re:/pregnan.*(pain|bleed)|గర్భం/i,flag:{code:"RF-PREG",label:"Pregnancy with pain/bleeding",action:"Urgent obstetric review"}},
-{re:/low blood sugar|hypoglyc|షుగర్ తగ్గ|शुगर कम/i,flag:{code:"RF-HYPOGLYCAEMIA",label:"Low blood sugar episode reported",action:"Check glucose, review diabetes medicines urgently"}},
-{re:/foot (wound|ulcer)|పాదాల గాయం|पैर का घाव/i,flag:{code:"RF-FOOT-ULCER",label:"Foot wound/ulcer in diabetes context",action:"Examine foot, assess infection and circulation"}},
-{re:/faint|palpitation|మూర్ఛపోవడం|बेहोशी/i,flag:{code:"RF-SYNCOPE",label:"Fainting or palpitations reported",action:"ECG, BP lying/standing, urgent cardiac review"}},
-{re:/baby.*fever|child.*fever|poor feeding|పిల్లలకు జ్వరం|बच्चे को बुखार/i,flag:{code:"RF-CHILD-FEVER",label:"Child fever with poor feeding",action:"Assess hydration and danger signs urgently"}},
-{re:/reduced (baby|fetal) movement|baby movements reduced|బిడ్డ కదలికలు తగ్గ|बच्चे की हलचल कम/i,flag:{code:"RF-FETAL-MOVEMENT",label:"Reduced fetal movements",action:"Urgent obstetric assessment today"}},
-{re:/severe headache|vision changes|తీవ్రమైన తలనొప్పి|तेज़ सिर दर्द/i,flag:{code:"RF-HEADACHE-VISION",label:"Severe headache / vision changes",action:"Check BP, urgent review (pre-eclampsia if pregnant)"}},
-];
-// SNOMED hook: local fixture only; production must call terminology-service
-const SNOMED:Record<string,string>={fever:"386661006",cough:"49727002","chest pain":"29857009",headache:"25064002","stomach pain":"21522001",diabetes:"73211009",hypertension:"38341003",asthma:"195967001"};
-export const codeTerm=(text:string):CodedTerm=>{const c=SNOMED[text.toLowerCase().trim()];return{text,system:"SNOMED CT",code:c??null,status:c?"coded":"uncoded"}};
+import {canonicalize} from "@/services/canonical";
+import {intakeToPipelineInput, projectPipelineToBrief, evaluateIntakeSafety, type BriefProjection} from "./pipeline_adapter";
+// Phase 1 guideline integration: the brief is a projection of the single
+// clinical pipeline entrypoint (brief mode: deterministic stages, no LLM
+// SOAP). Red-flag rules live in the shared must-not-miss evaluator inside
+// the pipeline — no regex safety rules remain in this module.
+export const BRIEF_PIPELINE_DEADLINE_MS=2500;
+// SNOMED coding via the canonical map (same source the pipeline uses).
+export const codeTerm=(text:string):CodedTerm=>{const f=canonicalize([text],"patient").features[0];return{text,system:"SNOMED CT",code:f?.snomed_id??null,status:f?.snomed_id?"coded":"uncoded"}};
+/** Synchronous safety check (historical API): same adapter input and
+ *  shared must-not-miss evaluator the pipeline safety stage uses.
+ *  Negation-aware via the adapter ("no chest pain" cannot flag). */
 export function detectRedFlags(i:IntakeInput):RedFlag[]{
- // Negation-aware: "no chest pain" must not flag. Checklist text in
- // freeText is canonical positive wording and still flags via stabilise.
- const hay=[i.chiefComplaint,...i.symptoms,i.freeText??"",i.voiceTranscript??""].join(". ");
- const stab=stabiliseText(hay);
- const positive=new Set(stab.redFlagPhrases.map(e=>e.label));
- const negated=new Set(stab.negatedSymptoms.map(e=>e.label.toLowerCase()));
- return RULES.filter(r=>{
-   if(!r.re.test(hay))return false;
-   // Suppress when the only evidence is a negated mention.
-   const label=r.flag.label.toLowerCase();
-   if([...negated].some(n=>label.includes(n))&&positive.size===0)return false;
-   return true;
- }).map(r=>r.flag)}
+ return evaluateIntakeSafety(i).redFlags}
 // Curated local check (brand->generic + high-risk pairs, see interactions.ts)
 // + loud failure if an external checker is unavailable or a medicine is
 // unrecognised. Never silent clean.
@@ -42,18 +23,38 @@ export async function checkInteractions(meds:{name:string}[],checker?:()=>Promis
  if(checker){try{return await checker()}catch(e){return{status:"unavailable",flags:[],error:`Interaction check unavailable: ${e instanceof Error?e.message:"error"} — NOT checked, manual review required`}}}
  return checkInteractionsLocal(meds);
 }
+async function runBriefPipeline(i:IntakeInput):Promise<{projection:BriefProjection|null;stabilised:ReturnType<typeof intakeToPipelineInput>["stabilised"];error?:string}>{
+ const {input,stabilised}=intakeToPipelineInput(i);
+ try{
+  // Dynamic import keeps the orchestrator graph out of the intake bundle;
+ // brief mode itself runs deterministic stages only (no LLM SOAP).
+ const {runClinicalPipeline}=await import("@/services/pipeline");
+ const output=await Promise.race([
+   runClinicalPipeline(input,{mode:"brief"}),
+   new Promise<never>((_,reject)=>setTimeout(()=>reject(new Error(`pipeline deadline ${BRIEF_PIPELINE_DEADLINE_MS}ms exceeded`)),BRIEF_PIPELINE_DEADLINE_MS)),
+  ]);
+  return{projection:projectPipelineToBrief(i,output),stabilised};
+ }catch(e){
+  // Structured INCOMPLETE, never a crash and never silent-clean: the
+  // brief is still delivered, flagged for manual review by buildBrief.
+  return{projection:null,stabilised,error:e instanceof Error?e.message:"pipeline unavailable"};
+ }
+}
 export async function buildBrief(i:IntakeInput,checker?:()=>Promise<InteractionResult>):Promise<PreVisitBrief>{
- const redFlags=detectRedFlags(i);const interaction=await checkInteractions(i.medications,checker);
- const stab=stabiliseText([i.chiefComplaint,i.freeText??"",i.voiceTranscript??""].join(". "));
+ const [{projection,stabilised:stab,error:pipelineError},interaction]=await Promise.all([runBriefPipeline(i),checkInteractions(i.medications,checker)]);
+ const redFlags=projection?.redFlags??[];
+ const symptoms=projection?.symptoms??i.symptoms.map(codeTerm);
  const unmapped=stab.unmapped.filter(u=>!/red-flag checklist|consent given|documents provided|details:/i.test(u));
  const lowConfidence=stab.lowConfidence.map(e=>({text:e.matchedText,label:e.label,confidence:e.confidence}));
  const now=new Date().toISOString();
  return{id:`pvb-${Date.now()}`,createdAt:now,patientRef:i.patientRef,language:i.language,
+ pipelineStatus:projection?.status??"INCOMPLETE",
+ missingFields:projection?.missingFields??["pipeline"],
+ doctorQuestions:projection?.doctorQuestions??[],
  summary:(()=>{const t=BRIEF_STRINGS[i.language].summary;return `${i.chiefComplaint}${i.duration?` (${i.duration})`:""}${i.severity?`, ${t.severity} ${i.severity}/5`:""}. ${t.meds}: ${i.medications.map(m=>m.name).join(", ")||t.noneStated}. ${t.allergies}: ${i.allergies.join(", ")||t.noneStated}.`})(),
- symptoms:i.symptoms.map(codeTerm),history:i.history??[],unmapped,lowConfidence,negatedSymptoms:stab.negatedSymptoms.map(e=>e.label),medications:i.medications,allergies:i.allergies,conditions:i.conditions,redFlags,interaction,
- requiresManualReview:redFlags.length>0||interaction.status==="unavailable"||interaction.flags.length>0,
- signOff:{status:"pending"},audit:[{event:"brief_created",at:now,detail:`lang=${i.language} redFlags=${redFlags.length} interaction=${interaction.status} unmapped=${unmapped.length} lowConf=${lowConfidence.length} coded=${i.symptoms.map(codeTerm).map(t=>`${t.text}:${t.system}:${t.code??"uncoded"}`).join(",")}`}]};
-}
+ symptoms,history:i.history??[],unmapped,lowConfidence,negatedSymptoms:stab.negatedSymptoms.map(e=>e.label),medications:i.medications,allergies:i.allergies,conditions:i.conditions,redFlags,interaction,
+ requiresManualReview:pipelineError!=null||redFlags.length>0||interaction.status==="unavailable"||interaction.flags.length>0,
+ signOff:{status:"pending"},audit:[{event:"brief_created",at:now,detail:`lang=${i.language} pipeline=${projection?.status??"INCOMPLETE"}${pipelineError?` pipelineError=${pipelineError}`:""} redFlags=${redFlags.length} interaction=${interaction.status} unmapped=${unmapped.length} lowConf=${lowConfidence.length} coded=${symptoms.map(t=>`${t.text}:${t.system}:${t.code??"uncoded"}`).join(",")}`}]}}
 export interface SignOffOptions{doctorRef:string;doctorName:string;signature:DoctorSignature;signedAt?:string}
 const deriveInitials=(name:string)=>name.replace(/^(dr\.?|doctor)\s+/i,"").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map(w=>w[0].toUpperCase()).slice(0,3).join("");
 const certId=(seed:string)=>{let h=5381;for(let i=0;i<seed.length;i++)h=((h<<5)+h+seed.charCodeAt(i))>>>0;return`cert-${h.toString(16).padStart(8,"0")}`};

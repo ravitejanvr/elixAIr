@@ -728,7 +728,8 @@ export default function CockpitPlayground() {
     setPipelineBayesian(null);
 
     try {
-      const { runUnifiedClinicalPipeline } = await import("@/services/clinical_pipeline/orchestrator");
+      const { runClinicalPipeline } = await import("@/services/pipeline");
+      const { clinicalContextToPipelineInput } = await import("@/services/pipeline/orchestrator_bridge");
 
       const baseContext = buildClinicalContext(
         { age: mockPatient?.age ?? 30, gender: mockPatient?.gender ?? "Unknown", medical_history: selectedMedicalHistory, allergies: mockPatient?.allergies || [], current_medications: [] },
@@ -760,17 +761,16 @@ export default function CockpitPlayground() {
       }
       console.log("[AUTH_CONTEXT]", { user_id: currentUser?.id || "null", has_session: !!currentUser });
 
-      const result = await runUnifiedClinicalPipeline(
-        {
-          clinical_context: pipelineContext,
+      const pipelineOutput = await runClinicalPipeline(
+        clinicalContextToPipelineInput(pipelineContext, {
           visit_id: null, consultation_id: null, clinic_id: null,
           intake_approved: false,
           skip_cache: true,
           user_id: currentUser?.id ?? null,
           is_admin: false,
           is_internal: true,
-        },
-        (stage, data) => {
+        }),
+        { onProgress: (stage, data) => {
           if (runId !== pipelineRunIdRef.current) return;
           setPipelineStage(stage);
           if (data.physiological_context) setPipelinePhysiology(data.physiological_context);
@@ -850,8 +850,10 @@ export default function CockpitPlayground() {
             });
           }
           if (data.stage_latencies) setStageLatencies(prev => ({ ...prev, ...data.stage_latencies }));
-        },
+        } },
       );
+      const result = pipelineOutput.orchestrator;
+      if (!result) throw new Error("Clinical pipeline unavailable (orchestrator failed).");
 
       if (runId !== pipelineRunIdRef.current) return;
 

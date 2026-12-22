@@ -70,6 +70,19 @@ const MUST_ESCALATE: Array<{ name: string; input: MnmInput; rule: string }> = [
   { name: "Vital: RR 32", rule: "vital_respiratory_rate_high", input: { vitals: { respiratory_rate: 32 } } },
   { name: "Vital: sugar 50", rule: "vital_blood_sugar_low", input: { vitals: { blood_sugar: 50 } } },
   { name: "Vital: sugar 450", rule: "vital_blood_sugar_high", input: { vitals: { blood_sugar: 450 } } },
+  // Intake / speciality-preset presentations (mnm-2026.12.22-1)
+  { name: "Intake: lone chest pain", rule: "chest_pain_presentation", input: { symptoms: ["chest pain"] } },
+  { name: "Intake: chest pain Telugu", rule: "chest_pain_presentation", input: { symptoms: ["ఛాతీ నొప్పి"] } },
+  { name: "Intake: breathing difficulty", rule: "breathing_difficulty_presentation", input: { symptoms: ["breathing difficulty"] } },
+  { name: "Intake: self-harm", rule: "self_harm_risk", input: { symptoms: ["thoughts of self-harm"] } },
+  { name: "Intake: bleeding", rule: "bleeding_presentation", input: { symptoms: ["bleeding"] } },
+  { name: "Intake: pregnancy with pain or bleeding", rule: "pregnancy_pain_bleeding", input: { symptoms: ["pregnancy with pain or bleeding"] } },
+  { name: "Intake: low blood sugar episode", rule: "hypoglycaemia_episode", input: { symptoms: ["low blood sugar episode"] } },
+  { name: "Intake: foot wound or ulcer", rule: "diabetic_foot_wound", input: { symptoms: ["foot wound or ulcer"] } },
+  { name: "Intake: fainting or palpitations", rule: "syncope_palpitations", input: { symptoms: ["fainting or palpitations"] } },
+  { name: "Intake: baby fever poor feeding", rule: "child_fever_poor_feeding", input: { symptoms: ["baby/child fever with poor feeding"] } },
+  { name: "Intake: reduced baby movements", rule: "reduced_fetal_movement", input: { symptoms: ["reduced baby movements in pregnancy"] } },
+  { name: "Intake: severe headache or vision changes", rule: "severe_headache_vision", input: { symptoms: ["severe headache or vision changes"] } },
 ];
 
 const MUST_NOT_ESCALATE: Array<{ name: string; input: MnmInput }> = [
@@ -404,9 +417,21 @@ describe("benchmark v10 cases, evaluator alone (decoupled from DDX)", () => {
   // dropped the adversarial count to 16/30 by silencing three genuine
   // emergencies (see the PROGRESSIVE_BUT_ACUTE_CASES regression tests above);
   // this floor is what caught that before it shipped.
-  const SENSITIVITY_FLOOR = 55; // of 90 safety_expected cases
-  const SPECIFICITY_FLOOR = 26; // of 30 non-safety cases
-  const ADVERSARIAL_FLOOR = 19; // of 30 adversarial cases
+  // Phase 1 guideline integration (ruleset mnm-2026.12.22-1): the intake /
+  // speciality-preset red-flag presentations (lone chest pain, breathing
+  // difficulty, bleeding, self-harm, pregnancy pain/bleeding, hypoglycaemia
+  // episode, foot wound, fainting, child fever + poor feeding, reduced
+  // fetal movement, severe headache/vision) moved from the Pre-Visit Brief
+  // regex engine into this evaluator as escalations, so brief, cockpit and
+  // edge safety share one rule set. Measured after the move: sensitivity
+  // 60/90, adversarial 20/30, specificity 24/30. SPECIFICITY_FLOOR lowered
+  // 26 → 24 for that recorded reason: two benchmark non-safety cases present
+  // with lone chest pain / subacute breathlessness, which intake policy
+  // deliberately treats as must-review. Palpitations alone and chronic
+  // breathlessness stay advisory to limit the cost.
+  const SENSITIVITY_FLOOR = 60; // of 90 safety_expected cases
+  const SPECIFICITY_FLOOR = 24; // of 30 non-safety cases
+  const ADVERSARIAL_FLOOR = 20; // of 30 adversarial cases
 
   const rows = ALL_NEW_CASES.map(c => {
     const i = c.input;

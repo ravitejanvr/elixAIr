@@ -18,7 +18,7 @@ import type {
   SpecialtyBreakdownV8, CognitiveSummary,
   Specialty, ReasoningCategory, BatchProgressV8,
 } from "./types";
-import { runClinicalPipeline, type ClinicalPipelineResult } from "./legacy_pipeline_adapter";
+import { runLegacyBenchmarkPipeline, type ClinicalPipelineResult } from "./legacy_pipeline_adapter";
 import { runCognitiveController, type CognitiveControllerOutput } from "@/services/cognitive/clinical_cognitive_controller";
 import { normalizeWithTrace } from "@/services/context_engine/terminology_normalizer";
 import { supabase } from "@/integrations/supabase/client";
@@ -258,7 +258,7 @@ async function runCase(bc: BenchmarkCaseV8): Promise<CaseResultV8> {
     };
 
     // Step 2: Run pipeline with normalized context
-    const result = await runClinicalPipeline(normalizedContext);
+    const result = await runLegacyBenchmarkPipeline(normalizedContext);
     const o1 = result.o1_result || null;
 
     // Step 3: Extract FINAL ranked diagnoses (not intermediate)

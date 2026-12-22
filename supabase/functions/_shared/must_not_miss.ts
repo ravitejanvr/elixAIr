@@ -40,7 +40,7 @@
  * entry so each decision can be traced to the exact rule set that made it.
  */
 
-export const MNM_RULESET_VERSION = "mnm-2026.10.09-1";
+export const MNM_RULESET_VERSION = "mnm-2026.12.22-1";
 
 // ══════════════════════════════════════════════
 // Types
@@ -135,7 +135,7 @@ const CONCEPTS = {
   RADIATING_PAIN: { ids: [], terms: ["arm", "jaw", "back", "shoulder", "radiat"] },
   DIAPHORESIS: { ids: ["DIAPHORESIS"], terms: ["sweat", "diaphor", "clammy"] },
   NAUSEA: { ids: ["NAUSEA"], terms: ["nausea", "nauseous", "nauseated", "queasy", "feeling sick"] },
-  DYSPNEA: { ids: ["DYSPNEA", "ORTHOPNEA", "PND"], terms: ["breathless", "dyspn", "shortness of breath", "short of breath", "difficulty breathing", "difficulty in breathing", "trouble breathing", "can't breathe", "cannot breathe", "breathing difficulty", "laboured breathing", "labored breathing", "air hunger", "orthopn", "oopiritittanam", "saans", "sans lene mein taklif", "सांस की तकलीफ", "ఊపిరి ఆడటం లేదు", "மூச்சுத்திணறல்", "cannot lie flat", "pnd"] },
+  DYSPNEA: { ids: ["DYSPNEA", "ORTHOPNEA", "PND"], terms: ["breathless", "dyspn", "shortness of breath", "short of breath", "difficulty breathing", "difficulty in breathing", "trouble breathing", "can't breathe", "cannot breathe", "breathing difficulty", "laboured breathing", "labored breathing", "air hunger", "orthopn", "oopiritittanam", "saans", "sans lene mein taklif", "सांस की तकलीफ", "ఊపిరి ఆడటం లేదు", "மூச்சுத்திணறல்", "cannot lie flat", "pnd", "శ్వాస ఇబ్బంది"] },
   RESPIRATORY_SYMPTOM: { ids: ["DYSPNEA", "ORTHOPNEA", "PND", "WHEEZING", "STRIDOR"], terms: ["breathless", "dyspn", "shortness of breath", "short of breath", "difficulty breathing", "difficulty in breathing", "trouble breathing", "can't breathe", "cannot breathe", "breathing difficulty", "oopiritittanam", "saans", "sans lene mein taklif", "wheez", "stridor", "labored breathing", "सांस की तकलीफ", "ఊపిరి ఆడటం లేదు", "மூச்சுத்திணறல்", "orthopnea", "cannot lie flat", "pnd"] },
   HEMOPTYSIS: { ids: ["HEMOPTYSIS"], terms: ["hemoptysis", "haemoptysis", "coughing blood", "coughing up blood", "cough with blood", "blood in sputum", "bloody sputum"] },
   TACHYCARDIA: { ids: ["TACHYCARDIA"], terms: ["tachycard", "racing heart", "heart racing", "fast heart", "rapid pulse"] },
@@ -144,7 +144,7 @@ const CONCEPTS = {
   INFECTION_SIGN: { ids: ["FEVER", "CHILLS"], terms: ["fever", "febrile", "pyrexia", "chill", "rigor", "infection", "infected", "bukhar", "jvaram", "pus", "wound", "बुखार", "జ్వరం", "காய்ச்சல்", "high temperature", "shivering", "cold feeling"] },
   FATIGUE: { ids: ["FATIGUE", "MALAISE"], terms: ["fatigue", "tired", "letharg", "exhaust", "malaise", "thakan", "no energy", "feeling unwell", "generally unwell", "not feeling well"] },
   CONFUSION: { ids: ["CONFUSION"], terms: ["confus", "disorient", "altered mental", "altered sensorium", "delirium"] },
-  WEAKNESS: { ids: ["WEAKNESS", "ASCENDING_WEAKNESS"], terms: ["weakness", "paralys", "hemiparesis", "hemiplegia", "कमज़ोरी", "బలహీనత", "பலவீனம்"] },
+  WEAKNESS: { ids: ["WEAKNESS", "ASCENDING_WEAKNESS"], terms: ["weakness", "paralys", "hemiparesis", "hemiplegia", "कमज़ोरी", "బలహీనత", "பலவீனம்", "పక్షవాతం", "लकवा"] },
   NUMBNESS: { ids: [], terms: ["numbness"] },
   TINGLING: { ids: ["TINGLING"], terms: ["tingl", "pins and needles", "numb", "prickling", "paresthesia"] },
   SPEECH_DIFFICULTY: { ids: ["SPEECH_DIFFICULTY"], terms: ["slurred", "speech difficult", "difficulty speaking", "difficulty in speaking", "trouble speaking", "aphasia", "dysarthria", "cannot speak"] },
@@ -179,6 +179,18 @@ const CONCEPTS = {
   FRUITY_BREATH: { ids: ["FRUITY_BREATH", "KUSSMAUL_BREATHING"], terms: ["fruity breath", "acetone breath", "kussmaul", "fruity smell breath", "deep rapid breathing"] },
   POLYURIA: { ids: ["POLYURIA"], terms: ["polyuria", "frequent urination", "urinating a lot", "passing urine frequently", "peeing a lot", "urinary frequency"] },
   POLYDIPSIA: { ids: ["POLYDIPSIA"], terms: ["polydipsia", "excessive thirst", "very thirsty", "increased thirst", "always thirsty"] },
+  // Intake / speciality-preset presentations (Phase 1 guideline integration,
+  // mnm-2026.12.22-1): previously regex rules in the Pre-Visit Brief engine.
+  SELF_HARM: { ids: [], terms: ["suicid", "self-harm", "self harm", "kill myself", "end my life", "thoughts of self", "ఆత్మహత్య", "आत्महत्या"] },
+  BLEEDING: { ids: [], terms: ["bleeding", "bleed", "vomiting blood", "blood vomit", "blood in vomit", "రక్తస్రావం", "रक्तस्राव", "खून बह"] },
+  PREGNANCY_PRESENTATION: { ids: [], terms: ["pregnant", "pregnancy", "గర్భం", "गर्भवती", "गर्भावस्था"] },
+  FOOT_WOUND: { ids: [], terms: ["foot wound", "foot ulcer", "ulcer on foot", "wound on foot", "diabetic foot", "పాదాల గాయం", "पैर का घाव"] },
+  HYPOGLYCAEMIA_EPISODE: { ids: [], terms: ["low blood sugar", "hypoglyc", "low sugar", "sugar low", "షుగర్ తగ్గ", "शुगर कम"] },
+  POOR_FEEDING: { ids: [], terms: ["poor feeding", "not feeding", "refusing feeds", "not taking feeds"] },
+  FETAL_MOVEMENT_REDUCED: { ids: [], terms: ["reduced baby movement", "reduced fetal movement", "baby movements reduced", "reduced movements", "less baby movement", "బిడ్డ కదలికలు తగ్గ", "बच्चे की हलचल कम"] },
+  SEVERE_HEADACHE: { ids: [], terms: ["severe headache", "తీవ్రమైన తలనొప్పి", "तेज़ सिर दर्द"] },
+  VISION_CHANGES: { ids: [], terms: ["vision changes", "changes in vision", "vision change"] },
+  PALPITATIONS: { ids: [], terms: ["palpitation"] },
 } satisfies Record<string, Concept>;
 
 export type MnmConcept = keyof typeof CONCEPTS;
@@ -676,6 +688,103 @@ const PATTERN_RULES: PatternRule[] = [
       ["ABDOMINAL_PAIN", "NAUSEA", "FEVER"],           // RF (high)
       ["ABDOMINAL_PAIN", "VOMITING", "LOSS_OF_APPETITE"], // RF (high)
     ]),
+  },
+  // ── Intake / speciality-preset presentations ──
+  // Moved from features/previsit-brief/engine.ts regex rules (Phase 1):
+  // single-presentation escalations the intake checklist asks about
+  // directly. Escalation tier preserves the brief's manual-review gate.
+  {
+    rule_id: "chest_pain_presentation",
+    condition: "Acute Coronary Syndrome",
+    label: "Chest pain — rule out ACS",
+    action: "ECG, vitals, escalate per protocol.",
+    match: p => combos(p, [["CHEST_PAIN"]]),
+  },
+  {
+    rule_id: "breathing_difficulty_presentation",
+    condition: "Respiratory Distress",
+    label: "Breathing difficulty",
+    action: "SpO2, respiratory exam, urgent review.",
+    // Chronic breathlessness is a review prompt, not an escalation —
+    // same conservative acuity rule as neurological_deficit.
+    match: p => {
+      const ev = has(p, "DYSPNEA");
+      if (!ev) return null;
+      return { tier: p.acuity === "chronic" ? "advisory" as const : "escalation" as const, evidence: [ev] };
+    },
+  },
+  {
+    rule_id: "self_harm_risk",
+    condition: "Self-harm risk",
+    label: "Self-harm risk disclosed",
+    action: "Safety assessment, do not leave alone.",
+    match: p => combos(p, [["SELF_HARM"]]),
+  },
+  {
+    rule_id: "bleeding_presentation",
+    condition: "Bleeding",
+    label: "Bleeding reported",
+    action: "Assess severity/source urgently.",
+    match: p => combos(p, [["BLEEDING"]]),
+  },
+  {
+    rule_id: "pregnancy_pain_bleeding",
+    condition: "Pregnancy with pain/bleeding",
+    label: "Pregnancy with pain/bleeding",
+    action: "Urgent obstetric review.",
+    match: p => {
+      const preg = has(p, "PREGNANCY_PRESENTATION") ?? hasHistory(p, PREGNANCY);
+      if (!preg) return null;
+      const pain = has(p, "ABDOMINAL_PAIN") ?? (termPattern("pain").test(p.text) ? "pain" : null);
+      const bleed = has(p, "BLEEDING");
+      if (!pain && !bleed) return null;
+      return { tier: "escalation" as const, evidence: [preg, ...(pain ? [pain] : []), ...(bleed ? [bleed] : [])] };
+    },
+  },
+  {
+    rule_id: "hypoglycaemia_episode",
+    condition: "Hypoglycemia",
+    label: "Low blood sugar episode reported",
+    action: "Check glucose, review diabetes medicines urgently.",
+    match: p => combos(p, [["HYPOGLYCAEMIA_EPISODE"]]),
+  },
+  {
+    rule_id: "diabetic_foot_wound",
+    condition: "Diabetic foot wound/ulcer",
+    label: "Foot wound/ulcer in diabetes context",
+    action: "Examine foot, assess infection and circulation.",
+    match: p => combos(p, [["FOOT_WOUND"]]),
+  },
+  {
+    rule_id: "syncope_palpitations",
+    condition: "Syncope / palpitations",
+    label: "Fainting or palpitations reported",
+    action: "ECG, BP lying/standing, urgent cardiac review.",
+    // Fainting escalates; palpitations alone are advisory (doctor
+    // question). The intake checklist phrase contains both, so a ticked
+    // checklist still escalates via fainting.
+    match: p => combos(p, [["SYNCOPE"]], [["PALPITATIONS"]]),
+  },
+  {
+    rule_id: "child_fever_poor_feeding",
+    condition: "Child fever with poor feeding",
+    label: "Child fever with poor feeding",
+    action: "Assess hydration and danger signs urgently.",
+    match: p => combos(p, [["FEVER", "POOR_FEEDING"]]),
+  },
+  {
+    rule_id: "reduced_fetal_movement",
+    condition: "Reduced fetal movements",
+    label: "Reduced fetal movements",
+    action: "Urgent obstetric assessment today.",
+    match: p => combos(p, [["FETAL_MOVEMENT_REDUCED"]]),
+  },
+  {
+    rule_id: "severe_headache_vision",
+    condition: "Severe headache / vision changes",
+    label: "Severe headache / vision changes",
+    action: "Check BP, urgent review (pre-eclampsia if pregnant).",
+    match: p => combos(p, [["SEVERE_HEADACHE"], ["VISION_CHANGES"]]),
   },
 ];
 

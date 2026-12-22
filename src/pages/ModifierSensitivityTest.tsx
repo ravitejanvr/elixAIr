@@ -12,7 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Play, CheckCircle, XCircle, AlertTriangle, Brain, Activity, ArrowRight } from "lucide-react";
 import { type ClinicalContext, EMPTY_CLINICAL_CONTEXT } from "@/lib/clinical-context";
-import { runUnifiedClinicalPipeline, type PipelineResult } from "@/services/clinical_pipeline/orchestrator";
+import type { PipelineResult } from "@/services/clinical_pipeline/orchestrator";
+import { runClinicalPipeline } from "@/services/pipeline";
+import { clinicalContextToPipelineInput } from "@/services/pipeline/orchestrator_bridge";
 import SEO from "@/components/SEO";
 
 // ── Test Case Definitions ──
@@ -180,13 +182,16 @@ function buildFullContext(partial: TestCase["context"]): ClinicalContext {
 async function runCase(tc: TestCase): Promise<CaseResult> {
   const ctx = buildFullContext(tc.context);
 
-  const result = await runUnifiedClinicalPipeline({
-    clinical_context: ctx,
-    visit_id: null,
-    consultation_id: null,
-    clinic_id: null,
-    skip_cache: true, // Force full pipeline — no reasoning cache
-  });
+  const pipelineOutput = await runClinicalPipeline(
+    clinicalContextToPipelineInput(ctx, {
+      visit_id: null,
+      consultation_id: null,
+      clinic_id: null,
+      skip_cache: true, // Force full pipeline — no reasoning cache
+    }),
+  );
+  const result = pipelineOutput.orchestrator;
+  if (!result) throw new Error("Clinical pipeline unavailable (orchestrator failed).");
 
   // Extract candidate names from DDX
   const candidateNames = result.ddx?.differential_diagnoses.map(d => d.diagnosis_name) || [];

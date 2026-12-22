@@ -22,7 +22,7 @@ import { SessionContextManager } from "../session_context";
 import type { UploadedFile } from "../session_context/types";
 import { processTranscript } from "../scribe_adapter";
 import { detectLanguage } from "../canonical/normalizer";
-import { runClinicalPipelineV4 } from "../pipeline";
+import { runClinicalPipeline } from "../pipeline";
 import type { PipelineOutput, ClinicalQuestion, PipelineVitals } from "../pipeline/types";
 import type { SupportedLanguage } from "../canonical/types";
 import type { ConversationMessage, UIState, SessionState, InteractionMode, VoiceSession } from "./types";
@@ -534,7 +534,7 @@ export class ConversationEngine {
 
   private async runPipeline(): Promise<void> {
     const input = this.session.toPipelineInput();
-    this.latestPipelineResult = await runClinicalPipelineV4(input);
+    this.latestPipelineResult = await runClinicalPipeline(input);
 
     // Filter pipeline questions — remove already-asked and already-known
     const newQuestions = this.latestPipelineResult.questions.questions

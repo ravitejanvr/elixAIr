@@ -44,7 +44,7 @@ export async function buildBrief(i:IntakeInput,checker?:()=>Promise<InteractionR
  const [{projection,stabilised:stab,error:pipelineError},interaction]=await Promise.all([runBriefPipeline(i),checkInteractions(i.medications,checker)]);
  const redFlags=projection?.redFlags??[];
  const symptoms=projection?.symptoms??i.symptoms.map(codeTerm);
- const unmapped=stab.unmapped.filter(u=>!/red-flag checklist|consent given|documents provided|details:/i.test(u));
+ const unmapped=stab.unmapped.filter(u=>!/red-flag checklist|consent given|documents provided|details:|family\/social history|brief preparation/i.test(u));
  const lowConfidence=stab.lowConfidence.map(e=>({text:e.matchedText,label:e.label,confidence:e.confidence}));
  const now=new Date().toISOString();
  return{id:`pvb-${Date.now()}`,createdAt:now,patientRef:i.patientRef,language:i.language,

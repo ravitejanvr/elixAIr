@@ -31,19 +31,21 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
   const t = BRIEF_STRINGS[brief.language];
 
   return (
-    <Card aria-label={t.eyebrow} lang={brief.language} className="mx-auto w-full max-w-4xl overflow-visible rounded-3xl border-border/60 shadow-xl">
+    <Card aria-label={t.eyebrow} lang={brief.language} className="mx-auto w-full max-w-5xl overflow-visible rounded-2xl border-border/70 bg-card shadow-lg print:max-w-none print:rounded-none print:shadow-none">
       <div className="h-[3px] gradient-teal" />
-      <CardHeader className="space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.1em] text-primary">{t.eyebrow}</p>
-            <CardTitle className="font-display text-2xl">{brief.patientRef}</CardTitle>
+      <CardHeader className="space-y-4 border-b border-border/60 pb-5">
+        <div data-testid="brief-patient-strip" className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div aria-hidden className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">{brief.patientRef.slice(0,2).toUpperCase()}</div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{t.eyebrow}</p>
+              <CardTitle className="font-display text-xl leading-tight">{brief.patientRef}</CardTitle>
+              <p className="text-xs text-muted-foreground">{new Date(brief.createdAt).toLocaleString()} · {brief.pipelineStatus === "INCOMPLETE" ? "Incomplete intake" : "Complete intake"}</p>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant={flagged ? "destructive" : "secondary"}>{flagged ? t.doctorReviewRequired : t.readyForReview}</Badge>
-          </div>
+          <Badge variant={flagged ? "destructive" : "secondary"} className="rounded-full px-3 py-1">{brief.redFlags.length ? "🔴 Red flag — review now" : flagged ? t.doctorReviewRequired : "🟢 " + t.readyForReview}</Badge>
         </div>
-        {show("summary") && <p className="text-base font-medium leading-relaxed">{brief.summary}</p>}
+        {show("summary") && <div className="rounded-xl bg-muted/50 px-4 py-3"><p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Summary</p><p className="mt-1 text-[15px] font-medium leading-relaxed">{brief.summary}</p></div>}
       </CardHeader>
 
       <CardContent className="space-y-5">
@@ -155,7 +157,7 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
 
         {(brief.history?.length ?? 0) > 0 && (
           <section aria-label={t.historyTitle} className="rounded-xl border border-border bg-background p-4 text-sm">
-            <h3 className="mb-2 font-semibold">{t.historyTitle}</h3>
+            <h3 className="mb-2 font-semibold">{t.historyTitle} · timeline</h3>
             <ul className="space-y-1 text-muted-foreground">
               {brief.history!.map((h, i) => (
                 <li key={i}><strong className="text-foreground">{h.symptom}</strong> — {h.question} <span className="font-medium text-foreground">{h.answer}</span></li>
@@ -204,8 +206,8 @@ export default function PreVisitBriefCard({ brief: initial, sections, doctor = {
           </div>
         )}
 
-        {show("audit") && <section aria-label={t.auditLedger} className="rounded-xl border border-border bg-background p-4 text-sm">
-          <h3 className="font-semibold">{t.auditLedger}</h3>
+        {show("audit") && <section aria-label={t.auditLedger} className="rounded-xl border border-border bg-background p-4 text-sm print:hidden">
+          <h3 className="font-semibold">{t.auditLedger} / source</h3>
           <ul className="mt-3 space-y-1 font-mono text-xs text-muted-foreground">
             {brief.audit.map((a, i) => <li key={i}>{a.at} · {t.auditEvents[a.event] ?? a.event} · {a.detail}</li>)}
           </ul>

@@ -459,6 +459,13 @@ export default function TypeformIntake({
                       onChange={(v) => set({ [step]: v } as Partial<IntakeAnswers>)} />
                   )}
 
+                  {step === "familySocial" && (
+                    <textarea rows={3} aria-label={t.questions.familySocial}
+                      placeholder={t.placeholders.familySocial} value={a.familySocial}
+                      onChange={(e) => set({ familySocial: e.target.value })}
+                      className="w-full max-w-lg resize-none border-0 border-b-2 border-border bg-transparent pb-2 text-xl outline-none focus:border-primary" />
+                  )}
+
                   {step === "speciality" && (
                     <TypeaheadTextarea step="speciality" rows={3} ariaLabel={config.specialityQuestion[a.language]}
                       placeholder={config.specialityPlaceholder[a.language]}
@@ -509,6 +516,7 @@ export default function TypeformIntake({
                         ["medications", t.reviewLabels.medications, a.medications || t.noneStatedDoctorConfirm],
                         ["allergies", t.reviewLabels.allergies, a.allergies || t.noneStatedDoctorConfirm],
                         ["conditions", t.reviewLabels.conditions, a.conditions || "—"],
+                        ["familySocial", t.reviewLabels.familySocial, a.familySocial || "—"],
                         ["speciality", t.reviewLabels.speciality, a.specialityDetails || "—"],
                         ["uploads", t.reviewLabels.documents, a.uploads.map((u) => u.name).join(", ") || t.none],
                       ] as [StepId, string, string][])

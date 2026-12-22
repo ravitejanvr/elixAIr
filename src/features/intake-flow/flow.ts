@@ -7,12 +7,12 @@ import { historyLines } from "./protocols";
 
 export type StepId =
   | "language" | "chiefComplaint" | "followups" | "durationSeverity" | "redFlags"
-  | "symptoms" | "medications" | "allergies" | "conditions" | "speciality"
+  | "symptoms" | "medications" | "allergies" | "conditions" | "familySocial" | "speciality"
   | "uploads" | "consent" | "review";
 
 export const STEPS: StepId[] = [
   "language", "chiefComplaint", "followups", "durationSeverity", "redFlags",
-  "symptoms", "medications", "allergies", "conditions", "speciality",
+  "symptoms", "medications", "allergies", "conditions", "familySocial", "speciality",
   "uploads", "consent", "review",
 ];
 
@@ -29,6 +29,8 @@ export interface IntakeAnswers {
   medications: string;
   allergies: string;
   conditions: string;
+  /** Family history + social history (smoking/alcohol/pregnancy where relevant). */
+  familySocial: string;
   /** Answer to the speciality-preset question (see speciality-config). */
   specialityDetails: string;
   /** Canonical symptom IDs mapped internally from the complaint (no picker). */
@@ -41,7 +43,7 @@ export interface IntakeAnswers {
 export const EMPTY_ANSWERS: IntakeAnswers = {
   language: "en", chiefComplaint: "", voiceTranscript: "", duration: "",
   severity: null, redFlagChecks: [], symptoms: "", medications: "",
-  allergies: "", conditions: "", specialityDetails: "", detectedSymptoms: [], followupAnswers: {}, uploads: [], consent: false,
+  allergies: "", conditions: "", familySocial: "", specialityDetails: "", detectedSymptoms: [], followupAnswers: {}, uploads: [], consent: false,
 };
 
 // Language-neutral IDs: selections survive a language switch, labels come
@@ -147,6 +149,7 @@ export function toIntakeInput(a: IntakeAnswers, patientRef = "INTAKE-DEMO", spec
     conditions: parseList(a.conditions),
     freeText: [
       redFlagText ? `Red-flag checklist: ${redFlagText}` : "",
+      a.familySocial.trim() ? `Family/social history: ${a.familySocial.trim()}` : "",
       a.specialityDetails.trim() ? `${specialityLabel ?? "Speciality"} details: ${a.specialityDetails.trim()}` : "",
       a.uploads.length ? `Documents provided (${a.uploads.length}): ${a.uploads.map((u) => `${u.name} [${u.kind}]`).join(", ")} — doctor to review originals` : "",
       "Consent given for brief preparation (intake flow).",

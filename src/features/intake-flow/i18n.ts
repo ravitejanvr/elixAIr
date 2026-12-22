@@ -35,7 +35,7 @@ export interface IntakeStrings {
   severityLabel: string;
   severityHint: string;
   emergencyNote: string;
-  placeholders: Record<"symptoms" | "medications" | "allergies" | "conditions" | "speciality", string>;
+  placeholders: Record<"symptoms" | "medications" | "allergies" | "conditions" | "familySocial" | "speciality", string>;
   redFlags: Record<RedFlagId, string>;
   addFiles: string;
   uploadDemoNote: string;
@@ -43,7 +43,7 @@ export interface IntakeStrings {
   uploadKinds: Record<"prescription" | "report" | "other", string>;
   consent: string;
   reviewLabels: Record<
-    "complaint" | "followups" | "durationSeverity" | "redFlags" | "symptoms" | "medications" | "allergies" | "conditions" | "speciality" | "documents",
+    "complaint" | "followups" | "durationSeverity" | "redFlags" | "symptoms" | "medications" | "allergies" | "conditions" | "familySocial" | "speciality" | "documents",
     string
   >;
   noneStatedDoctorConfirm: string;
@@ -81,6 +81,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "Medicines you currently take (name and dose, comma separated)",
       allergies: "Allergies, especially to medicines (optional)",
       conditions: "Long-term conditions, e.g. diabetes, BP (optional)",
+      familySocial: "Family history, smoking, alcohol, pregnancy if relevant (optional)",
       speciality: "Anything else for your doctor?",
       uploads: "Previous prescriptions or reports (optional)",
       consent: "Your consent",
@@ -113,6 +114,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "e.g. Metformin 500mg twice daily",
       allergies: "e.g. Penicillin",
       conditions: "e.g. diabetes, high blood pressure",
+      familySocial: "e.g. father has diabetes, no smoking",
       speciality: "Type here…",
     },
     redFlags: {
@@ -146,6 +148,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "Medications",
       allergies: "Allergies",
       conditions: "Conditions",
+      familySocial: "Family/social",
       speciality: "Speciality details",
       documents: "Documents",
     },
@@ -182,6 +185,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "ప్రస్తుతం మీరు తీసుకుంటున్న మందులు (పేరు, మోతాదు, కామాతో వేరు చేసి రాయండి)",
       allergies: "అలెర్జీలు, ముఖ్యంగా మందులకు (ఐచ్ఛికం)",
       conditions: "దీర్ఘకాలిక ఆరోగ్య సమస్యలు, ఉదా. మధుమేహం, రక్తపోటు (ఐచ్ఛికం)",
+      familySocial: "కుటుంబ చరిత్ర, ధూమపానం, మద్యం, సంబంధితమైతే గర్భం (ఐచ్ఛికం)",
       speciality: "మీ వైద్యుడి కోసం ఇంకేమైనా ఉందా?",
       uploads: "పాత ప్రిస్క్రిప్షన్లు లేదా నివేదికలు (ఐచ్ఛికం)",
       consent: "మీ అనుమతి",
@@ -214,6 +218,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "ఉదా. Metformin 500mg రోజుకు రెండుసార్లు",
       allergies: "ఉదా. Penicillin",
       conditions: "ఉదా. మధుమేహం, అధిక రక్తపోటు",
+      familySocial: "ఉదా. తండ్రికి మధుమేహం, ధూమపానం లేదు",
       speciality: "ఇక్కడ రాయండి…",
     },
     redFlags: {
@@ -247,6 +252,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "మందులు",
       allergies: "అలెర్జీలు",
       conditions: "ఆరోగ్య సమస్యలు",
+      familySocial: "కుటుంబం/సామాజికం",
       speciality: "ప్రత్యేక వివరాలు",
       documents: "పత్రాలు",
     },
@@ -283,6 +289,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "आप अभी कौन-सी दवाएँ ले रहे हैं (नाम और खुराक, कॉमा से अलग करके)",
       allergies: "एलर्जी, खासकर दवाओं से (वैकल्पिक)",
       conditions: "लंबे समय की बीमारियाँ, जैसे मधुमेह, रक्तचाप (वैकल्पिक)",
+      familySocial: "पारिवारिक इतिहास, धूम्रपान, शराब, संबंधित हो तो गर्भावस्था (वैकल्पिक)",
       speciality: "आपके डॉक्टर के लिए कुछ और है?",
       uploads: "पिछले प्रिस्क्रिप्शन या रिपोर्ट (वैकल्पिक)",
       consent: "आपकी सहमति",
@@ -315,6 +322,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "जैसे Metformin 500mg दिन में दो बार",
       allergies: "जैसे Penicillin",
       conditions: "जैसे मधुमेह, उच्च रक्तचाप",
+      familySocial: "जैसे पिता को मधुमेह, धूम्रपान नहीं",
       speciality: "यहाँ लिखें…",
     },
     redFlags: {
@@ -348,6 +356,7 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
       medications: "दवाएँ",
       allergies: "एलर्जी",
       conditions: "बीमारियाँ",
+      familySocial: "परिवार/सामाजिक",
       speciality: "विशेष विवरण",
       documents: "दस्तावेज़",
     },

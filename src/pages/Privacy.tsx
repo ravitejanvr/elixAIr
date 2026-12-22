@@ -66,17 +66,21 @@ const Privacy = () => (
           erase your personal data, withdraw consent, and complain to a supervisory
           authority. For visit information, your clinic is usually the first point of
           contact, as it decides how your care records are kept; you can also contact us
-          using the details below and we will help route your request.
+          using the details below and we will help route your request. Withdrawing
+          consent stops further use of your intake answers for a brief; it does not
+          delete a care record your clinic must keep by law.
         </p>
       </section>
 
       <section>
         <h2 className="font-display text-xl font-bold text-foreground mb-3">7. Retention</h2>
         <p className="text-sm text-muted-foreground">
-          We keep personal data only for as long as it is needed for the purpose it was
-          collected, or as required by law. Clinics are responsible for how long they keep
-          their patients' care records. You may ask us to delete enquiry emails you have
-          sent us at any time.
+          Pilot defaults: a pre-visit brief and the answers behind it are kept for up to
+          90 days, uploaded prescriptions or reports for up to 30 days, and a record that
+          you consented (without clinical details) for up to 3 years. Your clinic may
+          need to keep your care record longer where the law requires it, and may set
+          shorter periods. You may ask us to delete enquiry emails you have sent us at
+          any time.
         </p>
       </section>
 

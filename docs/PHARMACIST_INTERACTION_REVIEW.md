@@ -1,6 +1,6 @@
 # Pharmacist Interaction Review Pack — DATAelixAIr
 
-**Ruleset:** `curated-2026.12.22-2` · **Source file:** `src/features/previsit-brief/interactions.ts`
+**Ruleset:** `curated-2026.12.22-3` · **Source file:** `src/features/previsit-brief/interactions.ts`
 
 ## Purpose
 Independent pharmacist review of every curated interaction rule before pilot.
@@ -14,7 +14,7 @@ For each rule tick Approve / Amend / Remove, note severity or wording changes,
 and flag missing high-risk pairs common in Indian primary care (incl. brands).
 Sign-off at the end is required before pilot use with real patients.
 
-## Rules (123)
+## Rules (125)
 
 | # | Drug/class A | Drug/class B | Severity | Doctor-facing description | Review |
 |---|---|---|---|---|---|
@@ -134,13 +134,15 @@ Sign-off at the end is required before pilot use with real patients.
 | 114 | enzyme-inducer | progesterone | major | Enzyme inducer reduces progestogen effect — contraceptive failure risk. | ☐ Approve ☐ Amend ☐ Remove |
 | 115 | enzyme-inducer | sulfonylurea | moderate | Enzyme inducer reduces sulfonylurea effect — glucose control may worsen. | ☐ Approve ☐ Amend ☐ Remove |
 | 116 | sulfonylurea | clarithromycin | major | Clarithromycin increases sulfonylurea effect — hypoglycaemia risk. | ☐ Approve ☐ Amend ☐ Remove |
-| 117 | sulfonylurea | beta-blocker | moderate | Beta-blocker can mask hypoglycaemia warning symptoms. | ☐ Approve ☐ Amend ☐ Remove |
+| 117 | sulfonylurea | beta-blocker | moderate | Beta-blocker can mask sulfonylurea hypoglycaemia warning symptoms. | ☐ Approve ☐ Amend ☐ Remove |
 | 118 | corticosteroid | insulin | moderate | Corticosteroid raises blood glucose — insulin needs may increase. | ☐ Approve ☐ Amend ☐ Remove |
 | 119 | corticosteroid | sulfonylurea | moderate | Corticosteroid raises blood glucose — glucose control may worsen. | ☐ Approve ☐ Amend ☐ Remove |
 | 120 | pde5-inhibitor | alpha-blocker | moderate | PDE5 inhibitor with alpha-blocker — hypotension risk. | ☐ Approve ☐ Amend ☐ Remove |
 | 121 | lithium | arb | major | ARB raises lithium levels — toxicity risk. | ☐ Approve ☐ Amend ☐ Remove |
 | 122 | theophylline | clarithromycin | moderate | Clarithromycin raises theophylline levels — toxicity risk. | ☐ Approve ☐ Amend ☐ Remove |
 | 123 | theophylline | erythromycin | moderate | Erythromycin raises theophylline levels — toxicity risk. | ☐ Approve ☐ Amend ☐ Remove |
+| 124 | warfarin | paracetamol | moderate | Paracetamol can increase warfarin effect (dose/duration-dependent INR rise) — monitor INR and bleeding, esp. regular high-dose paracetamol. | ☐ Approve ☐ Amend ☐ Remove |
+| 125 | domperidone | cyp3a4-inhibitor | major | Domperidone with a potent CYP3A4 inhibitor (ketoconazole/itraconazole/clarithromycin/erythromycin/voriconazole) — raised domperidone levels and QT prolongation; contraindicated combination. | ☐ Approve ☐ Amend ☐ Remove |
 
 ## Also review
 - [ ] Brand→generic mapping (Indian brands incl. combinations) — spot-check strips

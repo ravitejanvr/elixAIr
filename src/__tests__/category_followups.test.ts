@@ -82,7 +82,10 @@ describe("category-mapped follow-up protocols", () => {
     // new medicine matching recorded allergy flags major
     const allergy = checkNewPrescription(brief, [{ name: "Penicillin V" }]);
     expect(allergy.flags.some((f) => f.severity === "major" && /allergy/i.test(f.description))).toBe(true);
+    // paracetamol now flags moderate vs warfarin (reviewer-gap fix)
+    expect(checkNewPrescription(brief, [{ name: "Paracetamol" }]).flags
+      .some((f) => f.severity === "moderate")).toBe(true);
     // unrelated new medicine: no flags invented
-    expect(checkNewPrescription(brief, [{ name: "Paracetamol" }]).flags).toEqual([]);
+    expect(checkNewPrescription(brief, [{ name: "Cetirizine" }]).flags).toEqual([]);
   });
 });

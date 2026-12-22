@@ -113,6 +113,8 @@ const BRANDS: Record<string, string[]> = {
   zovirax: ["acyclovir"], hcqs: ["hydroxychloroquine"], mixtard: ["insulin"],
   huminsulin: ["insulin"], lantus: ["insulin glargine"], glargine: ["insulin glargine"],
   "st johns wort": ["st johns wort"], "st john wort": ["st johns wort"],
+  nise: ["nimesulide"], meftal: ["mefenamic acid"],
+  "meftal spas": ["mefenamic acid", "dicyclomine"],
 };
 
 // Ingredient -> pharmacologic classes used by the pair rules.
@@ -134,6 +136,8 @@ const CLASSES: Record<string, string[]> = {
   ketorolac: ["nsaid"],
   etoricoxib: ["nsaid"],
   celecoxib: ["nsaid"],
+  nimesulide: ["nsaid"],
+  "mefenamic acid": ["nsaid"],
   sertraline: ["ssri", "serotonergic"],
   escitalopram: ["ssri", "serotonergic", "qt-prolonging"],
   fluoxetine: ["ssri", "serotonergic"],
@@ -182,7 +186,7 @@ const CLASSES: Record<string, string[]> = {
   fluconazole: ["azole-antifungal", "qt-prolonging"],
   itraconazole: ["azole-antifungal", "cyp3a4-inhibitor"],
   ketoconazole: ["azole-antifungal", "cyp3a4-inhibitor"],
-  voriconazole: ["azole-antifungal"],
+  voriconazole: ["azole-antifungal", "cyp3a4-inhibitor", "qt-prolonging"],
   amiodarone: ["qt-prolonging", "antiarrhythmic"],
   ondansetron: ["qt-prolonging"],
   domperidone: ["qt-prolonging"],
@@ -403,13 +407,21 @@ const RULES: Rule[] = [
   { a: "enzyme-inducer", b: "progesterone", severity: "major", description: "Enzyme inducer reduces progestogen effect — contraceptive failure risk." },
   { a: "enzyme-inducer", b: "sulfonylurea", severity: "moderate", description: "Enzyme inducer reduces sulfonylurea effect — glucose control may worsen." },
   { a: "sulfonylurea", b: "clarithromycin", severity: "major", description: "Clarithromycin increases sulfonylurea effect — hypoglycaemia risk." },
-  { a: "sulfonylurea", b: "beta-blocker", severity: "moderate", description: "Beta-blocker can mask hypoglycaemia warning symptoms." },
+  { a: "sulfonylurea", b: "beta-blocker", severity: "moderate", description: "Beta-blocker can mask sulfonylurea hypoglycaemia warning symptoms." },
   { a: "corticosteroid", b: "insulin", severity: "moderate", description: "Corticosteroid raises blood glucose — insulin needs may increase." },
   { a: "corticosteroid", b: "sulfonylurea", severity: "moderate", description: "Corticosteroid raises blood glucose — glucose control may worsen." },
   { a: "pde5-inhibitor", b: "alpha-blocker", severity: "moderate", description: "PDE5 inhibitor with alpha-blocker — hypotension risk." },
   { a: "lithium", b: "arb", severity: "major", description: "ARB raises lithium levels — toxicity risk." },
   { a: "theophylline", b: "clarithromycin", severity: "moderate", description: "Clarithromycin raises theophylline levels — toxicity risk." },
   { a: "theophylline", b: "erythromycin", severity: "moderate", description: "Erythromycin raises theophylline levels — toxicity risk." },
+
+  // Reviewer-gap fixes (2026-12-22): paracetamol+warfarin was deliberately
+  // excluded in phase 3; independent review recommended adding it moderate
+  // (dose-dependent INR rise, ubiquitous OTC paracetamol in India).
+  // Domperidone is contraindicated with potent CYP3A4 inhibitors regardless
+  // of their own QT effect (MHRA) — explicit rule, not just QT stacking.
+  { a: "warfarin", b: "paracetamol", severity: "moderate", description: "Paracetamol can increase warfarin effect (dose/duration-dependent INR rise) — monitor INR and bleeding, esp. regular high-dose paracetamol." },
+  { a: "domperidone", b: "cyp3a4-inhibitor", severity: "major", description: "Domperidone with a potent CYP3A4 inhibitor (ketoconazole/itraconazole/clarithromycin/erythromycin/voriconazole) — raised domperidone levels and QT prolongation; contraindicated combination." },
 ];
 
 const SALTS = /\b(hydrochloride|hydrobromide|sodium|potassium salt|mesylate|maleate|fumarate|tartrate|succinate|phosphate|sulfate|sulphate|besylate|tosylate|extended release|sr|er|xl|mr|cr|od|ds|forte|plus|tablet|tab|capsule|cap|syrup|injection|cream|ointment|drops)\b/g;
@@ -461,12 +473,16 @@ function matches(ingredient: string, term: string): boolean {
   return ingredient === term || (CLASSES[ingredient] ?? []).includes(term);
 }
 
-export const INTERACTION_RULESET_VERSION = "curated-2026.12.22-2";
+export const INTERACTION_RULESET_VERSION = "curated-2026.12.22-3";
 export const CURATED_RULE_COUNT = RULES.length;
 export const CURATED_BRAND_COUNT = Object.keys(BRANDS).length;
 export const CURATED_GENERIC_COUNT = KNOWN_GENERICS.size;
 /** Every rule, for the pharmacist review pack (docs/PHARMACIST_INTERACTION_REVIEW.md). */
 export const INTERACTION_RULES: readonly Rule[] = RULES;
+/** Ingredient universe + class tags, exported so tests can prove every
+ *  rule has a real witness pair and actually fires (no dead rules). */
+export const CURATED_INGREDIENTS: readonly string[] = [...KNOWN_GENERICS];
+export const INTERACTION_CLASSES: Readonly<Record<string, readonly string[]>> = CLASSES;
 
 /** Interface a licensed interaction source must implement to replace/extend
  *  the curated list. Same loud-failure contract: unknown/unavailable is

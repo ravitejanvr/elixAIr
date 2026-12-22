@@ -3,7 +3,7 @@
 ## Sources found
 | Source | State | Wired into brief? |
 |---|---|---|
-| Curated local list `src/features/previsit-brief/interactions.ts` | Expanded Phase 3, versioned `curated-2026.12.22-2` | Yes — brief + post-prescription gate + quick-edit re-check |
+| Curated local list `src/features/previsit-brief/interactions.ts` | Expanded Phase 3, versioned `curated-2026.12.22-3` | Yes — brief + post-prescription gate + quick-edit re-check |
 | Supabase `drug_interactions` table (migration 20260310143314) | Contents/row count unverified, authenticated-read RLS | No — do not wire in unverified |
 | RxNav edge checker `supabase/functions/_shared/drug_interactions.ts` | Upstream endpoint retired, loud-failure only | No |
 

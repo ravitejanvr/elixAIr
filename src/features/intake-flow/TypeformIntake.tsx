@@ -497,7 +497,8 @@ export default function TypeformIntake({
                   )}
 
                   {step === "consent" && (
-                    <div className="max-w-lg">
+                    <div className="max-w-lg space-y-4">
+                      <p className="text-sm leading-relaxed text-muted-foreground">{t.consentNotice}</p>
                       <Choice letter="A" label={t.consent} selected={a.consent}
                         onClick={() => set({ consent: !a.consent })} />
                     </div>

@@ -25,7 +25,18 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const { visit_token, brief } = await req.json();
+    const { visit_token, brief, consent } = await req.json();
+
+    // DPDP phase 2: no brief is stored without a current-version consent.
+    // Keep in sync with src/features/privacy/consent.ts.
+    const CONSENT_NOTICE_VERSION = "dpdp-intake-2026.12.22-1";
+    if (!consent || consent.granted !== true ||
+        consent.noticeVersion !== CONSENT_NOTICE_VERSION ||
+        !["en", "te", "hi"].includes(consent.language)) {
+      return new Response(JSON.stringify({ error: "Consent is required before we prepare your brief" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (!visit_token || typeof visit_token !== "string") {
       return new Response(JSON.stringify({ error: "visit_token is required" }), {
@@ -71,12 +82,25 @@ serve(async (req) => {
     }
     const rawText = typeof brief.raw_text === "string" ? brief.raw_text.slice(0, 4000) : "";
 
+    const { error: cErr } = await supabase.from("consent_records").insert({
+      clinic_id: visit.clinic_id,
+      patient_id: visit.patient_id,
+      visit_id: visit.id,
+      notice_version: consent.noticeVersion,
+      language: consent.language,
+      purposes: ["prepare_previsit_brief", "medication_safety_check", "clinic_visit_management"],
+      guardian_consent: consent.guardianConsent === true,
+    });
+    if (cErr) throw new Error(`consent_records insert failed: ${cErr.message}`);
+
+    const retentionDeleteAfter = new Date(Date.now() + 90 * 86_400_000).toISOString();
     const { error: iErr } = await supabase.from("previsit_briefs").insert({
       visit_id: visit.id,
       patient_id: visit.patient_id,
       clinic_id: visit.clinic_id,
       raw_text: rawText,
       brief,
+      retention_delete_after: retentionDeleteAfter,
     });
 
     if (iErr) throw new Error(`previsit_briefs insert failed: ${iErr.message}`);

@@ -42,6 +42,7 @@ export interface IntakeStrings {
   removeFile: (name: string) => string;
   uploadKinds: Record<"prescription" | "report" | "other", string>;
   consent: string;
+  consentNotice: string;
   reviewLabels: Record<
     "complaint" | "followups" | "durationSeverity" | "redFlags" | "symptoms" | "medications" | "allergies" | "conditions" | "familySocial" | "speciality" | "documents",
     string
@@ -139,6 +140,8 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
     uploadKinds: { prescription: "prescription", report: "report", other: "other" },
     consent:
       "I consent to my answers and documents being used to prepare a brief for my doctor. I understand this is not a diagnosis and the doctor decides.",
+    consentNotice:
+      "Your clinic uses your answers only to prepare your visit brief and check medicine safety. The brief is kept for up to 90 days and uploads up to 30 days, unless your clinic must keep your care record longer by law. You may withdraw consent, or ask your clinic to see, correct or delete your information, at any time — tell the clinic desk. Children need a parent or guardian to consent.",
     reviewLabels: {
       complaint: "Complaint",
       followups: "Follow-up answers",
@@ -243,6 +246,8 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
     uploadKinds: { prescription: "ప్రిస్క్రిప్షన్", report: "నివేదిక", other: "ఇతరం" },
     consent:
       "నా సమాధానాలు, పత్రాలు నా వైద్యుడి కోసం సారాంశం తయారుచేయడానికి వాడటానికి నేను అంగీకరిస్తున్నాను. ఇది రోగ నిర్ధారణ కాదని, వైద్యుడే నిర్ణయిస్తారని నాకు తెలుసు.",
+    consentNotice:
+      "మీ క్లినిక్ మీ సమాధానాలను మీ సందర్శన సారాంశం తయారుచేయడానికి, మందుల భద్రత తనిఖీకి మాత్రమే వాడుతుంది. సారాంశం గరిష్ఠంగా 90 రోజులు, అప్‌లోడ్‌లు గరిష్ఠంగా 30 రోజులు ఉంచబడతాయి; చట్టం ప్రకారం క్లినిక్ మీ చికిత్స రికార్డు ఎక్కువ కాలం ఉంచాల్సి రావచ్చు. మీరు ఎప్పుడైనా అనుమతి ఉపసంహరించుకోవచ్చు, లేదా మీ సమాచారం చూడమని, సరిదిద్దమని, తొలగించమని క్లినిక్‌ను అడగవచ్చు — క్లినిక్ డెస్క్‌కు చెప్పండి. పిల్లలకు తల్లిదండ్రులు లేదా సంరక్షకుల అనుమతి అవసరం.",
     reviewLabels: {
       complaint: "ప్రధాన సమస్య",
       followups: "అనుబంధ సమాధానాలు",
@@ -347,6 +352,8 @@ export const INTAKE_STRINGS: Record<Language, IntakeStrings> = {
     uploadKinds: { prescription: "प्रिस्क्रिप्शन", report: "रिपोर्ट", other: "अन्य" },
     consent:
       "मैं सहमत हूँ कि मेरे उत्तर और दस्तावेज़ मेरे डॉक्टर के लिए सारांश तैयार करने में उपयोग हों। मैं समझता/समझती हूँ कि यह निदान नहीं है और डॉक्टर ही निर्णय लेते हैं।",
+    consentNotice:
+      "आपका क्लिनिक आपके उत्तरों का उपयोग केवल आपकी विज़िट का सारांश तैयार करने और दवा सुरक्षा जाँचने के लिए करता है। सारांश अधिकतम 90 दिन और अपलोड अधिकतम 30 दिन रखे जाते हैं; कानून के अनुसार क्लिनिक को आपका इलाज रिकॉर्ड अधिक समय तक रखना पड़ सकता है। आप कभी भी सहमति वापस ले सकते हैं, या क्लिनिक से अपनी जानकारी देखने, सुधारने या हटाने को कह सकते हैं — क्लिनिक डेस्क को बताएँ। बच्चों के लिए माता-पिता या अभिभावक की सहमति आवश्यक है।",
     reviewLabels: {
       complaint: "मुख्य समस्या",
       followups: "अनुवर्ती उत्तर",

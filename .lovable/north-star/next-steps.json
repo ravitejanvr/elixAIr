@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "run_id": "01a2c61e-7da1-70ab-b25f-533de0e29583",
+  "refreshed_at": "2026-12-30T08:46:44.18933848Z",
+  "nudged_at": "2026-12-30T08:40:17.832Z",
+  "title": "Next steps to doctor-signed consultations",
+  "period": "23 to 30 December 2026",
+  "window": {
+    "from": "2026-12-23",
+    "to": "2026-12-30",
+    "visits": 23
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "send-previsit-link-after-checkin",
+      "lane": "required",
+      "title": "Give patients their pre-visit story link at check-in",
+      "status": "open",
+      "problem": "Patients who check in by QR can't tell their story before the visit",
+      "cause": "After check-in the screen shows only a queue number, so patients never reach the page where they describe their problem for the doctor.",
+      "kind": "change",
+      "source": "code",
+      "target": {
+        "metric": "Consultations signed off by the doctor each week",
+        "window_days": 30
+      },
+      "cta": "Add the story link",
+      "change": "Add a Tell the doctor your story button to the check-in done screen, so patients send a brief first.",
+      "message": "Patients who check in with the QR code only see a queue number and never get to the pre-visit brief page. Add a button on the check-in confirmation screen that opens their own pre-visit brief, so the doctor knows their story before the consultation. Step send-previsit-link-after-checkin in .lovable/north-star/next-steps.json.",
+      "context": "Found by walking the flow in the code: src/pages/QRVisitRegistration.tsx calls confirm-visit, which already returns the visit's one-time token, but the page keeps only the queue number. The patient brief page is /pre-visit-brief?token=<visit token> (src/pages/PreVisitBrief.tsx); nothing in the app links to it. The token expires after 24 hours and is single-use. Visits can't show this yet: 23 visits in the last 7 days, none on the check-in or brief pages."
+    },
+    {
+      "id": "show-previsit-brief-in-consultation",
+      "lane": "required",
+      "title": "Show the patient's brief on the doctor's consultation screen",
+      "status": "open",
+      "problem": "Doctors start consultations without the story the patient sent",
+      "cause": "Opening a patient from the queue starts a blank consultation; the patient's brief shows only on their record page, so the doctor must go looking for it.",
+      "kind": "change",
+      "source": "code",
+      "target": {
+        "metric": "Consultations signed off by the doctor each week",
+        "window_days": 30
+      },
+      "cta": "Show the brief in consults",
+      "change": "Load the patient's brief into the consultation opened from the queue, for the doctor to confirm.",
+      "message": "When a doctor opens a patient from the queue, the consultation starts empty even if the patient already sent a pre-visit brief; it only shows on the patient's record page. Load that brief into the consultation so the doctor starts already knowing the patient's story, and signs off from there. Step show-previsit-brief-in-consultation in .lovable/north-star/next-steps.json.",
+      "context": "Found in the code: src/pages/Clinical.tsx prefills from a brief only when router state carries one, which only the demo page src/features/previsit-brief/CockpitPrefillDemo.tsx does. src/pages/PatientQueue.tsx navigates with the patient and visit only. The saved brief is read today by src/components/previsit/PrevisitBriefCard.tsx on src/pages/PatientDetail.tsx; reuse that read and briefToCockpitPrefill. Keep the doctor's confirm-and-edit step: the brief is context, never a diagnosis."
+    },
+    {
+      "id": "email-owner-on-pilot-request",
+      "lane": "required",
+      "title": "Email you when a doctor asks for pilot access",
+      "status": "open",
+      "why": "1 of 23 visits in the last 7 days opened the pilot request page.",
+      "problem": "Doctors who request a pilot wait unseen until you check the admin page",
+      "cause": "After sign-up a doctor is told their first consultation is opening, then lands on a waiting page, and nothing tells you to approve them.",
+      "kind": "feature",
+      "source": "code",
+      "cta": "Email me new pilot requests",
+      "change": "Send you an email for each new pilot request, and tell the doctor they will hear back once approved.",
+      "message": "When a doctor finishes the pilot request, they are told their first consultation is opening but land on a waiting page, and I'm never told someone is waiting. Email me each new pilot request so I can approve it quickly, and change the doctor's message to say they'll hear back once approved. Step email-owner-on-pilot-request in .lovable/north-star/next-steps.json.",
+      "context": "Found in the code: src/pages/Onboard.tsx shows the toast \"Workspace ready\" / \"Opening your first consultation...\" and navigates to /clinical; the onboard-user function sets the account to pending, so the route guard in src/App.tsx sends the doctor to /awaiting-approval. Approval happens only in the platform admin page (src/pages/PlatformAdmin.tsx, approve-user). Send the owner email with Lovable's built-in emails; no outside service is needed. 1 visit opened /onboard between 2026-12-23 and 2026-12-30."
+    },
+    {
+      "id": "replace-outdated-ai-models",
+      "lane": "polish",
+      "title": "Move AI features off outdated AI models",
+      "status": "open",
+      "problem": "Some AI features still ask for AI models that are being retired",
+      "cause": "Lovable found requests to retired or outdated AI models, which can change how features like the patient brief behave without warning.",
+      "kind": "change",
+      "source": "project-monitoring",
+      "cta": "Update the AI models",
+      "change": "Switch each outdated AI model to a supported one, so briefs and notes keep working the same way.",
+      "message": "Lovable flagged that the app still calls AI models that are outdated or retired. Switch those to supported models without changing what the features do, especially the patient pre-visit brief and consultation notes. Step replace-outdated-ai-models in .lovable/north-star/next-steps.json.",
+      "context": "Project monitoring finding ai_gateway_finding_818891e258afff469d21939dbecb9499 (medium, \"Replace deprecated AI models\", last seen 2026-10-14). Follow its guidance: check each model's current status in the gateway catalog before changing it, change only deprecated or retired references, claim no retirement date the catalog does not confirm, and do not publish. Models referenced in edge functions include google/gemini-3-flash-preview (31 references), google/gemini-2.5-flash (11), google/gemini-2.5-flash-lite (4), google/gemini-2.5-pro (2), google/gemini-3.1-pro-preview, openai/gpt-5 and openai/gpt-5-mini. Resolve the finding as fixed when done."
+    },
+    {
+      "id": "run-deep-security-scan",
+      "lane": "launch",
+      "title": "Run a deep security scan of patient records",
+      "status": "open",
+      "problem": "No one has checked yet whether clinics can see each other's patients",
+      "cause": "The app keeps patient visits, briefs and consultations behind sign-in, and no deep security scan has ever run on it.",
+      "kind": "change",
+      "source": "security-scan",
+      "cta": "Run a deep security scan",
+      "change": "Run a deep security scan and fix what it finds, so each clinic sees only its own patients.",
+      "message": "The app keeps patient visits, pre-visit briefs and consultations for several clinics, and no deep security scan has ever run. Run one and help me fix what it finds before more clinics join the pilot. Step run-deep-security-scan in .lovable/north-star/next-steps.json.",
+      "context": "Project facts: last deep security scan never. The app signs in doctors, nurses, front desk and patients, and patients reach their brief by a one-time visit link with no sign-in. Run Lovable's deep security scan and fix its findings."
+    },
+    {
+      "id": "contact-primary-care-clinics",
+      "lane": "reach",
+      "title": "Contact primary care clinics directly to offer a pilot",
+      "status": "open",
+      "why": "23 visits in the last 7 days, 20 of them with no referring site, after 50 the 7 days before.",
+      "problem": "Few clinic doctors find the site, so few can start a pilot",
+      "cause": "Almost all visits arrive with no referring site, and no list of clinics to approach exists yet.",
+      "kind": "change",
+      "source": "growth",
+      "cta": "Find clinics to contact",
+      "change": "List primary care clinics to invite to the pilot, with a short message for each, so doctors try it.",
+      "message": "Only 23 visits reached the site in the last 7 days, 20 with no referring site. Help me find primary care clinics and doctors to invite to a pilot, and draft a short invitation for each. Ask me which cities and clinic types to start with. Step contact-primary-care-clinics in .lovable/north-star/next-steps.json.",
+      "context": "the 7 days before: 50. Pages: home 11, /vision 3, /blog 3, /previsit-demo 3, /onboard 1, /contact 1. The site addresses Indian primary care. Use the find-outreach-contacts skill. Name no person in the step list."
+    }
+  ]
+}
